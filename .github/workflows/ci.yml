@@ -1,0 +1,33 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  ci:
+    name: Frontend CI
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Skip CI until FE-01 initializes package.json
+        if: ${{ hashFiles('package.json') == '' }}
+        run: echo "package.json not found yet (waiting for FE-01). Skipping build."
+
+      - name: Setup Node.js 20
+        if: ${{ hashFiles('package.json') != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies, lint, typecheck, and build
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm ci && npm run lint && npm run typecheck && npm run build
