@@ -21,11 +21,11 @@ jobs:
         if: ${{ hashFiles('package.json') == '' }}
         run: echo "package.json not found yet (waiting for FE-01). Skipping build."
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 26
         if: ${{ hashFiles('package.json') != '' }}
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '26'
           cache: 'npm'
 
       - name: Install dependencies, lint, typecheck, and build
