@@ -8,7 +8,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'docs', 'node_modules'],
+    ignores: [
+      'dist',
+      'coverage',
+      'docs',
+      'node_modules',
+      'public/mockServiceWorker.js',
+      'src/api/generated',
+    ],
   },
   {
     files: ['**/*.{js,mjs,cjs}'],

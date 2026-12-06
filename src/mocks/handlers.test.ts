@@ -1,0 +1,209 @@
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { clearAuthSession, setAuthSession, setBookingAccessToken } from '@/api/authSession';
+import { createApiClient } from '@/api/client';
+import { getHandlers, parseDisabledMockGroups } from './index';
+
+const server = setupServer();
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: 'error' });
+});
+
+afterEach(() => {
+  clearAuthSession();
+  server.resetHandlers();
+});
+
+afterAll(() => {
+  server.close();
+});
+
+describe('openapi-msw handlers & VITE_USE_MOCK / VITE_MOCK_DISABLED_GROUPS (FE-03)', () => {
+  it('returns empty handler list when VITE_USE_MOCK is false', () => {
+    expect(getHandlers({ useMock: false })).toEqual([]);
+    expect(parseDisabledMockGroups('auth_core, flight , admin_ops')).toEqual(
+      new Set(['auth_core', 'flight', 'admin_ops']),
+    );
+  });
+
+  it('serves type-safe OpenAPI-compliant mock responses across all P0 API modules when VITE_USE_MOCK=true', async () => {
+    server.use(...getHandlers({ useMock: true }));
+    const client = createApiClient();
+
+    // 1. Auth P0
+    const loginRes = await client.POST('/auth/login', {
+      body: { identifier: 'an.nguyen@email.com', password: 'Password@123' },
+    });
+    expect(loginRes.error).toBeUndefined();
+    expect(loginRes.data?.success).toBe(true);
+    expect(loginRes.data?.data.tokenType).toBe('Bearer');
+
+    setAuthSession({
+      accessToken: loginRes.data!.data.accessToken,
+      refreshToken: loginRes.data!.data.refreshToken ?? 'rt_mock',
+      user: loginRes.data!.data.user,
+    });
+
+    // 2. Flight P0 (Airports, Search, Fare Rules, Reprice)
+    const airportsRes = await client.GET('/public/airports', {
+      params: { query: { q: 'SGN' } },
+    });
+    expect(airportsRes.data?.data[0]?.codeIata).toBe('SGN');
+
+    const searchRes = await client.POST('/public/flights/search', {
+      body: {
+        tripType: 'ONE_WAY',
+        segments: [{ origin: 'SGN', destination: 'HAN', departDate: '2026-12-10' }],
+        passengers: { adult: 1, child: 0, infant: 0 },
+        cabinClass: 'ECONOMY',
+      },
+    });
+    expect(searchRes.data?.data.segmentResults).toHaveLength(1);
+    expect(searchRes.data?.data.segmentResults[0]?.flights[0]?.primaryFlightNumber).toBe('VN 214');
+
+    const fareRulesRes = await client.GET('/public/flights/{flightId}/fare-rules', {
+      params: { path: { flightId: 10214 }, query: { fareClassId: 3002 } },
+    });
+    expect(fareRulesRes.data?.data.classCode).toBe('ECO_STANDARD');
+
+    const repriceRes = await client.POST('/public/flights/reprice', {
+      body: {
+        selectedSegments: [{ flightId: 10214, fareClassId: 3002, quotedTotalAmount: 2090000 }],
+        passengers: { adult: 1, child: 0, infant: 0 },
+      },
+    });
+    expect(repriceRes.data?.data.repriceToken).toBeTruthy();
+
+    // 3. Booking P0
+    const bookingRes = await client.POST('/public/bookings', {
+      body: {
+        repriceToken: repriceRes.data!.data.repriceToken,
+        contact: {
+          fullName: 'Nguyen Van An',
+          email: 'an.nguyen@email.com',
+          phone: '0909888684',
+        },
+        segments: [{ flightId: 10214, fareClassId: 3002 }],
+        passengers: [
+          {
+            tempId: 'pax_1',
+            type: 'ADT',
+            title: 'MR',
+            lastName: 'NGUYEN',
+            firstName: 'VAN AN',
+            dob: '1995-08-15',
+            nationality: 'VN',
+          },
+        ],
+      },
+    });
+    expect(bookingRes.response.status).toBe(201);
+    expect(bookingRes.data?.data.pnrCode).toBe('VX8K9P');
+
+    // 4. Payment & Ticketing P0
+    const paymentRes = await client.POST('/public/payments/initiate', {
+      body: {
+        bookingId: bookingRes.data!.data.bookingId,
+        paymentMethod: 'VNPAY_QR',
+        returnUrl: 'https://fbs-web.vn/booking/result/VX8K9P',
+      },
+    });
+    expect(paymentRes.data?.data.transactionRef).toBe('TXN-992841');
+
+    const statusRes = await client.GET('/public/bookings/{pnrCode}/status', {
+      params: { path: { pnrCode: 'VX8K9P' } },
+    });
+    expect(statusRes.data?.data.status).toBe('TICKETED');
+
+    const pdfRes = await client.GET('/public/bookings/{pnrCode}/eticket.pdf', {
+      params: { path: { pnrCode: 'VX8K9P' } },
+      parseAs: 'arrayBuffer',
+    });
+    expect(pdfRes.response.status).toBe(200);
+    expect(pdfRes.response.headers.get('content-type')).toContain('application/pdf');
+    expect(pdfRes.data?.byteLength).toBeGreaterThan(0);
+
+    // 5. Manage My Booking P0
+    clearAuthSession();
+    const lookupRes = await client.POST('/public/bookings/lookup', {
+      body: { pnrCode: 'VX8K9P', lastName: 'NGUYEN' },
+    });
+    expect(lookupRes.data?.data.bookingToken).toBeTruthy();
+    setBookingAccessToken(lookupRes.data!.data.bookingToken, 'VX8K9P');
+
+    const refundQuoteRes = await client.POST('/public/bookings/{pnrCode}/refund/quote', {
+      params: { path: { pnrCode: 'VX8K9P' } },
+      body: { isInvoluntary: false },
+    });
+    expect(refundQuoteRes.data?.data.estimatedRefundAmount).toBe(1490000);
+
+    const refundSubmitRes = await client.POST('/public/bookings/{pnrCode}/refund', {
+      params: { path: { pnrCode: 'VX8K9P' } },
+      body: {
+        reasonCode: 'VOLUNTARY_PERSONAL_PLAN',
+        reasonDetail: 'Thay đổi kế hoạch công tác cá nhân.',
+      },
+    });
+    expect(refundSubmitRes.response.status).toBe(201);
+    expect(refundSubmitRes.data?.data.bookingStatus).toBe('REFUND_REQUESTED');
+
+    // 6. Member & Admin P0
+    setAuthSession({
+      accessToken: 'jwt_admin',
+      refreshToken: 'rt_admin',
+      user: loginRes.data!.data.user,
+    });
+
+    const memberProfileRes = await client.GET('/member/profile');
+    expect(memberProfileRes.data?.data.email).toBe('an.nguyen@email.com');
+
+    const adminDashboardRes = await client.GET('/admin/dashboard/summary');
+    expect(adminDashboardRes.data?.data.ticketsIssuedToday).toBe(2148);
+
+    const adminBookingsRes = await client.GET('/admin/bookings');
+    expect(adminBookingsRes.data?.data.items[0]?.pnrCode).toBe('VX8K9P');
+  });
+
+  it('supports selective group disabling via VITE_MOCK_DISABLED_GROUPS (e.g. auth_core for INT-01)', async () => {
+    const bypassedBackendHits: string[] = [];
+
+    // Register enabled mock handlers first, then a catch-all representing the real backend
+    const { http: rawHttp, HttpResponse: RawHttpResponse } = await import('msw');
+    server.use(
+      ...getHandlers({ useMock: true, disabledGroups: 'auth_core,flight' }),
+      rawHttp.all('*', ({ request }) => {
+        bypassedBackendHits.push(`${request.method} ${new URL(request.url).pathname}`);
+        return RawHttpResponse.json(
+          {
+            success: false,
+            error: { code: 'UNAUTHORIZED', message: 'Handled by real backend' },
+            meta: { timestamp: '2026-12-10T09:30:00Z', requestId: 'req_real_be' },
+          },
+          { status: 401 },
+        );
+      }),
+    );
+
+    const client = createApiClient();
+
+    // auth_recovery (/auth/forgot-password) stays mocked even when auth_core is disabled
+    const forgotRes = await client.POST('/auth/forgot-password', {
+      body: { email: 'an.nguyen@email.com' },
+    });
+    expect(forgotRes.data?.success).toBe(true);
+
+    // auth_core (/auth/login) and flight (/public/airports) bypass MSW mocks and reach the backend
+    const loginRes = await client.POST('/auth/login', {
+      body: { identifier: 'an.nguyen@email.com', password: 'Password@123' },
+    });
+    expect(loginRes.response.status).toBe(401);
+
+    const airportsRes = await client.GET('/public/airports', {
+      params: { query: { q: 'SGN' } },
+    });
+    expect(airportsRes.response.status).toBe(401);
+
+    expect(bypassedBackendHits).toEqual(['POST /api/v1/auth/login', 'GET /api/v1/public/airports']);
+  });
+});
