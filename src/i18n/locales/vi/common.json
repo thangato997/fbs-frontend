@@ -8,6 +8,50 @@
   },
   "language": {
     "switchLabel": "Chuyển sang tiếng Anh",
-    "current": "VI"
+    "current": "VI",
+    "vietnamese": "Tiếng Việt",
+    "english": "English"
+  },
+  "nav": {
+    "skipToContent": "Chuyển đến nội dung chính",
+    "home": "Trang chủ",
+    "lookup": "Tra cứu đặt chỗ",
+    "login": "Đăng nhập",
+    "account": "Tài khoản",
+    "openMenu": "Mở menu điều hướng",
+    "closeMenu": "Đóng menu điều hướng",
+    "mobileMenuTitle": "Menu điều hướng",
+    "languageLabel": "Ngôn ngữ"
+  },
+  "stepper": {
+    "ariaLabel": "Tiến trình đặt vé",
+    "stepOf": "Bước {{current}}/{{total}}",
+    "steps": {
+      "search": "Chọn chuyến bay",
+      "passengers": "Hành khách",
+      "addons": "Ghế & Dịch vụ",
+      "payment": "Thanh toán"
+    }
+  },
+  "footer": {
+    "description": "Đặt vé máy bay trực tuyến minh bạch giá All-in, hỗ trợ song ngữ Việt - Anh 24/7.",
+    "quickLinksTitle": "Liên kết nhanh",
+    "links": {
+      "searchFlights": "Tìm chuyến bay",
+      "lookupBooking": "Tra cứu đặt chỗ",
+      "memberAccount": "Tài khoản thành viên"
+    },
+    "supportTitle": "Hỗ trợ khách hàng",
+    "supportHotline": "Hotline: 1900 1234 (24/7)",
+    "supportEmail": "Email: support@sanve.vn",
+    "copyright": "© {{year}} SanVé. Bảo lưu mọi quyền."
+  },
+  "pages": {
+    "lookupTitle": "Tra cứu đặt chỗ",
+    "lookupDescription": "Nhập mã đặt chỗ (PNR) và họ hoặc email để quản lý chuyến bay của bạn.",
+    "loginTitle": "Đăng nhập tài khoản",
+    "loginDescription": "Đăng nhập để quản lý vé đã đặt và danh sách hành khách thường xuyên.",
+    "accountTitle": "Tài khoản của tôi",
+    "accountDescription": "Xem thông tin hồ sơ và lịch sử đặt vé của bạn."
   }
 }
