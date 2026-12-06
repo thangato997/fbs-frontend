@@ -4,14 +4,23 @@ import App from './App';
 import './i18n';
 import './styles/index.css';
 
-const rootElement = document.getElementById('root');
+async function bootstrap(): Promise<void> {
+  if (import.meta.env.VITE_USE_MOCK === 'true') {
+    const { enableMocking } = await import('./mocks/browser');
+    await enableMocking();
+  }
 
-if (!rootElement) {
-  throw new Error('Root element #root not found');
+  const rootElement = document.getElementById('root');
+
+  if (!rootElement) {
+    throw new Error('Root element #root not found');
+  }
+
+  createRoot(rootElement).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
 }
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+void bootstrap();
