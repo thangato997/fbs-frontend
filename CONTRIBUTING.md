@@ -5,6 +5,7 @@ Tài liệu này là **quy ước làm việc chung cho 3 thành viên** (`TV1`,
 ---
 
 ## 1. Phân vai & 1 Bảng việc duy nhất
+
 - **GitHub Project #1:** [Flight Booking System Board](https://github.com/users/thangato997/projects/1)
   - `TV1` (`duyhdo`) · `TV2` (`trungdungnguyen2012-arch`) · `TV3` (`thangato997`)
 - **Luồng trạng thái thẻ:** `Todo` ➔ `In Progress` (khi tạo nhánh) ➔ `Review` (khi mở PR) ➔ `Testing` (nếu cần test tay) ➔ `Done` (sau khi merge).
@@ -15,18 +16,22 @@ Tài liệu này là **quy ước làm việc chung cho 3 thành viên** (`TV1`,
 ## 2. Lệnh Git chuẩn hàng ngày (Tránh lỗi mất `docs/` & Conflict)
 
 ### Lần đầu clone repo về máy
+
 ```bash
 git clone --recurse-submodules https://github.com/thangato997/fbs-frontend.git
 git clone --recurse-submodules https://github.com/thangato997/fbs-backend.git
 ```
-*(Nếu đã clone trước đó mà thư mục `docs/` bị trống, chạy: `git submodule update --init --recursive`)*
+
+_(Nếu đã clone trước đó mà thư mục `docs/` bị trống, chạy: `git submodule update --init --recursive`)_
 
 ### Trước khi bắt đầu mỗi ticket mới
+
 ```bash
 git switch master
 git pull --recurse-submodules origin master
 git switch -c feat/FE-06-home-search
 ```
+
 - **Quy ước đặt tên nhánh:** `<type>/<TICKET-ID>-<mo-ta-ngan>`
   - `feat/FE-06-home-search`, `feat/BE-04-auth-jwt`, `fix/BE-07-cutoff-time`, `chore/FE-02-design-tokens`
 - **Quy ước commit:** `<type>(<scope>): <mô tả ngắn> (<TICKET-ID>)`
@@ -35,7 +40,9 @@ git switch -c feat/FE-06-home-search
 ---
 
 ## 3. Thứ tự mở khóa Sprint 0 (1–2 ngày đầu)
+
 Để không ai tự cài `package.json` xung đột với người khác, cả nhóm đi đúng 2 nhịp sau trước khi tách sang Sprint 1:
+
 1. **Nhịp 1:** `TV1` làm **`FE-01`** (Skeleton React/Vite) · `TV3` làm **`BE-01`** (Skeleton Express/TS) · `TV2` review PR chuẩn hóa, chạy thử Docker (`mysql`, `redis`, `mailpit`) và chuẩn bị token Figma.
 2. **Nhịp 2 (sau khi `FE-01` & `BE-01` đã merge vào `master`):**
    - `TV1` làm **`BE-02`** (17 bảng DB Migrations & Models)
@@ -45,6 +52,7 @@ git switch -c feat/FE-06-home-search
 ---
 
 ## 4. Làm việc song song không chờ nhau (Contract-First + MSW)
+
 - **Backend (`BE-*`):** Code đúng schema, status code và 18 `error.code` trong `docs/openapi.yaml`. Nếu phát hiện thiếu field, mở PR sửa `fbs-docs` trước rồi báo cả nhóm cập nhật `docs/`.
 - **Frontend (`FE-*`):** Sinh type từ `docs/openapi.yaml` bằng `npm run api:generate`, code UI ngay trên dữ liệu giả lập **MSW** (`src/mocks/handlers/<nhom>.handlers.ts`).
 - **Tích hợp (`INT-*`):** Chỉ tắt MSW cho đúng nhóm API đã xong Backend qua biến `VITE_MOCK_DISABLED_GROUPS` (ví dụ `auth_core`), giữ nguyên MSW cho các nhóm chưa làm tới.
@@ -55,6 +63,7 @@ git switch -c feat/FE-06-home-search
 ---
 
 ## 5. Quy tắc Pull Request & Review chéo
+
 - **1 PR = 1 Ticket**, kích thước gọn (`< 400` dòng code mới nếu có thể), luôn ghi `Closes #<issue_number>` trong PR description.
 - **Vòng xoay Review chéo (SLA ≤ 24h):**
   - `TV1` mở PR ➔ `TV2` review
@@ -69,6 +78,7 @@ git switch -c feat/FE-06-home-search
 ---
 
 ## 6. Nhịp trao đổi trên Zalo (Nhẹ nhàng, không họp dài)
+
 - **2 buổi call nhanh 15 phút/tuần** (gợi ý: tối Thứ 2 chốt việc tuần, tối Thứ 6 ghép nhánh chạy thử Docker).
 - **Check-in ngắn trên nhóm Zalo** khi xong việc hoặc khi cần review (copy mẫu 3 dòng):
   ```text

@@ -8,10 +8,12 @@ Giao diện Web (Cổng Khách hàng & Cổng Quản trị CSKH/Vận hành) cho
 - **Quy ước nhóm:** Xem [`CONTRIBUTING.md`](./CONTRIBUTING.md) và [`AGENTS.md`](./AGENTS.md)
 
 ## Yêu cầu môi trường
+
 - **Node.js 26 LTS** (khuyến nghị dùng `nvm use` với file `.nvmrc`)
 - Git có hỗ trợ submodule
 
 ## Cài đặt nhanh
+
 ```bash
 git clone --recurse-submodules https://github.com/thangato997/fbs-frontend.git
 cd fbs-frontend
@@ -21,6 +23,7 @@ npm run dev
 ```
 
 ## Các lệnh kiểm tra chuẩn (Chạy trước khi mở PR)
+
 ```bash
 npm run lint
 npm run typecheck

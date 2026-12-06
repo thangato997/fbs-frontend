@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Globe, Plane } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { createAppQueryClient } from '@/api/queryClient';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -10,7 +11,7 @@ function HomePage() {
   const isInitialized = useAppStore((state) => state.isInitialized);
 
   const toggleLanguage = () => {
-    const nextLang = i18n.language === 'vi' ? 'en' : 'vi';
+    const nextLang = i18n.resolvedLanguage === 'vi' ? 'en' : 'vi';
     void i18n.changeLanguage(nextLang);
   };
 
@@ -42,10 +43,12 @@ function HomePage() {
 
       <main className="mx-auto max-w-[1016px] px-4 py-12">
         <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-            {isInitialized ? t('app.statusReady') : null}
-          </div>
+          {isInitialized ? (
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+              {t('app.statusReady')}
+            </div>
+          ) : null}
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
             {t('app.welcomeTitle')}
           </h1>
@@ -57,17 +60,7 @@ function HomePage() {
 }
 
 export function App() {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000,
-            retry: 1,
-          },
-        },
-      }),
-  );
+  const [queryClient] = useState(createAppQueryClient);
 
   return (
     <QueryClientProvider client={queryClient}>
