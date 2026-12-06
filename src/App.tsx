@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { createAppQueryClient } from '@/api/queryClient';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -16,44 +19,44 @@ function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1016px] items-center justify-between px-4 py-4">
+    <div className="min-h-screen bg-surface-subtle text-text-primary">
+      <header className="bg-brand-primary text-white">
+        <div className="mx-auto flex h-header max-w-sanve items-center justify-between px-4">
           <div className="flex items-center gap-2.5">
-            <Plane className="h-6 w-6 text-sky-600" aria-hidden="true" />
+            <Plane className="h-6 w-6 text-brand-accent" aria-hidden="true" />
             <div>
-              <span className="text-lg font-bold tracking-tight text-slate-900">
-                {t('app.brand')}
-              </span>
-              <p className="text-xs text-slate-500">{t('app.tagline')}</p>
+              <span className="text-h3 font-bold tracking-tight text-white">{t('app.brand')}</span>
+              <p className="text-small text-white/85">{t('app.tagline')}</p>
             </div>
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={toggleLanguage}
             aria-label={t('language.switchLabel')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+            className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
           >
-            <Globe className="h-4 w-4 text-slate-500" aria-hidden="true" />
+            <Globe className="h-4 w-4 text-white/90" aria-hidden="true" />
             <span>{t('language.current')}</span>
-          </button>
+          </Button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1016px] px-4 py-12">
-        <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <main className="mx-auto max-w-sanve px-4 py-section">
+        <Card className="p-8">
           {isInitialized ? (
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            <Badge variant="success">
+              <span className="h-2 w-2 rounded-full bg-semantic-success" aria-hidden="true" />
               {t('app.statusReady')}
-            </div>
+            </Badge>
           ) : null}
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-h1 font-bold tracking-tight text-text-primary">
             {t('app.welcomeTitle')}
           </h1>
-          <p className="mt-2 text-base text-slate-600">{t('app.welcomeDescription')}</p>
-        </section>
+          <p className="text-body-lg text-text-secondary">{t('app.welcomeDescription')}</p>
+        </Card>
       </main>
     </div>
   );
