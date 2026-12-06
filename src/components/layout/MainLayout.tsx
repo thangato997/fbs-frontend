@@ -12,11 +12,15 @@ export interface MainLayoutProps {
   mainClassName?: string;
 }
 
+function matchesRoutePrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 function resolveStepperStepFromPath(pathname: string): BookingStepNumber | null {
-  if (pathname.startsWith('/flights')) return 1;
-  if (pathname.startsWith('/booking/passengers')) return 2;
-  if (pathname.startsWith('/booking/addons')) return 3;
-  if (pathname.startsWith('/booking/checkout')) return 4;
+  if (matchesRoutePrefix(pathname, '/flights')) return 1;
+  if (matchesRoutePrefix(pathname, '/booking/passengers')) return 2;
+  if (matchesRoutePrefix(pathname, '/booking/addons')) return 3;
+  if (matchesRoutePrefix(pathname, '/booking/checkout')) return 4;
   return null;
 }
 
@@ -26,7 +30,7 @@ export function MainLayout({ children, stepperStep, mainClassName }: MainLayoutP
   const activeStep = stepperStep === undefined ? resolveStepperStepFromPath(pathname) : stepperStep;
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-surface-subtle text-text-primary">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-surface-subtle text-text-primary">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand-accent focus:px-4 focus:py-2 focus:text-body focus:font-semibold focus:text-brand-navy focus:shadow-floating"

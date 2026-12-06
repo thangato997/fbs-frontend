@@ -60,11 +60,21 @@ export function Footer() {
             <ul className="space-y-1.5 text-body text-white/80">
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
-                <span>{t('footer.supportHotline')}</span>
+                <a
+                  href="tel:19001234"
+                  className="rounded-sm transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                >
+                  {t('footer.supportHotline')}
+                </a>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
-                <span>{t('footer.supportEmail')}</span>
+                <a
+                  href="mailto:support@sanve.vn"
+                  className="rounded-sm transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                >
+                  {t('footer.supportEmail')}
+                </a>
               </li>
             </ul>
           </div>

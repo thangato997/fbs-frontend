@@ -7,6 +7,8 @@ export type BookingStepNumber = 1 | 2 | 3 | 4;
 
 export interface BookingStepperProps {
   currentStep: BookingStepNumber;
+  stepHrefs?: Partial<Record<BookingStepNumber, string>>;
+  onStepClick?: (step: BookingStepNumber) => void;
   className?: string;
 }
 
@@ -25,7 +27,12 @@ const BOOKING_STEPS: ReadonlyArray<{
   { step: 4, labelKey: 'stepper.steps.payment', path: '/booking/checkout' },
 ];
 
-export function BookingStepper({ currentStep, className }: BookingStepperProps) {
+export function BookingStepper({
+  currentStep,
+  stepHrefs,
+  onStepClick,
+  className,
+}: BookingStepperProps) {
   const { t } = useTranslation();
   const activeStepMeta = BOOKING_STEPS.find((item) => item.step === currentStep);
 
@@ -53,6 +60,7 @@ export function BookingStepper({ currentStep, className }: BookingStepperProps) 
             const isCurrent = item.step === currentStep;
             const isLast = index === BOOKING_STEPS.length - 1;
             const label = t(item.labelKey);
+            const targetHref = stepHrefs?.[item.step] ?? item.path;
 
             const circle = (
               <span
@@ -81,27 +89,26 @@ export function BookingStepper({ currentStep, className }: BookingStepperProps) 
               >
                 {isCompleted ? (
                   <Link
-                    to={item.path}
+                    to={targetHref}
+                    onClick={() => onStepClick?.(item.step)}
                     className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {circle}
-                    <span className="hidden truncate text-body font-medium text-text-primary hover:text-brand-primary md:inline">
+                    <span className="sr-only text-body font-medium text-text-primary hover:text-brand-primary md:not-sr-only md:inline md:truncate">
                       {label}
                     </span>
-                    <span className="sr-only md:hidden">{label}</span>
                   </Link>
                 ) : (
                   <div className="flex min-w-0 items-center gap-2">
                     {circle}
                     <span
                       className={cn(
-                        'hidden truncate text-body md:inline',
+                        'sr-only text-body md:not-sr-only md:inline md:truncate',
                         isCurrent ? 'font-bold text-brand-primary' : 'font-medium text-text-muted',
                       )}
                     >
                       {label}
                     </span>
-                    <span className="sr-only md:hidden">{label}</span>
                   </div>
                 )}
 

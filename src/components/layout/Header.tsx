@@ -1,5 +1,5 @@
 import { Globe, Menu, Plane, Search, User, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useAuthSessionStore } from '@/api/authSession';
@@ -11,6 +11,7 @@ export function Header() {
   const user = useAuthSessionStore((state) => state.user);
   const { pathname } = useLocation();
   const [openPathname, setOpenPathname] = useState<string | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isMobileMenuOpen = openPathname === pathname;
 
   const setIsMobileMenuOpen = (next: boolean | ((prev: boolean) => boolean)) => {
@@ -31,14 +32,21 @@ export function Header() {
   useEffect(() => {
     if (!isMobileMenuOpen) return;
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpenPathname(null);
+        menuButtonRef.current?.focus();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isMobileMenuOpen]);
 
   const accountDestination = user ? '/account' : '/login';
@@ -62,7 +70,7 @@ export function Header() {
 
         {/* Right Actions: Desktop Nav + Language Toggle + Mobile Menu Button */}
         <div className="flex shrink-0 items-center gap-2">
-          <nav aria-label={t('nav.mobileMenuTitle')} className="hidden items-center gap-2 md:flex">
+          <nav aria-label={t('nav.primaryNav')} className="hidden items-center gap-2 md:flex">
             <NavLink
               to="/lookup"
               className={({ isActive }) =>
@@ -90,6 +98,7 @@ export function Header() {
           </nav>
 
           <Button
+            ref={menuButtonRef}
             type="button"
             variant="outline"
             size="sm"
@@ -102,6 +111,7 @@ export function Header() {
           </Button>
 
           <Button
+            ref={menuButtonRef}
             type="button"
             variant="ghost"
             size="icon"
@@ -131,12 +141,12 @@ export function Header() {
           />
           <div
             id="mobile-nav-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('nav.mobileMenuTitle')}
             className="fixed inset-x-0 top-header z-40 border-b border-border bg-surface text-text-primary shadow-floating"
           >
-            <nav className="mx-auto flex max-w-sanve flex-col gap-1 px-4 py-4">
+            <nav
+              aria-label={t('nav.mobileMenuTitle')}
+              className="mx-auto flex max-w-sanve flex-col gap-1 px-4 py-4"
+            >
               <NavLink
                 to="/"
                 end

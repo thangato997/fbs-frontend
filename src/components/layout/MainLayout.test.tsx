@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAuthSession, setAuthSession } from '@/api/authSession';
 import { BookingStepper, MainLayout } from '@/components/layout';
 import i18n, { LANGUAGE_STORAGE_KEY } from '@/i18n';
@@ -26,6 +26,7 @@ function renderWithRouter(initialEntry = '/', stepperStep?: 1 | 2 | 3 | 4 | null
 describe('MainLayout', () => {
   beforeEach(async () => {
     window.localStorage.clear();
+    document.body.style.overflow = '';
     clearAuthSession();
     await i18n.changeLanguage('vi');
   });
@@ -45,7 +46,14 @@ describe('MainLayout', () => {
     );
 
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByText(/1900 1234/)).toBeInTheDocument();
+    expect(within(footer).getByRole('link', { name: /1900 1234/ })).toHaveAttribute(
+      'href',
+      'tel:19001234',
+    );
+    expect(within(footer).getByRole('link', { name: /support@sanve\.vn/ })).toHaveAttribute(
+      'href',
+      'mailto:support@sanve.vn',
+    );
     expect(within(footer).getByText(/Bảo lưu mọi quyền/)).toBeInTheDocument();
   });
 
@@ -88,30 +96,56 @@ describe('MainLayout', () => {
     expect(within(header).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
   });
 
-  it('opens and closes the mobile hamburger drawer and closes on Escape', async () => {
+  it('opens mobile disclosure nav with scroll-lock and restores focus on Escape', async () => {
     const user = userEvent.setup();
     renderWithRouter('/');
 
-    expect(screen.queryByRole('dialog', { name: 'Menu điều hướng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Menu điều hướng' })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
 
-    await user.click(screen.getByRole('button', { name: 'Mở menu điều hướng' }));
+    const menuButton = screen.getByRole('button', { name: 'Mở menu điều hướng' });
+    await user.click(menuButton);
 
-    const drawer = screen.getByRole('dialog', { name: 'Menu điều hướng' });
-    expect(drawer).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: 'Tra cứu đặt chỗ' })).toHaveAttribute(
+    const mobileNav = screen.getByRole('navigation', { name: 'Menu điều hướng' });
+    expect(mobileNav).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(within(mobileNav).getByRole('link', { name: 'Tra cứu đặt chỗ' })).toHaveAttribute(
       'href',
       '/lookup',
     );
 
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Menu điều hướng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Menu điều hướng' })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+    expect(menuButton).toHaveFocus();
+  });
+
+  it('closes mobile menu on backdrop click and switches language from inside mobile drawer', async () => {
+    const user = userEvent.setup();
+    renderWithRouter('/');
+
+    await user.click(screen.getByRole('button', { name: 'Mở menu điều hướng' }));
+    const closeButtons = screen.getAllByRole('button', { name: 'Đóng menu điều hướng' });
+    expect(closeButtons).toHaveLength(2);
+    await user.click(closeButtons[1]!);
+    expect(screen.queryByRole('navigation', { name: 'Menu điều hướng' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Mở menu điều hướng' }));
+    const mobileNav = screen.getByRole('navigation', { name: 'Menu điều hướng' });
+    await user.click(within(mobileNav).getByRole('button', { name: 'English' }));
+
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
+    expect(screen.queryByRole('navigation', { name: 'Navigation menu' })).not.toBeInTheDocument();
   });
 
   it('renders BookingStepper automatically on booking routes with 4 steps and active aria-current', () => {
     renderWithRouter('/booking/passengers');
 
     const stepper = screen.getByRole('region', { name: 'Tiến trình đặt vé' });
-    const [step1, step2] = within(stepper).getAllByRole('listitem');
+    const items = within(stepper).getAllByRole('listitem');
+    expect(items).toHaveLength(4);
+
+    const [step1, step2] = items;
     expect(step1).toBeDefined();
     expect(step2).toBeDefined();
 
@@ -126,6 +160,11 @@ describe('MainLayout', () => {
     expect(within(stepper).getByText('Bước 2/4')).toBeInTheDocument();
   });
 
+  it('allows overriding stepper visibility with stepperStep={null}', () => {
+    renderWithRouter('/booking/passengers', null);
+    expect(screen.queryByRole('region', { name: 'Tiến trình đặt vé' })).not.toBeInTheDocument();
+  });
+
   it('does not render BookingStepper on Home route by default', () => {
     renderWithRouter('/');
     expect(screen.queryByRole('region', { name: 'Tiến trình đặt vé' })).not.toBeInTheDocument();
@@ -133,17 +172,29 @@ describe('MainLayout', () => {
 });
 
 describe('BookingStepper', () => {
-  it('renders all 4 steps in English when language is en', async () => {
+  it('renders all 4 steps in English when language is en and supports custom stepHrefs & onStepClick', async () => {
+    const user = userEvent.setup();
+    const onStepClick = vi.fn();
     await i18n.changeLanguage('en');
 
     render(
       <MemoryRouter>
-        <BookingStepper currentStep={3} />
+        <BookingStepper
+          currentStep={3}
+          stepHrefs={{ 1: '/flights?from=SGN&to=HAN' }}
+          onStepClick={onStepClick}
+        />
       </MemoryRouter>,
     );
 
     const stepper = screen.getByRole('region', { name: 'Booking progress' });
     expect(within(stepper).getByText('Step 3 of 4')).toBeInTheDocument();
-    expect(within(stepper).getAllByText('Seats & Add-ons').length).toBeGreaterThanOrEqual(1);
+    const stepList = within(stepper).getByRole('list');
+    expect(within(stepList).getByText('Seats & Add-ons')).toBeInTheDocument();
+
+    const step1Link = within(stepper).getByRole('link', { name: /Select Flight/ });
+    expect(step1Link).toHaveAttribute('href', '/flights?from=SGN&to=HAN');
+    await user.click(step1Link);
+    expect(onStepClick).toHaveBeenCalledWith(1);
   });
 });
