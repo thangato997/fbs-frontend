@@ -4,7 +4,7 @@ import { badgeVariants } from '@/components/ui/badge-variants';
 import { cn } from '@/lib/utils';
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
+  extends React.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {}
 
 export function Badge({ className, variant, ...props }: BadgeProps) {
   return (

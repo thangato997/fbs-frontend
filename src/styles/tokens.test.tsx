@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import cssContent from './index.css?raw';
 
 describe('SanVe Design Tokens & shadcn/ui', () => {
@@ -39,11 +40,21 @@ describe('SanVe Design Tokens & shadcn/ui', () => {
     expect(cssContent).toContain('--radius-full: 9999px');
   });
 
-  it('renders shadcn/ui Button, Badge, and Card mapped to SanVe tokens', () => {
+  it('preserves custom typography scale classes alongside text color classes in cn()', () => {
+    expect(cn('text-h3 font-bold text-brand-navy')).toBe('text-h3 font-bold text-brand-navy');
+    expect(cn('text-caption text-semantic-success-foreground')).toBe(
+      'text-caption text-semantic-success-foreground',
+    );
+    expect(cn('text-h3 text-h1')).toBe('text-h1');
+    expect(cn('text-text-primary text-brand-navy')).toBe('text-brand-navy');
+  });
+
+  it('renders shadcn/ui Button, Badge, and Card mapped to SanVe tokens and WCAG foregrounds', () => {
     render(
       <Card>
         <CardHeader>
           <CardTitle>SanVé Flight</CardTitle>
+          <CardDescription>All-in pricing upfront</CardDescription>
         </CardHeader>
         <CardContent>
           <Badge variant="success">Confirmed</Badge>
@@ -52,8 +63,18 @@ describe('SanVe Design Tokens & shadcn/ui', () => {
       </Card>,
     );
 
-    expect(screen.getByRole('heading', { name: 'SanVé Flight' })).toBeInTheDocument();
-    expect(screen.getByText('Confirmed')).toHaveClass('text-semantic-success');
+    expect(screen.getByRole('heading', { name: 'SanVé Flight' })).toHaveClass(
+      'text-h3',
+      'text-text-primary',
+    );
+    expect(screen.getByText('All-in pricing upfront')).toHaveClass(
+      'text-body',
+      'text-text-secondary',
+    );
+    expect(screen.getByText('Confirmed')).toHaveClass(
+      'text-caption',
+      'text-semantic-success-foreground',
+    );
     expect(screen.getByRole('button', { name: 'Đặt vé ngay' })).toHaveClass(
       'bg-brand-accent',
       'text-brand-navy',

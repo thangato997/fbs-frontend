@@ -5,11 +5,11 @@ export const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-brand-primary-light text-brand-primary',
+        default: 'border-transparent bg-brand-primary-light text-brand-primary-hover',
         secondary: 'border-transparent bg-secondary text-secondary-foreground',
-        success: 'border-transparent bg-semantic-success/12 text-semantic-success',
-        warning: 'border-transparent bg-semantic-warning/15 text-semantic-warning',
-        destructive: 'border-transparent bg-semantic-danger/12 text-semantic-danger',
+        success: 'border-transparent bg-semantic-success/12 text-semantic-success-foreground',
+        warning: 'border-transparent bg-semantic-warning/15 text-semantic-warning-foreground',
+        destructive: 'border-transparent bg-semantic-danger/12 text-semantic-danger-foreground',
         outline: 'border-border text-foreground',
       },
     },
