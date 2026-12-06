@@ -39,6 +39,7 @@ export type ApiClientPaths = {
   };
 };
 
+// 5 OpenAPI mutations requiring Idempotency-Key (BR-10); /public/bookings/{pnrCode}/refund omits it in docs/openapi.yaml
 const IDEMPOTENT_POST_SCHEMA_PATHS = new Set<string>([
   '/public/bookings',
   '/public/payments/initiate',
@@ -70,18 +71,6 @@ function isAuthSchemaPath(schemaPath: string, requestUrl: string): boolean {
   try {
     const { pathname } = new URL(requestUrl);
     return /\/auth(\/|$)/.test(pathname);
-  } catch {
-    return false;
-  }
-}
-
-function isRefreshPath(schemaPath: string, requestUrl: string): boolean {
-  if (schemaPath === '/auth/refresh') {
-    return true;
-  }
-  try {
-    const { pathname } = new URL(requestUrl);
-    return pathname.endsWith('/auth/refresh');
   } catch {
     return false;
   }
@@ -127,6 +116,7 @@ export function createApiClient(options: CreateApiClientOptions = {}) {
   });
 
   const retryClonesById = new Map<string, Request>();
+  const MAX_TRACKED_RETRY_CLONES = 100;
   let refreshLockPromise: Promise<string | null> | null = null;
 
   const refreshAccessTokenSingleFlight = (
@@ -204,7 +194,7 @@ export function createApiClient(options: CreateApiClientOptions = {}) {
       if (
         accessToken &&
         !request.headers.has('Authorization') &&
-        !isRefreshPath(schemaPath, request.url)
+        !isAuthSchemaPath(schemaPath, request.url)
       ) {
         request.headers.set('Authorization', `Bearer ${accessToken}`);
       }
@@ -212,9 +202,11 @@ export function createApiClient(options: CreateApiClientOptions = {}) {
       if (!request.headers.has('X-Booking-Token') && BOOKING_TOKEN_SCHEMA_PATHS.has(schemaPath)) {
         const rawPnr = params.path?.pnrCode;
         const pnrCode = typeof rawPnr === 'string' ? rawPnr : undefined;
-        const guestBookingToken = !accessToken ? session.getBookingToken(pnrCode) : null;
-        if (guestBookingToken) {
-          request.headers.set('X-Booking-Token', guestBookingToken);
+        const pnrScopedToken = pnrCode ? session.getBookingToken(pnrCode) : null;
+        const fallbackGuestToken = !accessToken && !pnrCode ? session.getBookingToken() : null;
+        const resolvedBookingToken = pnrScopedToken ?? fallbackGuestToken;
+        if (resolvedBookingToken) {
+          request.headers.set('X-Booking-Token', resolvedBookingToken);
         }
       }
 
@@ -231,6 +223,12 @@ export function createApiClient(options: CreateApiClientOptions = {}) {
         !request.headers.has('X-Booking-Token') &&
         !isAuthSchemaPath(schemaPath, request.url)
       ) {
+        if (retryClonesById.size >= MAX_TRACKED_RETRY_CLONES) {
+          const oldestKey = retryClonesById.keys().next().value;
+          if (oldestKey !== undefined) {
+            retryClonesById.delete(oldestKey);
+          }
+        }
         retryClonesById.set(id, request.clone());
       }
 

@@ -7,6 +7,7 @@ import {
   clearBookingAccessTokens,
   createIntentIdempotencyKey,
   getAuthSession,
+  getBookingAccessToken,
   setAuthSession,
   setBookingAccessToken,
 } from './authSession';
@@ -595,5 +596,103 @@ describe('openapi-fetch client middlewares (FE-03)', () => {
       refreshToken: null,
       user: null,
     });
+  });
+
+  it('does not leak activeBookingToken to a different PNR and still attaches PNR-scoped X-Booking-Token when logged in', async () => {
+    setBookingAccessToken('btk_for_pnr_a', 'PNR_A');
+    expect(getBookingAccessToken('PNR_A')).toBe('btk_for_pnr_a');
+    expect(getBookingAccessToken('PNR_B')).toBeNull();
+
+    // Logged-in member looking up another person's booking (PNR_A)
+    setAuthSession({
+      accessToken: 'jwt_member_123',
+      refreshToken: 'rt_member_123',
+      user: mockUser,
+    });
+
+    const capturedTokens: Record<string, string | null> = {};
+
+    server.use(
+      http.post(
+        `${API_BASE_URL}/public/bookings/:pnrCode/resend-eticket`,
+        ({ params, request }) => {
+          capturedTokens[String(params.pnrCode)] = request.headers.get('X-Booking-Token');
+          return HttpResponse.json({
+            success: true,
+            data: {
+              pnrCode: String(params.pnrCode),
+              sentChannels: ['EMAIL'],
+              remainingAttemptsThisHour: 2,
+              limitPerHour: 3,
+            },
+            meta: mockMeta,
+          });
+        },
+      ),
+    );
+
+    const client = createApiClient();
+    await client.POST('/public/bookings/{pnrCode}/resend-eticket', {
+      params: { path: { pnrCode: 'PNR_A' } },
+      body: { channels: ['EMAIL'] },
+    });
+    await client.POST('/public/bookings/{pnrCode}/resend-eticket', {
+      params: { path: { pnrCode: 'PNR_B' } },
+      body: { channels: ['EMAIL'] },
+    });
+
+    expect(capturedTokens.PNR_A).toBe('btk_for_pnr_a');
+    expect(capturedTokens.PNR_B).toBeNull();
+  });
+
+  it('does not attach Authorization Bearer header to public /auth/* endpoints', async () => {
+    setAuthSession({
+      accessToken: 'stale_jwt_token',
+      refreshToken: 'rt_member_123',
+      user: mockUser,
+    });
+
+    let loginAuthHeader: string | null = 'unset';
+    let forgotAuthHeader: string | null = 'unset';
+
+    server.use(
+      http.post(`${API_BASE_URL}/auth/login`, ({ request }) => {
+        loginAuthHeader = request.headers.get('Authorization');
+        return HttpResponse.json({
+          success: true,
+          data: {
+            accessToken: 'new_jwt',
+            refreshToken: 'new_rt',
+            tokenType: 'Bearer',
+            expiresIn: 3600,
+            user: mockUser,
+          },
+          meta: mockMeta,
+        });
+      }),
+      http.post(`${API_BASE_URL}/auth/forgot-password`, ({ request }) => {
+        forgotAuthHeader = request.headers.get('Authorization');
+        return HttpResponse.json({
+          success: true,
+          data: {
+            maskedEmail: 'an.***@email.com',
+            expiresInSeconds: 900,
+            message: 'OK',
+          },
+          meta: mockMeta,
+        });
+      }),
+    );
+
+    const client = createApiClient();
+    await client.POST('/auth/login', {
+      body: { identifier: 'an.nguyen@email.com', password: 'Password@123' },
+    });
+    await client.POST('/auth/forgot-password', {
+      body: { email: 'an.nguyen@email.com' },
+    });
+
+    expect(loginAuthHeader).toBeNull();
+    expect(forgotAuthHeader).toBeNull();
   });
 });

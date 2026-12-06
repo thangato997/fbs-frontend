@@ -5,7 +5,10 @@ import './i18n';
 import './styles/index.css';
 
 async function bootstrap(): Promise<void> {
-  if (import.meta.env.VITE_USE_MOCK === 'true') {
+  const useMock = ['true', '1'].includes(
+    (import.meta.env.VITE_USE_MOCK ?? '').trim().toLowerCase(),
+  );
+  if (useMock) {
     const { enableMocking } = await import('./mocks/browser');
     await enableMocking();
   }

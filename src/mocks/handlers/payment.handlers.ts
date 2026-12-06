@@ -82,8 +82,12 @@ export const paymentHandlers: HttpHandler[] = [
     const pdfContent = new TextEncoder().encode(
       `%PDF-1.4\n% FBS Mock E-Ticket ${params.pnrCode}\n`,
     );
+    const pdfBuffer = pdfContent.buffer.slice(
+      pdfContent.byteOffset,
+      pdfContent.byteOffset + pdfContent.byteLength,
+    );
     return response.untyped(
-      HttpResponse.arrayBuffer(pdfContent.buffer, {
+      HttpResponse.arrayBuffer(pdfBuffer, {
         status: 200,
         headers: {
           'Content-Type': 'application/pdf',

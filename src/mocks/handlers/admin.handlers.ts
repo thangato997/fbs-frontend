@@ -410,8 +410,12 @@ export const adminOpsHandlers: HttpHandler[] = [
     const bodyBytes = new TextEncoder().encode(
       'pnrCode,transactionRef,amount\nVX8K9P,TXN-992841,2265000\n',
     );
+    const bodyBuffer = bodyBytes.buffer.slice(
+      bodyBytes.byteOffset,
+      bodyBytes.byteOffset + bodyBytes.byteLength,
+    );
     return response.untyped(
-      HttpResponse.arrayBuffer(bodyBytes.buffer, {
+      HttpResponse.arrayBuffer(bodyBuffer, {
         status: 200,
         headers: {
           'Content-Type': contentType,

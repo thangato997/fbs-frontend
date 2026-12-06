@@ -81,10 +81,7 @@ export function setBookingAccessToken(token: string, pnrCode?: string): void {
 export function getBookingAccessToken(pnrCode?: string): string | null {
   const { bookingTokensByPnr, activeBookingToken } = useAuthSessionStore.getState();
   if (pnrCode) {
-    const matched = bookingTokensByPnr[pnrCode.toUpperCase()];
-    if (matched) {
-      return matched;
-    }
+    return bookingTokensByPnr[pnrCode.toUpperCase()] ?? null;
   }
   return activeBookingToken;
 }
