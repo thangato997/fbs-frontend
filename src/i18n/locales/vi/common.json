@@ -1,0 +1,13 @@
+{
+  "app": {
+    "brand": "SanVé",
+    "tagline": "Hệ thống đặt vé máy bay trực tuyến",
+    "welcomeTitle": "Sẵn sàng cho chuyến bay tiếp theo",
+    "welcomeDescription": "Nền tảng đặt vé máy bay song ngữ Việt - Anh đang được khởi tạo.",
+    "statusReady": "Hệ thống đã sẵn sàng"
+  },
+  "language": {
+    "switchLabel": "Chuyển sang tiếng Anh",
+    "current": "VI"
+  }
+}

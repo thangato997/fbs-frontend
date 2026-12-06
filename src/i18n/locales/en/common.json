@@ -1,0 +1,13 @@
+{
+  "app": {
+    "brand": "SanVé",
+    "tagline": "Online Flight Booking System",
+    "welcomeTitle": "Ready for your next flight",
+    "welcomeDescription": "The bilingual Vietnamese - English flight booking platform is initialized.",
+    "statusReady": "System ready"
+  },
+  "language": {
+    "switchLabel": "Switch to Vietnamese",
+    "current": "EN"
+  }
+}
