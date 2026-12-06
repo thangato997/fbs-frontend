@@ -1,0 +1,144 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { components } from '@/api/generated/schema';
+import { calcServerClockOffset } from '@/lib/passengerRules';
+
+export type BookingSearchRequest = components['schemas']['FlightSearchRequest'];
+export type BookingRepriceData = components['schemas']['RepriceData'];
+export type BookingCreateRequest = components['schemas']['CreateBookingRequest'];
+export type BookingCreatedData = components['schemas']['BookingCreatedData'];
+
+export type BookingContact = BookingCreateRequest['contact'];
+export type BookingPassenger = BookingCreateRequest['passengers'][number];
+export type BookingSeatSelection = NonNullable<BookingCreateRequest['seatSelections']>[number];
+export type BookingAncillarySelection = NonNullable<BookingCreateRequest['ancillaries']>[number];
+
+export interface BookingSearchCriteria {
+  tripType: BookingSearchRequest['tripType'];
+  segments: BookingSearchRequest['segments'];
+  passengers: BookingSearchRequest['passengers'];
+  cabinClass: BookingSearchRequest['cabinClass'];
+}
+
+export interface BookingStoreData {
+  searchCriteria: BookingSearchCriteria | null;
+  itinerary: BookingRepriceData | null;
+  repriceToken: string | null;
+  serverClockOffsetMs: number;
+  contact: BookingContact | null;
+  passengers: BookingPassenger[];
+  seatSelections: BookingSeatSelection[];
+  ancillaries: BookingAncillarySelection[];
+  promoCode: string | null;
+  sessionId: string | null;
+  bookingCreated: BookingCreatedData | null;
+}
+
+export interface BookingStoreState extends BookingStoreData {
+  setSearchCriteria: (criteria: BookingSearchCriteria | null) => void;
+  setRepriceResult: (
+    data: BookingRepriceData,
+    serverTimestamp?: string | number | Date,
+  ) => void;
+  setRepriceToken: (token: string | null) => void;
+  setServerClockOffsetMs: (offsetMs: number) => void;
+  setContact: (contact: BookingContact | null) => void;
+  setPassengers: (passengers: BookingPassenger[]) => void;
+  upsertPassenger: (passenger: BookingPassenger) => void;
+  setSeatSelections: (seatSelections: BookingSeatSelection[]) => void;
+  setAncillaries: (ancillaries: BookingAncillarySelection[]) => void;
+  setPromoCode: (promoCode: string | null) => void;
+  setSessionId: (sessionId: string | null) => void;
+  setBookingCreated: (
+    booking: BookingCreatedData | null,
+    serverTimestamp?: string | number | Date,
+  ) => void;
+  resetBooking: () => void;
+}
+
+export const BOOKING_STORAGE_KEY = 'fbs-booking-store';
+
+const initialBookingState: BookingStoreData = {
+  searchCriteria: null,
+  itinerary: null,
+  repriceToken: null,
+  serverClockOffsetMs: 0,
+  contact: null,
+  passengers: [],
+  seatSelections: [],
+  ancillaries: [],
+  promoCode: null,
+  sessionId: null,
+  bookingCreated: null,
+};
+
+export const useBookingStore = create<BookingStoreState>()(
+  persist(
+    (set) => ({
+      ...initialBookingState,
+      setSearchCriteria: (searchCriteria) => set({ searchCriteria }),
+      setRepriceResult: (data, serverTimestamp) =>
+        set((state) => {
+          const prevIds = state.itinerary?.segments.map((s) => s.flightId).join(',') ?? '';
+          const nextIds = data.segments.map((s) => s.flightId).join(',');
+          const itineraryChanged = prevIds !== '' && prevIds !== nextIds;
+
+          return {
+            itinerary: data,
+            repriceToken: data.repriceToken,
+            serverClockOffsetMs:
+              serverTimestamp !== undefined
+                ? calcServerClockOffset(serverTimestamp)
+                : state.serverClockOffsetMs,
+            seatSelections: itineraryChanged ? [] : state.seatSelections,
+            ancillaries: itineraryChanged ? [] : state.ancillaries,
+            bookingCreated: itineraryChanged ? null : state.bookingCreated,
+          };
+        }),
+      setRepriceToken: (repriceToken) => set({ repriceToken }),
+      setServerClockOffsetMs: (serverClockOffsetMs) => set({ serverClockOffsetMs }),
+      setContact: (contact) => set({ contact }),
+      setPassengers: (passengers) => set({ passengers }),
+      upsertPassenger: (passenger) =>
+        set((state) => {
+          const idx = state.passengers.findIndex((p) => p.tempId === passenger.tempId);
+          if (idx === -1) {
+            return { passengers: [...state.passengers, passenger] };
+          }
+          const updated = [...state.passengers];
+          updated[idx] = passenger;
+          return { passengers: updated };
+        }),
+      setSeatSelections: (seatSelections) => set({ seatSelections }),
+      setAncillaries: (ancillaries) => set({ ancillaries }),
+      setPromoCode: (promoCode) => set({ promoCode }),
+      setSessionId: (sessionId) => set({ sessionId }),
+      setBookingCreated: (bookingCreated, serverTimestamp) =>
+        set((state) => ({
+          bookingCreated,
+          serverClockOffsetMs:
+            serverTimestamp !== undefined
+              ? calcServerClockOffset(serverTimestamp)
+              : state.serverClockOffsetMs,
+        })),
+      resetBooking: () => set({ ...initialBookingState }),
+    }),
+    {
+      name: BOOKING_STORAGE_KEY,
+      storage: createJSONStorage(() => sessionStorage),
+      partialize: (state): BookingStoreData => ({
+        searchCriteria: state.searchCriteria,
+        itinerary: state.itinerary,
+        repriceToken: state.repriceToken,
+        serverClockOffsetMs: state.serverClockOffsetMs,
+        contact: state.contact,
+        passengers: state.passengers,
+        seatSelections: state.seatSelections,
+        ancillaries: state.ancillaries,
+        promoCode: state.promoCode,
+        sessionId: state.sessionId,
+        bookingCreated: state.bookingCreated,
+      }),
+    },
+  ),
+);
