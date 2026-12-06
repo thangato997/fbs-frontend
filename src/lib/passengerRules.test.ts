@@ -22,8 +22,8 @@ describe('BR-01: Passenger age calculation per segment', () => {
 
   it('fails when a child turns 12 between outbound and return segments', () => {
     const result = validatePassengerAgeForSegments('2014-08-15', 'CHD', [
-      '2026-08-10T08:00:00Z',
-      '2026-08-15T14:00:00Z',
+      '2026-08-10T08:00:00+07:00',
+      '2026-08-15T14:00:00+07:00',
     ]);
 
     expect(result).toEqual({
@@ -56,6 +56,23 @@ describe('BR-01: Passenger age calculation per segment', () => {
       '2026-08-20',
     ]);
     expect(result.valid).toBe(true);
+  });
+
+  it('rejects invalid calendar dates, future dob, and UTC Z timestamps', () => {
+    expect(validatePassengerAgeForSegments('2026-02-30', 'ADT', ['2026-08-10'])).toMatchObject({
+      valid: false,
+      reason: 'INVALID_DATE',
+    });
+    expect(validatePassengerAgeForSegments('2027-01-01', 'INF', ['2026-08-10'])).toMatchObject({
+      valid: false,
+      reason: 'INVALID_DATE',
+    });
+    expect(
+      validatePassengerAgeForSegments('2014-08-15', 'CHD', ['2026-08-15T22:00:00Z']),
+    ).toMatchObject({
+      valid: false,
+      reason: 'INVALID_DATE',
+    });
   });
 });
 
@@ -104,13 +121,53 @@ describe('BR-07: International passport 6-month validity rule', () => {
       isInternational: true,
       documentNumber: 'C1234567',
       passportExpiry: '2027-02-14',
-      finalSegmentArrivalDate: '2026-08-15T22:00:00Z',
+      finalSegmentArrivalDate: '2026-08-15T22:00:00+07:00',
     });
 
     expect(result).toEqual({
       valid: false,
       minRequiredExpiry: '2027-02-15',
       reason: 'EXPIRY_UNDER_6_MONTHS',
+    });
+  });
+
+  it('requires documentNumber and passportExpiry when isInternational is true', () => {
+    expect(
+      validatePassportExpiry({
+        isInternational: true,
+        passportExpiry: '2027-02-15',
+        finalSegmentArrivalDate: '2026-08-15',
+      }),
+    ).toEqual({
+      valid: false,
+      minRequiredExpiry: '2027-02-15',
+      reason: 'MISSING_DOCUMENT_NUMBER',
+    });
+
+    expect(
+      validatePassportExpiry({
+        isInternational: true,
+        documentNumber: '   ',
+        passportExpiry: '2027-02-15',
+        finalSegmentArrivalDate: '2026-08-15',
+      }),
+    ).toEqual({
+      valid: false,
+      minRequiredExpiry: '2027-02-15',
+      reason: 'MISSING_DOCUMENT_NUMBER',
+    });
+
+    expect(
+      validatePassportExpiry({
+        isInternational: true,
+        documentNumber: 'C1234567',
+        passportExpiry: null,
+        finalSegmentArrivalDate: '2026-08-15',
+      }),
+    ).toEqual({
+      valid: false,
+      minRequiredExpiry: '2027-02-15',
+      reason: 'MISSING_PASSPORT_EXPIRY',
     });
   });
 
@@ -165,5 +222,15 @@ describe('BR-08: calcServerClockOffset and TTL countdown', () => {
     // 16 minutes later on client clock -> expired -> 0
     const laterClient = clientSkewedNow + 960_000;
     expect(getRemainingTtlSeconds(expiresAt, offsetMs, laterClient)).toBe(0);
+  });
+
+  it('handles negative clock offset when client clock is ahead of server', () => {
+    const serverNow = '2026-08-15T10:00:00.000Z';
+    const clientAheadNow = new Date('2026-08-15T10:05:00.000Z').getTime(); // 5 mins ahead
+    const offsetMs = calcServerClockOffset(serverNow, clientAheadNow);
+
+    expect(offsetMs).toBe(-300_000);
+    const expiresAt = '2026-08-15T10:15:00.000Z';
+    expect(getRemainingTtlSeconds(expiresAt, offsetMs, clientAheadNow)).toBe(900);
   });
 });

@@ -78,14 +78,23 @@ export const useBookingStore = create<BookingStoreState>()(
       ...initialBookingState,
       setSearchCriteria: (searchCriteria) => set({ searchCriteria }),
       setRepriceResult: (data, serverTimestamp) =>
-        set((state) => ({
-          itinerary: data,
-          repriceToken: data.repriceToken,
-          serverClockOffsetMs:
-            serverTimestamp !== undefined
-              ? calcServerClockOffset(serverTimestamp)
-              : state.serverClockOffsetMs,
-        })),
+        set((state) => {
+          const prevIds = state.itinerary?.segments.map((s) => s.flightId).join(',') ?? '';
+          const nextIds = data.segments.map((s) => s.flightId).join(',');
+          const itineraryChanged = prevIds !== '' && prevIds !== nextIds;
+
+          return {
+            itinerary: data,
+            repriceToken: data.repriceToken,
+            serverClockOffsetMs:
+              serverTimestamp !== undefined
+                ? calcServerClockOffset(serverTimestamp)
+                : state.serverClockOffsetMs,
+            seatSelections: itineraryChanged ? [] : state.seatSelections,
+            ancillaries: itineraryChanged ? [] : state.ancillaries,
+            bookingCreated: itineraryChanged ? null : state.bookingCreated,
+          };
+        }),
       setRepriceToken: (repriceToken) => set({ repriceToken }),
       setServerClockOffsetMs: (serverClockOffsetMs) => set({ serverClockOffsetMs }),
       setContact: (contact) => set({ contact }),

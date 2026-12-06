@@ -48,18 +48,40 @@ export function formatVnd(amount: number): string {
   return `${sign}${grouped} ₫`;
 }
 
-function getDatePartsInTimeZone(date: Date, timeZone: string) {
-  const formatter = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
+const partsFormatterCache = new Map<string, Intl.DateTimeFormat>();
+const offsetFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
-  const parts = formatter.formatToParts(date);
+function getPartsFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = partsFormatterCache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    partsFormatterCache.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+function getOffsetFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = offsetFormatterCache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'shortOffset',
+    });
+    offsetFormatterCache.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+function getDatePartsInTimeZone(date: Date, timeZone: string) {
+  const parts = getPartsFormatter(timeZone).formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? '';
 
@@ -73,11 +95,9 @@ function getDatePartsInTimeZone(date: Date, timeZone: string) {
 }
 
 function getGmtOffsetLabel(date: Date, timeZone: string): string {
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    timeZoneName: 'shortOffset',
-  });
-  const tzPart = formatter.formatToParts(date).find((part) => part.type === 'timeZoneName')?.value;
+  const tzPart = getOffsetFormatter(timeZone)
+    .formatToParts(date)
+    .find((part) => part.type === 'timeZoneName')?.value;
   if (!tzPart || tzPart === 'GMT') {
     return 'GMT+0';
   }
@@ -152,6 +172,7 @@ export function normalizeIataName(input: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
+    .replace(/[-/_.]+/g, ' ')
     .replace(/[^A-Z ]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

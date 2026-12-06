@@ -69,8 +69,10 @@ describe('normalizeIataName', () => {
     expect(normalizeIataName('đỗ thị phương')).toBe('DO THI PHUONG');
   });
 
-  it('strips numbers, punctuation, and collapses extra whitespace', () => {
+  it('strips numbers, punctuation, converts separators to spaces, and collapses whitespace', () => {
     expect(normalizeIataName('  Trần   Minh Đức 123!@#  ')).toBe('TRAN MINH DUC');
+    expect(normalizeIataName('Jean-Pierre')).toBe('JEAN PIERRE');
+    expect(normalizeIataName("O'Connor")).toBe('OCONNOR');
     expect(normalizeIataName('')).toBe('');
   });
 });

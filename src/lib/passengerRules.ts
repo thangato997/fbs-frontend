@@ -50,17 +50,18 @@ export interface PassportValidationResult {
     | null;
 }
 
-const ISO_DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/;
+const LOCAL_ISO_DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})(?:$|T(?!.*Z$))/i;
 
 function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 /**
- * Parses a `YYYY-MM-DD` or ISO-8601 timestamp prefix into validated calendar date parts.
+ * Parses a `YYYY-MM-DD` or airport-local ISO-8601 timestamp (`±HH:mm`, never UTC `Z`)
+ * into validated calendar date parts.
  */
 export function parseIsoDateParts(dateInput: string): CalendarDateParts | null {
-  const match = ISO_DATE_PREFIX_RE.exec(dateInput.trim());
+  const match = LOCAL_ISO_DATE_PREFIX_RE.exec(dateInput.trim());
   if (!match) {
     return null;
   }
@@ -257,7 +258,7 @@ export function validatePassportExpiry(
     };
   }
 
-  if (input.documentNumber !== undefined && (!input.documentNumber || !input.documentNumber.trim())) {
+  if (!input.documentNumber?.trim()) {
     return {
       valid: false,
       minRequiredExpiry,

@@ -121,4 +121,61 @@ describe('useBookingStore', () => {
     expect(useBookingStore.getState().bookingCreated).toBeNull();
     expect(useBookingStore.getState().repriceToken).toBeNull();
   });
+
+  it('upserts passengers by tempId without duplicating', () => {
+    const store = useBookingStore.getState();
+    store.upsertPassenger({
+      tempId: 'pax_1',
+      type: 'ADT',
+      title: 'MR',
+      lastName: 'NGUYEN',
+      firstName: 'VAN AN',
+      dob: '1995-08-15',
+      nationality: 'VN',
+    });
+    store.upsertPassenger({
+      tempId: 'pax_1',
+      type: 'ADT',
+      title: 'MR',
+      lastName: 'NGUYEN',
+      firstName: 'VAN BINH',
+      dob: '1995-08-15',
+      nationality: 'VN',
+    });
+
+    const passengers = useBookingStore.getState().passengers;
+    expect(passengers).toHaveLength(1);
+    expect(passengers[0]?.firstName).toBe('VAN BINH');
+  });
+
+  it('clears stale seatSelections, ancillaries and bookingCreated when itinerary flightIds change', () => {
+    const store = useBookingStore.getState();
+    store.setRepriceResult(mockRepriceData);
+    store.setSeatSelections([{ flightId: 10214, passengerTempId: 'pax_1', seatNumber: '12A' }]);
+    store.setAncillaries([{ flightId: 10214, passengerTempId: 'pax_1', ancillaryCode: 'BAG_20KG' }]);
+    store.setBookingCreated({
+      bookingId: 90012,
+      pnrCode: 'VX8K9P',
+      status: 'PENDING_PAYMENT',
+      ttlExpiresAt: '2026-12-10T10:15:00Z',
+      ttlRemainingSeconds: 900,
+    } as BookingCreatedData);
+
+    // Re-pricing the same flight keeps selections
+    store.setRepriceResult({ ...mockRepriceData, repriceToken: 'rp_same_flight' });
+    expect(useBookingStore.getState().seatSelections).toHaveLength(1);
+    expect(useBookingStore.getState().ancillaries).toHaveLength(1);
+
+    // Selecting a different flight clears stale selections and bookingCreated
+    const newItinerary: BookingRepriceData = {
+      ...mockRepriceData,
+      repriceToken: 'rp_new_flight',
+      segments: [{ ...mockRepriceData.segments[0]!, flightId: 20500, flightNumber: 'VN 250' }],
+    };
+    store.setRepriceResult(newItinerary);
+    expect(useBookingStore.getState().repriceToken).toBe('rp_new_flight');
+    expect(useBookingStore.getState().seatSelections).toEqual([]);
+    expect(useBookingStore.getState().ancillaries).toEqual([]);
+    expect(useBookingStore.getState().bookingCreated).toBeNull();
+  });
 });
