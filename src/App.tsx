@@ -20,15 +20,13 @@ function HomePage() {
 
   return (
     <div className="min-h-screen bg-surface-subtle text-text-primary">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-sanve items-center justify-between px-4 py-4">
+      <header className="bg-brand-primary text-white">
+        <div className="mx-auto flex h-header max-w-sanve items-center justify-between px-4">
           <div className="flex items-center gap-2.5">
-            <Plane className="h-6 w-6 text-brand-primary" aria-hidden="true" />
+            <Plane className="h-6 w-6 text-brand-accent" aria-hidden="true" />
             <div>
-              <span className="text-h3 font-bold tracking-tight text-brand-navy">
-                {t('app.brand')}
-              </span>
-              <p className="text-caption text-text-muted">{t('app.tagline')}</p>
+              <span className="text-h3 font-bold tracking-tight text-white">{t('app.brand')}</span>
+              <p className="text-small text-white/85">{t('app.tagline')}</p>
             </div>
           </div>
 
@@ -38,14 +36,15 @@ function HomePage() {
             size="sm"
             onClick={toggleLanguage}
             aria-label={t('language.switchLabel')}
+            className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
           >
-            <Globe className="h-4 w-4 text-text-muted" aria-hidden="true" />
+            <Globe className="h-4 w-4 text-white/90" aria-hidden="true" />
             <span>{t('language.current')}</span>
           </Button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-sanve px-4 py-12">
+      <main className="mx-auto max-w-sanve px-4 py-section">
         <Card className="p-8">
           {isInitialized ? (
             <Badge variant="success">

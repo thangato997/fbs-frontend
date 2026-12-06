@@ -29,11 +29,21 @@ describe('SanVe Design Tokens & shadcn/ui', () => {
     }
   });
 
-  it('defines typography, container spacing, grid width, and border-radius tokens', () => {
+  it('defines Figma typography scale, spacing, grid, shadows, and border-radius tokens', () => {
     expect(cssContent).toContain("'Plus Jakarta Sans'");
     expect(cssContent).toContain("'Google Sans Code'");
+    expect(cssContent).toContain('--text-h2: 1.5rem');
+    expect(cssContent).toContain('--text-h3--line-height: 1.5rem');
+    expect(cssContent).toContain('--text-headline: 1rem');
+    expect(cssContent).toContain('--text-button: 0.9375rem');
+    expect(cssContent).toContain('--text-body--line-height: 1.25rem');
+    expect(cssContent).toContain('--text-small: 0.75rem');
     expect(cssContent).toContain('1016px');
     expect(cssContent).toContain('242px');
+    expect(cssContent).toContain('--spacing-header: 72px');
+    expect(cssContent).toContain('--spacing-section: 48px');
+    expect(cssContent).toContain('--shadow-card:');
+    expect(cssContent).toContain('--shadow-floating:');
     expect(cssContent).toContain('--radius-sm: 4px');
     expect(cssContent).toContain('--radius-md: 8px');
     expect(cssContent).toContain('--radius-lg: 12px');
@@ -42,6 +52,9 @@ describe('SanVe Design Tokens & shadcn/ui', () => {
 
   it('preserves custom typography scale classes alongside text color classes in cn()', () => {
     expect(cn('text-h3 font-bold text-brand-navy')).toBe('text-h3 font-bold text-brand-navy');
+    expect(cn('text-headline text-text-primary')).toBe('text-headline text-text-primary');
+    expect(cn('text-button text-brand-navy')).toBe('text-button text-brand-navy');
+    expect(cn('text-small text-text-muted')).toBe('text-small text-text-muted');
     expect(cn('text-caption text-semantic-success-foreground')).toBe(
       'text-caption text-semantic-success-foreground',
     );
@@ -78,6 +91,7 @@ describe('SanVe Design Tokens & shadcn/ui', () => {
     expect(screen.getByRole('button', { name: 'Đặt vé ngay' })).toHaveClass(
       'bg-brand-accent',
       'text-brand-navy',
+      'text-button',
     );
   });
 });
