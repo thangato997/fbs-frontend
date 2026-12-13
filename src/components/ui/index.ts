@@ -10,4 +10,5 @@ export * from './modal';
 export * from './select';
 export * from './skeleton';
 export * from './status-badge';
+export * from './status-badge-variants';
 export * from './toast';

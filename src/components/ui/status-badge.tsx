@@ -1,3 +1,4 @@
+import { type VariantProps } from 'class-variance-authority';
 import {
   AlertTriangle,
   Ban,
@@ -13,27 +14,8 @@ import {
 import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { type badgeVariants } from '@/components/ui/badge-variants';
-import { type VariantProps } from 'class-variance-authority';
+import { type StatusBadgeType } from '@/components/ui/status-badge-variants';
 import { cn } from '@/lib/utils';
-
-export const BOOKING_STATUSES = [
-  'DRAFT',
-  'PENDING_PAYMENT',
-  'PAID_PENDING_TICKET',
-  'TICKETED',
-  'TICKETING_FAILED',
-  'LATE_PAYMENT',
-  'EXPIRED',
-  'CANCELLED',
-  'SCHEDULE_CHANGED',
-  'CHANGE_REQUESTED',
-  'EXCHANGED',
-  'REFUND_REQUESTED',
-  'REFUNDED',
-] as const;
-
-export type BookingStatus = (typeof BOOKING_STATUSES)[number];
-export type StatusBadgeType = BookingStatus | 'PROMO';
 
 type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>;
 

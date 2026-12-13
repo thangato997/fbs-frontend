@@ -86,12 +86,14 @@ export function Modal({
   if (!open) return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onOpenChange(false);
-      }}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Đóng nền hộp thoại"
+        onClick={() => onOpenChange(false)}
+        className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
+      />
       <div
         ref={dialogRef}
         role="dialog"
@@ -101,7 +103,7 @@ export function Modal({
         tabIndex={-1}
         data-slot="modal"
         className={cn(
-          'relative w-full max-w-lg rounded-lg border border-border bg-surface p-6 shadow-floating outline-none',
+          'relative z-10 w-full max-w-lg rounded-lg border border-border bg-surface p-6 shadow-floating outline-none',
           className,
         )}
       >

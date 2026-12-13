@@ -88,12 +88,14 @@ export function Drawer({
   if (!open) return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-[1px]"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onOpenChange(false);
-      }}
-    >
+    <div className="fixed inset-0 z-50 flex">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Đóng nền ngăn kéo"
+        onClick={() => onOpenChange(false)}
+        className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
+      />
       <div
         ref={drawerRef}
         role="dialog"
@@ -103,7 +105,7 @@ export function Drawer({
         tabIndex={-1}
         data-slot="drawer"
         className={cn(
-          'flex h-full w-full max-w-md flex-col border-border bg-surface shadow-floating outline-none',
+          'relative z-10 flex h-full w-full max-w-md flex-col border-border bg-surface shadow-floating outline-none',
           side === 'right' ? 'ml-auto border-l' : 'mr-auto border-r',
           className,
         )}

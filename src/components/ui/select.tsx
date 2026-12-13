@@ -122,11 +122,18 @@ export function Select({
               <li
                 key={option.value}
                 role="option"
+                tabIndex={option.disabled ? -1 : 0}
                 aria-selected={isSelected}
                 aria-disabled={option.disabled || undefined}
                 onClick={() => handleSelect(option)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleSelect(option);
+                  }
+                }}
                 className={cn(
-                  'flex cursor-pointer items-center justify-between rounded-sm px-2.5 py-2 text-body transition-colors',
+                  'flex cursor-pointer items-center justify-between rounded-sm px-2.5 py-2 text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isSelected
                     ? 'bg-brand-primary-light font-semibold text-brand-primary-hover'
                     : 'text-text-primary hover:bg-surface-subtle',

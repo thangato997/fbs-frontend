@@ -82,7 +82,7 @@ export function DatePicker({
   }, [open]);
 
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const firstDayWeekday = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7; // Monday = 0
+  const firstDayWeekday = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -123,7 +123,7 @@ export function DatePicker({
         disabled={disabled}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-invalid={Boolean(error) || undefined}
+        data-invalid={Boolean(error) || undefined}
         onClick={() => setOpen((prev) => !prev)}
         data-slot="date-picker-trigger"
         className={cn(
