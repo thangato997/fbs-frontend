@@ -56,7 +56,7 @@ export function Drawer({
       if (event.key === 'Tab' && drawerEl) {
         const focusables = Array.from(
           drawerEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        ).filter((el) => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true');
 
         const first = focusables[0];
         const last = focusables[focusables.length - 1];

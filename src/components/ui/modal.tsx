@@ -54,7 +54,7 @@ export function Modal({
       if (event.key === 'Tab' && dialogEl) {
         const focusables = Array.from(
           dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        ).filter((el) => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true');
 
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
