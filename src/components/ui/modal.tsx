@@ -36,9 +36,9 @@ export function Modal({
     const dialogEl = dialogRef.current;
 
     if (dialogEl) {
-      const focusables = dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
-      if (focusables.length > 0) {
-        focusables[0].focus();
+      const firstFocusable = dialogEl.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (firstFocusable) {
+        firstFocusable.focus();
       } else {
         dialogEl.focus();
       }
@@ -56,13 +56,13 @@ export function Modal({
           dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
         ).filter((el) => el.offsetParent !== null || el === document.activeElement);
 
-        if (focusables.length === 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (!first || !last) {
           event.preventDefault();
           return;
         }
-
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
 
         if (event.shiftKey) {
           if (document.activeElement === first || !dialogEl.contains(document.activeElement)) {

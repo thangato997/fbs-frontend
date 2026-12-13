@@ -24,10 +24,21 @@ function toIsoDate(year: number, monthZeroBased: number, day: number): string {
   return `${year}-${m}-${d}`;
 }
 
+function parseIsoParts(iso?: string): { year: number; month: number; day: number } | null {
+  if (!iso) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return null;
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+  };
+}
+
 function formatDisplayDate(iso?: string): string {
-  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
+  const parts = parseIsoParts(iso);
+  if (!parts) return '';
+  return `${String(parts.day).padStart(2, '0')}/${String(parts.month).padStart(2, '0')}/${parts.year}`;
 }
 
 export function DatePicker({
@@ -52,16 +63,16 @@ export function DatePicker({
   const [open, setOpen] = React.useState(false);
 
   const initialDate = React.useMemo(() => {
-    if (selectedIso && /^\d{4}-\d{2}-\d{2}$/.test(selectedIso)) {
-      const [y, m] = selectedIso.split('-').map(Number);
-      return { year: y, month: m - 1 };
+    const parsed = parseIsoParts(selectedIso);
+    if (parsed) {
+      return { year: parsed.year, month: parsed.month - 1 };
     }
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
   }, [selectedIso]);
 
-  const [viewYear, setViewYear] = React.useState(initialDate.year);
-  const [viewMonth, setViewMonth] = React.useState(initialDate.month);
+  const [viewYear, setViewYear] = React.useState<number>(initialDate.year);
+  const [viewMonth, setViewMonth] = React.useState<number>(initialDate.month);
 
   React.useEffect(() => {
     if (!open) return;

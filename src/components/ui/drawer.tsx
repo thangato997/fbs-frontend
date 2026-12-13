@@ -38,9 +38,9 @@ export function Drawer({
     const drawerEl = drawerRef.current;
 
     if (drawerEl) {
-      const focusables = drawerEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
-      if (focusables.length > 0) {
-        focusables[0].focus();
+      const firstFocusable = drawerEl.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (firstFocusable) {
+        firstFocusable.focus();
       } else {
         drawerEl.focus();
       }
@@ -58,13 +58,13 @@ export function Drawer({
           drawerEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
         ).filter((el) => el.offsetParent !== null || el === document.activeElement);
 
-        if (focusables.length === 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (!first || !last) {
           event.preventDefault();
           return;
         }
-
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
 
         if (event.shiftKey) {
           if (document.activeElement === first || !drawerEl.contains(document.activeElement)) {
