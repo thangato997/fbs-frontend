@@ -38,7 +38,9 @@ describe('SanVe Component Library (FE-04)', () => {
     expect(BOOKING_STATUSES).toHaveLength(13);
     expect(screen.getByText('Đã xuất vé')).toBeInTheDocument();
     expect(screen.getByText('Chờ thanh toán')).toBeInTheDocument();
-    expect(screen.getByText('Ưu đãi')).toHaveClass('bg-brand-accent', 'text-brand-navy');
+
+    const promoBadge = screen.getByText('Ưu đãi').closest('[data-slot="status-badge"]');
+    expect(promoBadge).toHaveClass('bg-brand-accent', 'text-brand-navy');
   });
 
   it('traps focus with Tab and closes Modal on Escape key', () => {
@@ -50,16 +52,17 @@ describe('SanVe Component Library (FE-04)', () => {
       </Modal>,
     );
 
+    const dialog = screen.getByRole('dialog', { name: 'Xác nhận đặt vé' });
     const closeBtn = screen.getByRole('button', { name: 'Đóng hộp thoại' });
     const continueBtn = screen.getByRole('button', { name: 'Tiếp tục' });
 
     expect(document.activeElement).toBe(closeBtn);
 
     continueBtn.focus();
-    fireEvent.keyDown(document, { key: 'Tab' });
+    fireEvent.keyDown(dialog, { key: 'Tab' });
     expect(document.activeElement).toBe(closeBtn);
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
