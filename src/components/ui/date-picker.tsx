@@ -1,5 +1,7 @@
+import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 export interface DatePickerProps {
@@ -15,8 +17,6 @@ export interface DatePickerProps {
   disabled?: boolean;
   className?: string;
 }
-
-const WEEKDAYS_VI = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 function toIsoDate(year: number, monthZeroBased: number, day: number): string {
   const m = String(monthZeroBased + 1).padStart(2, '0');
@@ -49,14 +49,14 @@ export function DatePicker({
   onChange,
   minDate,
   maxDate,
-  placeholder = 'DD/MM/YYYY',
+  placeholder,
   error,
   disabled = false,
   className,
 }: DatePickerProps) {
+  const { t } = useTranslation('common');
   const generatedId = React.useId();
   const triggerId = id ?? generatedId;
-  const containerRef = React.useRef<HTMLDivElement>(null);
 
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? '');
   const selectedIso = value !== undefined ? value : internalValue;
@@ -74,26 +74,13 @@ export function DatePicker({
   const [viewYear, setViewYear] = React.useState<number>(initialDate.year);
   const [viewMonth, setViewMonth] = React.useState<number>(initialDate.month);
 
-  React.useEffect(() => {
-    if (!open) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleEsc);
-    };
-  }, [open]);
-
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const firstDayWeekday = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+
+  const weekdaysRaw = t('ui.weekdaysShort', { returnObjects: true });
+  const weekdays = Array.isArray(weekdaysRaw)
+    ? (weekdaysRaw as string[])
+    : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -122,99 +109,105 @@ export function DatePicker({
   };
 
   return (
-    <div ref={containerRef} className={cn('relative flex w-full flex-col gap-1.5', className)}>
+    <div className={cn('flex w-full flex-col gap-1.5', className)}>
       {label && (
         <label htmlFor={triggerId} className="text-body font-semibold text-text-primary">
           {label}
         </label>
       )}
-      <button
-        id={triggerId}
-        type="button"
-        disabled={disabled}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        data-invalid={Boolean(error) || undefined}
-        onClick={() => setOpen((prev) => !prev)}
-        data-slot="date-picker-trigger"
-        className={cn(
-          'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-body transition-colors',
-          'focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-          'disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60',
-          error && 'border-semantic-danger focus-visible:ring-semantic-danger',
-        )}
-      >
-        <span className={cn(!selectedIso && 'text-text-muted')}>
-          {selectedIso ? formatDisplayDate(selectedIso) : placeholder}
-        </span>
-        <CalendarIcon className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
-      </button>
-
-      {open && (
-        <div
-          role="dialog"
-          aria-label={label ?? 'Chọn ngày'}
-          className="absolute top-full z-50 mt-1 w-72 rounded-lg border border-border bg-surface p-3 shadow-floating"
-        >
-          <div className="mb-2 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={handlePrevMonth}
-              aria-label="Tháng trước"
-              className="inline-flex size-8 items-center justify-center rounded-md hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <span className="text-body font-bold text-brand-navy">
-              Tháng {viewMonth + 1}/{viewYear}
+      <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+        <PopoverPrimitive.Trigger asChild>
+          <button
+            id={triggerId}
+            type="button"
+            disabled={disabled}
+            data-invalid={Boolean(error) || undefined}
+            data-slot="date-picker-trigger"
+            className={cn(
+              'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-body transition-colors',
+              'focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+              'disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60',
+              error && 'border-semantic-danger focus-visible:ring-semantic-danger',
+            )}
+          >
+            <span className={cn(!selectedIso && 'text-text-muted')}>
+              {selectedIso
+                ? formatDisplayDate(selectedIso)
+                : (placeholder ?? t('ui.datePickerPlaceholder'))}
             </span>
-            <button
-              type="button"
-              onClick={handleNextMonth}
-              aria-label="Tháng sau"
-              className="inline-flex size-8 items-center justify-center rounded-md hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
+            <CalendarIcon className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          </button>
+        </PopoverPrimitive.Trigger>
 
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {WEEKDAYS_VI.map((dayName) => (
-              <span key={dayName} className="py-1 text-small font-semibold text-text-muted">
-                {dayName}
+        <PopoverPrimitive.Portal>
+          <PopoverPrimitive.Content
+            align="start"
+            sideOffset={4}
+            aria-label={label ?? t('ui.selectDateAriaLabel')}
+            className="z-50 w-72 rounded-lg border border-border bg-surface p-3 shadow-floating outline-none"
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={handlePrevMonth}
+                aria-label={t('ui.prevMonth')}
+                className="inline-flex size-8 items-center justify-center rounded-md hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <span className="text-body font-bold text-brand-navy">
+                {t('ui.monthYear', { month: viewMonth + 1, year: viewYear })}
               </span>
-            ))}
-            {Array.from({ length: firstDayWeekday }).map((_, idx) => (
-              <span key={`empty-${idx}`} />
-            ))}
-            {Array.from({ length: daysInMonth }).map((_, idx) => {
-              const day = idx + 1;
-              const iso = toIsoDate(viewYear, viewMonth, day);
-              const isSelected = iso === selectedIso;
-              const isOutOfRange = Boolean((minDate && iso < minDate) || (maxDate && iso > maxDate));
+              <button
+                type="button"
+                onClick={handleNextMonth}
+                aria-label={t('ui.nextMonth')}
+                className="inline-flex size-8 items-center justify-center rounded-md hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </div>
 
-              return (
-                <button
-                  key={iso}
-                  type="button"
-                  disabled={isOutOfRange}
-                  onClick={() => handlePickDay(day)}
-                  className={cn(
-                    'flex h-8 w-8 items-center justify-center rounded-md text-body transition-colors',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    isSelected
-                      ? 'bg-primary font-bold text-primary-foreground'
-                      : 'text-text-primary hover:bg-brand-primary-light hover:text-brand-primary',
-                    isOutOfRange && 'pointer-events-none opacity-35',
-                  )}
-                >
-                  {day}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+            <div className="grid grid-cols-7 gap-1 text-center">
+              {weekdays.map((dayName) => (
+                <span key={dayName} className="py-1 text-small font-semibold text-text-muted">
+                  {dayName}
+                </span>
+              ))}
+              {Array.from({ length: firstDayWeekday }).map((_, idx) => (
+                <span key={`empty-${idx}`} />
+              ))}
+              {Array.from({ length: daysInMonth }).map((_, idx) => {
+                const day = idx + 1;
+                const iso = toIsoDate(viewYear, viewMonth, day);
+                const isSelected = iso === selectedIso;
+                const isOutOfRange = Boolean(
+                  (minDate && iso < minDate) || (maxDate && iso > maxDate),
+                );
+
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    disabled={isOutOfRange}
+                    onClick={() => handlePickDay(day)}
+                    className={cn(
+                      'flex h-8 w-8 items-center justify-center rounded-md text-body transition-colors',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      isSelected
+                        ? 'bg-primary font-bold text-primary-foreground'
+                        : 'text-text-primary hover:bg-brand-primary-light hover:text-brand-primary',
+                      isOutOfRange && 'pointer-events-none opacity-35',
+                    )}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+          </PopoverPrimitive.Content>
+        </PopoverPrimitive.Portal>
+      </PopoverPrimitive.Root>
 
       {error && (
         <p role="alert" className="text-small font-medium text-semantic-danger-foreground">
