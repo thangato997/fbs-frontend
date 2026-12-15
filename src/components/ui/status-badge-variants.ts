@@ -1,4 +1,9 @@
-export const BOOKING_STATUSES = [
+import { type components } from '@/api/generated/schema';
+
+export type BookingStatus = components['schemas']['BookingStatus'];
+export type StatusBadgeType = BookingStatus | 'PROMO';
+
+export const BOOKING_STATUSES: readonly BookingStatus[] = [
   'DRAFT',
   'PENDING_PAYMENT',
   'PAID_PENDING_TICKET',
@@ -13,6 +18,3 @@ export const BOOKING_STATUSES = [
   'REFUND_REQUESTED',
   'REFUNDED',
 ] as const;
-
-export type BookingStatus = (typeof BOOKING_STATUSES)[number];
-export type StatusBadgeType = BookingStatus | 'PROMO';
