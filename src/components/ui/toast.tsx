@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
@@ -38,13 +39,8 @@ const TOAST_STYLES: Record<
   },
 };
 
-export function Toast({
-  title,
-  description,
-  variant = 'info',
-  onClose,
-  className,
-}: ToastProps) {
+export function Toast({ title, description, variant = 'info', onClose, className }: ToastProps) {
+  const { t } = useTranslation('common');
   const style = TOAST_STYLES[variant];
   const Icon = style.icon;
 
@@ -68,7 +64,7 @@ export function Toast({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Đóng thông báo"
+          aria-label={t('ui.closeNotification')}
           className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-4" />
