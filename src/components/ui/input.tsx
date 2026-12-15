@@ -50,7 +50,8 @@ export function Input({
             'h-10 w-full rounded-md border border-border bg-surface px-3 py-2 text-body text-text-primary placeholder:text-text-muted transition-colors',
             'focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
             'disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60',
-            error && 'border-semantic-danger focus-visible:border-semantic-danger focus-visible:ring-semantic-danger',
+            error &&
+              'border-semantic-danger focus-visible:border-semantic-danger focus-visible:ring-semantic-danger',
             leftIcon && 'pl-9',
             rightIcon && 'pr-9',
             className,
@@ -64,7 +65,11 @@ export function Input({
         )}
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="text-small font-medium text-semantic-danger-foreground">
+        <p
+          id={errorId}
+          role="alert"
+          className="text-small font-medium text-semantic-danger-foreground"
+        >
           {error}
         </p>
       ) : helperText ? (

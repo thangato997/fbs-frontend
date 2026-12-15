@@ -24,12 +24,7 @@ export interface PassengerCountInput {
 
 export interface PassengerCountValidationResult {
   valid: boolean;
-  reason:
-    | 'INVALID_COUNT'
-    | 'NO_ADULT'
-    | 'INFANT_EXCEEDS_ADULT'
-    | 'MAX_PASSENGERS_EXCEEDED'
-    | null;
+  reason: 'INVALID_COUNT' | 'NO_ADULT' | 'INFANT_EXCEEDS_ADULT' | 'MAX_PASSENGERS_EXCEEDED' | null;
 }
 
 export interface PassportValidationInput {
@@ -238,9 +233,7 @@ export function validatePassengerCounts(
  * When `isInternational` is true, requires document number and passport expiry
  * at least 6 calendar months after the final segment's arrival date.
  */
-export function validatePassportExpiry(
-  input: PassportValidationInput,
-): PassportValidationResult {
+export function validatePassportExpiry(input: PassportValidationInput): PassportValidationResult {
   if (!input.isInternational) {
     return {
       valid: true,
@@ -308,9 +301,7 @@ export function calcServerClockOffset(
   clientNowMs: number = Date.now(),
 ): number {
   const serverMs =
-    typeof serverTimestamp === 'number'
-      ? serverTimestamp
-      : new Date(serverTimestamp).getTime();
+    typeof serverTimestamp === 'number' ? serverTimestamp : new Date(serverTimestamp).getTime();
 
   if (Number.isNaN(serverMs) || !Number.isFinite(clientNowMs)) {
     return 0;
@@ -327,8 +318,7 @@ export function getRemainingTtlSeconds(
   clockOffsetMs: number,
   clientNowMs: number = Date.now(),
 ): number {
-  const expiresMs =
-    typeof expiresAt === 'number' ? expiresAt : new Date(expiresAt).getTime();
+  const expiresMs = typeof expiresAt === 'number' ? expiresAt : new Date(expiresAt).getTime();
   if (Number.isNaN(expiresMs)) {
     return 0;
   }

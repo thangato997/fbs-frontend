@@ -54,7 +54,12 @@ describe('SanVe Component Library (FE-04)', () => {
   it('manages focus inside Radix Modal and closes on Escape key', () => {
     const onOpenChange = vi.fn();
     render(
-      <Modal open onOpenChange={onOpenChange} title="Xác nhận đặt vé" description="Kiểm tra thông tin">
+      <Modal
+        open
+        onOpenChange={onOpenChange}
+        title="Xác nhận đặt vé"
+        description="Kiểm tra thông tin"
+      >
         <Input label="Họ tên" placeholder="NGUYEN VAN A" />
         <Button>Tiếp tục</Button>
       </Modal>,

@@ -36,10 +36,7 @@ export interface BookingStoreData {
 
 export interface BookingStoreState extends BookingStoreData {
   setSearchCriteria: (criteria: BookingSearchCriteria | null) => void;
-  setRepriceResult: (
-    data: BookingRepriceData,
-    serverTimestamp?: string | number | Date,
-  ) => void;
+  setRepriceResult: (data: BookingRepriceData, serverTimestamp?: string | number | Date) => void;
   setRepriceToken: (token: string | null) => void;
   setServerClockOffsetMs: (offsetMs: number) => void;
   setContact: (contact: BookingContact | null) => void;
