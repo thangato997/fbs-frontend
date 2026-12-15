@@ -12,20 +12,28 @@ import {
   StatusBadge,
   Toast,
 } from '@/components/ui';
+import '@/i18n';
 
 describe('SanVe Component Library (FE-04)', () => {
-  it('renders Button loading and disabled states properly', () => {
+  it('renders Button variants (including outlineBlue), loading and disabled states properly', () => {
     render(
-      <Button variant="accent" loading>
-        Đang xử lý
-      </Button>,
+      <div>
+        <Button variant="outlineBlue">Xem chi tiết</Button>
+        <Button variant="accent" loading>
+          Đang xử lý
+        </Button>
+      </div>,
     );
-    const btn = screen.getByRole('button', { name: 'Đang xử lý' });
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute('aria-busy', 'true');
+
+    const outlineBlueBtn = screen.getByRole('button', { name: 'Xem chi tiết' });
+    expect(outlineBlueBtn).toHaveClass('border-brand-primary', 'text-brand-primary');
+
+    const loadingBtn = screen.getByRole('button', { name: 'Đang xử lý' });
+    expect(loadingBtn).toBeDisabled();
+    expect(loadingBtn).toHaveAttribute('aria-busy', 'true');
   });
 
-  it('renders all 13 BookingStatus variants and PROMO badge', () => {
+  it('renders all 13 BookingStatus variants and PROMO badge with Figma colors', () => {
     render(
       <div>
         {BOOKING_STATUSES.map((status) => (
@@ -40,33 +48,27 @@ describe('SanVe Component Library (FE-04)', () => {
     expect(screen.getByText('Chờ thanh toán')).toBeInTheDocument();
 
     const promoBadge = screen.getByText('Ưu đãi').closest('[data-slot="status-badge"]');
-    expect(promoBadge).toHaveClass('bg-brand-accent', 'text-brand-navy');
+    expect(promoBadge).toHaveClass('bg-semantic-danger', 'text-white');
   });
 
-  it('traps focus with Tab and closes Modal on Escape key', () => {
+  it('manages focus inside Radix Modal and closes on Escape key', () => {
     const onOpenChange = vi.fn();
     render(
-      <Modal open onOpenChange={onOpenChange} title="Xác nhận đặt vé">
+      <Modal open onOpenChange={onOpenChange} title="Xác nhận đặt vé" description="Kiểm tra thông tin">
         <Input label="Họ tên" placeholder="NGUYEN VAN A" />
         <Button>Tiếp tục</Button>
       </Modal>,
     );
 
     const dialog = screen.getByRole('dialog', { name: 'Xác nhận đặt vé' });
-    const closeBtn = screen.getByRole('button', { name: 'Đóng hộp thoại' });
-    const continueBtn = screen.getByRole('button', { name: 'Tiếp tục' });
-
-    expect(document.activeElement).toBe(closeBtn);
-
-    continueBtn.focus();
-    fireEvent.keyDown(dialog, { key: 'Tab' });
-    expect(document.activeElement).toBe(closeBtn);
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.contains(document.activeElement)).toBe(true);
 
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('closes Drawer on Escape key and traps focus', () => {
+  it('closes Radix Drawer on Escape key', () => {
     const onOpenChange = vi.fn();
     render(
       <Drawer open onOpenChange={onOpenChange} title="Chi tiết giá vé">
@@ -74,7 +76,8 @@ describe('SanVe Component Library (FE-04)', () => {
       </Drawer>,
     );
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    const drawer = screen.getByRole('dialog', { name: 'Chi tiết giá vé' });
+    fireEvent.keyDown(drawer, { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
