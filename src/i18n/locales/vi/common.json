@@ -54,5 +54,33 @@
     "loginDescription": "Đăng nhập để quản lý vé đã đặt và danh sách hành khách thường xuyên.",
     "accountTitle": "Tài khoản của tôi",
     "accountDescription": "Xem thông tin hồ sơ và lịch sử đặt vé của bạn."
+  },
+  "ui": {
+    "selectPlaceholder": "Chọn...",
+    "datePickerPlaceholder": "DD/MM/YYYY",
+    "selectDateAriaLabel": "Chọn ngày",
+    "prevMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "monthYear": "Tháng {{month}}/{{year}}",
+    "weekdaysShort": ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
+    "closeDialog": "Đóng hộp thoại",
+    "closeDrawer": "Đóng ngăn kéo",
+    "closeNotification": "Đóng thông báo"
+  },
+  "bookingStatus": {
+    "DRAFT": "Bản nháp",
+    "PENDING_PAYMENT": "Chờ thanh toán",
+    "PAID_PENDING_TICKET": "Đang xuất vé",
+    "TICKETED": "Đã xuất vé",
+    "TICKETING_FAILED": "Lỗi xuất vé",
+    "LATE_PAYMENT": "Thanh toán trễ",
+    "EXPIRED": "Hết hạn giữ chỗ",
+    "CANCELLED": "Đã hủy",
+    "SCHEDULE_CHANGED": "Thay đổi lịch bay",
+    "CHANGE_REQUESTED": "Đang đổi vé",
+    "EXCHANGED": "Đã đổi vé",
+    "REFUND_REQUESTED": "Đang hoàn tiền",
+    "REFUNDED": "Đã hoàn tiền",
+    "PROMO": "Ưu đãi"
   }
 }
