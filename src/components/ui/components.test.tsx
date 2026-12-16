@@ -1,0 +1,107 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  BOOKING_STATUSES,
+  Button,
+  DatePicker,
+  Drawer,
+  Input,
+  Modal,
+  Select,
+  Skeleton,
+  StatusBadge,
+  Toast,
+} from '@/components/ui';
+import '@/i18n';
+
+describe('SanVe Component Library (FE-04)', () => {
+  it('renders Button variants (including outlineBlue), loading and disabled states properly', () => {
+    render(
+      <div>
+        <Button variant="outlineBlue">Xem chi tiết</Button>
+        <Button variant="accent" loading>
+          Đang xử lý
+        </Button>
+      </div>,
+    );
+
+    const outlineBlueBtn = screen.getByRole('button', { name: 'Xem chi tiết' });
+    expect(outlineBlueBtn).toHaveClass('border-brand-primary', 'text-brand-primary');
+
+    const loadingBtn = screen.getByRole('button', { name: 'Đang xử lý' });
+    expect(loadingBtn).toBeDisabled();
+    expect(loadingBtn).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('renders all 13 BookingStatus variants and PROMO badge with Figma colors', () => {
+    render(
+      <div>
+        {BOOKING_STATUSES.map((status) => (
+          <StatusBadge key={status} status={status} />
+        ))}
+        <StatusBadge status="PROMO" />
+      </div>,
+    );
+
+    expect(BOOKING_STATUSES).toHaveLength(13);
+    expect(screen.getByText('Đã xuất vé')).toBeInTheDocument();
+    expect(screen.getByText('Chờ thanh toán')).toBeInTheDocument();
+
+    const promoBadge = screen.getByText('Ưu đãi').closest('[data-slot="status-badge"]');
+    expect(promoBadge).toHaveClass('bg-semantic-danger', 'text-white');
+  });
+
+  it('manages focus inside Radix Modal and closes on Escape key', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Modal
+        open
+        onOpenChange={onOpenChange}
+        title="Xác nhận đặt vé"
+        description="Kiểm tra thông tin"
+      >
+        <Input label="Họ tên" placeholder="NGUYEN VAN A" />
+        <Button>Tiếp tục</Button>
+      </Modal>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Xác nhận đặt vé' });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('closes Radix Drawer on Escape key', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Drawer open onOpenChange={onOpenChange} title="Chi tiết giá vé">
+        <Button>Đóng</Button>
+      </Drawer>,
+    );
+
+    const drawer = screen.getByRole('dialog', { name: 'Chi tiết giá vé' });
+    fireEvent.keyDown(drawer, { key: 'Escape' });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('renders Select, DatePicker, Toast, and Skeleton without errors', () => {
+    render(
+      <div>
+        <Select
+          label="Hạng ghế"
+          options={[{ value: 'ECO', label: 'Phổ thông' }]}
+          defaultValue="ECO"
+        />
+        <DatePicker label="Ngày khởi hành" defaultValue="2026-12-25" />
+        <Toast variant="success" title="Thành công" description="Đã lưu hành khách" />
+        <Skeleton className="h-6 w-32" />
+      </div>,
+    );
+
+    expect(screen.getByRole('combobox')).toHaveTextContent('Phổ thông');
+    expect(screen.getByRole('button', { name: /Ngày khởi hành/i })).toHaveTextContent('25/12/2026');
+    expect(screen.getByText('Thành công')).toBeInTheDocument();
+  });
+});

@@ -84,7 +84,9 @@ describe('useBookingStore', () => {
         nationality: 'VN',
       },
     ]);
-    store.setAncillaries([{ flightId: 10214, passengerTempId: 'pax_1', ancillaryCode: 'BAG_20KG' }]);
+    store.setAncillaries([
+      { flightId: 10214, passengerTempId: 'pax_1', ancillaryCode: 'BAG_20KG' },
+    ]);
 
     const persistedRaw = sessionStorage.getItem(BOOKING_STORAGE_KEY);
     expect(persistedRaw).not.toBeNull();
@@ -152,7 +154,9 @@ describe('useBookingStore', () => {
     const store = useBookingStore.getState();
     store.setRepriceResult(mockRepriceData);
     store.setSeatSelections([{ flightId: 10214, passengerTempId: 'pax_1', seatNumber: '12A' }]);
-    store.setAncillaries([{ flightId: 10214, passengerTempId: 'pax_1', ancillaryCode: 'BAG_20KG' }]);
+    store.setAncillaries([
+      { flightId: 10214, passengerTempId: 'pax_1', ancillaryCode: 'BAG_20KG' },
+    ]);
     store.setBookingCreated({
       bookingId: 90012,
       pnrCode: 'VX8K9P',
