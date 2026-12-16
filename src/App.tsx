@@ -8,6 +8,7 @@ import { MainLayout } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { AuthPage } from '@/features/auth';
+import { BookingResultPage } from '@/pages/BookingResultPage';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -114,6 +115,7 @@ export function App() {
                 />
               }
             />
+            <Route path="/booking/result/:pnrCode" element={<BookingResultPage />} />
             <Route path="*" element={<HomePage />} />
           </Route>
         </Routes>
