@@ -73,6 +73,16 @@ export function OtpInput({
       return;
     }
 
+    if (event.key === 'Delete') {
+      event.preventDefault();
+      if (digits[index]) {
+        const next = [...digits];
+        next[index] = '';
+        commitDigits(next);
+      }
+      return;
+    }
+
     if (event.key === 'ArrowLeft' && index > 0) {
       event.preventDefault();
       focusBox(index - 1);
@@ -93,7 +103,8 @@ export function OtpInput({
     }
 
     const next = [...digits];
-    const startIndex = index === 0 || !digits.some(Boolean) ? 0 : index;
+    const startIndex =
+      pastedDigits.length >= length || index === 0 || !digits.some(Boolean) ? 0 : index;
     let lastFilled = startIndex;
 
     for (

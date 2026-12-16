@@ -59,4 +59,25 @@ describe('OtpInput 6-box keyboard & paste interactions (FE-09)', () => {
     expect(screen.getByTestId('otp-value')).toHaveTextContent('842910');
     expect(box6).toHaveFocus();
   });
+
+  it('replaces from box 1 when pasting a full 6-digit code from a middle box and clears the current box on Delete', async () => {
+    const user = userEvent.setup();
+    render(<ControlledOtpHarness initialValue="123" />);
+
+    const box2 = screen.getByLabelText('Chữ số OTP thứ 2');
+    const box3 = screen.getByLabelText('Chữ số OTP thứ 3');
+    const box6 = screen.getByLabelText('Chữ số OTP thứ 6');
+
+    fireEvent.paste(box3, {
+      clipboardData: { getData: () => '842910' },
+    });
+
+    expect(screen.getByTestId('otp-value')).toHaveTextContent('842910');
+    expect(box6).toHaveFocus();
+
+    await user.click(box2);
+    await user.keyboard('{Delete}');
+    expect(screen.getByTestId('otp-value')).toHaveTextContent('82910');
+    expect(box2).toHaveFocus();
+  });
 });

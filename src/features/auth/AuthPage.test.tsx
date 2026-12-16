@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAuthSession, getAuthSession } from '@/api/authSession';
+import { clearAuthSession, getAuthSession, setAuthSession } from '@/api/authSession';
 import i18n from '@/i18n';
 import { createMockMeta, openapiHttp } from '@/mocks/http';
 import { getHandlers } from '@/mocks/index';
@@ -412,5 +412,27 @@ describe('SCR-08 AuthPage (FE-09)', () => {
     expect(screen.getByLabelText('Email*')).toHaveValue('an.nguyen@email.com');
     expect(screen.getByLabelText('Mật khẩu mạnh*')).toHaveValue('');
     expect(screen.getByLabelText('Xác nhận mật khẩu*')).toHaveValue('');
+  });
+
+  it('redirects already-authenticated users away from /login and /register', async () => {
+    setAuthSession({
+      accessToken: 'existing_jwt_token',
+      refreshToken: 'existing_rt',
+      user: {
+        id: 1,
+        email: 'an.nguyen@email.com',
+        fullName: 'Nguyễn Văn An',
+        role: 'MEMBER',
+        status: 'ACTIVE',
+        loyaltyPoints: 2450,
+      },
+    });
+
+    renderAuthRouter({ initialEntry: '/login?redirect=/booking/passengers' });
+
+    expect(
+      await screen.findByRole('heading', { name: 'Booking Passengers Destination' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('current-location')).toHaveTextContent('/booking/passengers');
   });
 });

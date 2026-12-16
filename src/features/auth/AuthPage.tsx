@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { setAuthSession } from '@/api/authSession';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { setAuthSession, useAuthSessionStore } from '@/api/authSession';
 import type { components } from '@/api/generated/schema';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -22,12 +22,17 @@ export interface AuthPageProps {
 }
 
 type AuthTokenData = components['schemas']['AuthTokenData'];
+type RegisterDraftContact = Pick<
+  components['schemas']['RegisterRequest'],
+  'fullName' | 'email' | 'phone'
+>;
 
 export function AuthPage({ initialTab = 'login', initialView }: AuthPageProps) {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const accessToken = useAuthSessionStore((state) => state.accessToken);
 
   const queryToken = searchParams.get('token')?.trim() ?? '';
   const queryTab = searchParams.get('tab');
@@ -46,6 +51,9 @@ export function AuthPage({ initialTab = 'login', initialView }: AuthPageProps) {
   const [activeTab, setActiveTab] = useState<AuthTab>(resolvedStartTab);
   const [activeView, setActiveView] = useState<AuthView>(resolvedStartView);
   const [otpSession, setOtpSession] = useState<OtpChallengeTransition | null>(null);
+  const [registerDraftContact, setRegisterDraftContact] = useState<
+    RegisterDraftContact | undefined
+  >(undefined);
   const [loginStatusBanner, setLoginStatusBanner] = useState<string | null>(null);
 
   const routeSignature = `${location.key}|${location.pathname}|${initialTab}|${initialView ?? ''}|${queryTab ?? ''}|${queryView ?? ''}|${queryToken}`;
@@ -55,6 +63,7 @@ export function AuthPage({ initialTab = 'login', initialView }: AuthPageProps) {
     setActiveTab(resolvedStartTab);
     setActiveView(resolvedStartView);
     setOtpSession(null);
+    setRegisterDraftContact(undefined);
   }
 
   const loginTabRef = useRef<HTMLButtonElement>(null);
@@ -83,10 +92,15 @@ export function AuthPage({ initialTab = 'login', initialView }: AuthPageProps) {
     setActiveView('tabs');
     if (tab === 'login') {
       setOtpSession(null);
+      setRegisterDraftContact(undefined);
     } else {
       setLoginStatusBanner(null);
     }
   };
+
+  if (accessToken && activeView === 'tabs') {
+    return <Navigate to={resolveDestinationAfterAuth()} replace />;
+  }
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
@@ -174,16 +188,13 @@ export function AuthPage({ initialTab = 'login', initialView }: AuthPageProps) {
             ) : (
               <div role="tabpanel" id="auth-panel-register" aria-labelledby="auth-tab-register">
                 <RegisterForm
-                  initialValues={
-                    otpSession
-                      ? {
-                          fullName: otpSession.registerPayload.fullName,
-                          email: otpSession.registerPayload.email,
-                          phone: otpSession.registerPayload.phone,
-                        }
-                      : undefined
-                  }
+                  initialValues={registerDraftContact}
                   onOtpChallenge={(transition) => {
+                    setRegisterDraftContact({
+                      fullName: transition.registerPayload.fullName,
+                      email: transition.registerPayload.email,
+                      phone: transition.registerPayload.phone,
+                    });
                     setOtpSession(transition);
                     setActiveView('otp');
                   }}
@@ -200,6 +211,7 @@ export function AuthPage({ initialTab = 'login', initialView }: AuthPageProps) {
             registerPayload={otpSession.registerPayload}
             onVerified={handleAuthSuccess}
             onBackToRegister={() => {
+              setOtpSession(null);
               setActiveTab('register');
               setActiveView('tabs');
             }}
