@@ -4,6 +4,33 @@ import type { components } from '@/api/generated/schema';
 export type BookingStatusData = components['schemas']['BookingStatusData'];
 export type BookingLookupData = components['schemas']['BookingLookupData'];
 
+export type ResultUiState =
+  | 'PAID_PENDING_TICKET'
+  | 'TICKETED'
+  | 'TICKETING_FAILED'
+  | 'LATE_PAYMENT'
+  | 'PAYMENT_FAILED_RETRYABLE'
+  | 'EXPIRED';
+
+export function resolveResultUiState(data: BookingStatusData): ResultUiState {
+  switch (data.status) {
+    case 'PAID_PENDING_TICKET':
+      return 'PAID_PENDING_TICKET';
+    case 'TICKETED':
+      return 'TICKETED';
+    case 'TICKETING_FAILED':
+      return 'TICKETING_FAILED';
+    case 'LATE_PAYMENT':
+      return 'LATE_PAYMENT';
+    case 'PENDING_PAYMENT':
+      return 'PAYMENT_FAILED_RETRYABLE';
+    case 'EXPIRED':
+    case 'CANCELLED':
+    default:
+      return 'EXPIRED';
+  }
+}
+
 interface SuccessEnvelope<T> {
   success: true;
   data: T;
@@ -23,7 +50,7 @@ export function saveGuestCheckoutSession(session: GuestCheckoutSession): void {
   try {
     sessionStorage.setItem(CHECKOUT_SESSION_KEY, JSON.stringify(session));
   } catch {
-    // Bỏ qua nếu trình duyệt chặn storage
+    // Ignore storage access errors
   }
 }
 
