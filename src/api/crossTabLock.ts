@@ -90,25 +90,28 @@ export async function withCrossTabLock<T>(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   // Primary: Web Locks API (real browsers).
-  const navLocks = (navigator as { locks?: LockManager }).locks;
-  if (typeof navigator !== 'undefined' && navLocks) {
-    return new Promise<T>((resolve, reject) => {
-      void navLocks.request(
+  const navLocks = typeof navigator !== 'undefined' ? (navigator as { locks?: LockManager }).locks : undefined;
+  if (navLocks) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort(new Error(`Timeout acquiring cross-tab lock: ${lockName}`));
+    }, timeoutMs);
+
+    try {
+      return await navLocks.request(
         lockName,
-        { ifAvailable: false },
+        { signal: controller.signal },
         async (lock: Lock | null) => {
+          clearTimeout(timer);
           if (!lock) {
-            reject(new Error(`Failed to acquire cross-tab lock: ${lockName}`));
-            return;
+            throw new Error(`Failed to acquire cross-tab lock: ${lockName}`);
           }
-          try {
-            resolve(await fn());
-          } catch (err) {
-            reject(err);
-          }
+          return await fn();
         },
       );
-    });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   // Fallback: localStorage lease (jsdom / older browsers).
@@ -124,20 +127,23 @@ export async function withCrossTabLock<T>(
     const state = lockState(key, ownerId);
     if (!state.locked) {
       const lease: Lease = { ownerId, expiresAt: Date.now() + ttlMs };
-      if (writeLease(key, lease)) {
-        // Confirm we still own it (compare-and-set style guard against races).
-        if (lockState(key, ownerId).owned) {
-          try {
-            return await fn();
-          } finally {
-            const current = readLease(key);
-            if (current && current.ownerId === ownerId) {
-              removeLease(key);
-            }
+      if (!writeLease(key, lease)) {
+        // Storage is blocked or unavailable (e.g., Safari Private Mode);
+        // execute directly rather than spinning until timeout.
+        return await fn();
+      }
+      // Confirm we still own it (compare-and-set style guard against races).
+      if (lockState(key, ownerId).owned) {
+        try {
+          return await fn();
+        } finally {
+          const current = readLease(key);
+          if (current && current.ownerId === ownerId) {
+            removeLease(key);
           }
         }
-        // Lost the race to another tab; fall through to the wait loop.
       }
+      // Lost the race to another tab; fall through to the wait loop.
     }
 
     if (Date.now() >= deadline) {

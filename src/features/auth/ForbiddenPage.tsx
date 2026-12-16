@@ -17,7 +17,7 @@ export function ForbiddenPage() {
   return (
     <Card className="mx-auto w-full max-w-md p-6 text-center">
       <ShieldAlert className="mx-auto h-12 w-12 text-brand-primary mb-3" aria-hidden="true" />
-      <h2 className="text-h3 font-bold tracking-tight text-text-primary">{t('forbidden.title')}</h2>
+      <h1 className="text-h3 font-bold tracking-tight text-text-primary">{t('forbidden.title')}</h1>
       <p className="text-body text-text-secondary mb-6">{t('forbidden.description')}</p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         <Button asChild variant="outline" className="w-full sm:w-auto">

@@ -15,10 +15,8 @@ export function ProtectedRoute({
   forbiddenTo = '/403',
   children,
 }: ProtectedRouteProps) {
-  const { accessToken, user } = useAuthSessionStore((state) => ({
-    accessToken: state.accessToken,
-    user: state.user,
-  }));
+  const accessToken = useAuthSessionStore((state) => state.accessToken);
+  const user = useAuthSessionStore((state) => state.user);
   const location = useLocation();
 
   // Chưa đăng nhập → về trang đăng nhập, nhớ url đang cố truy cập.

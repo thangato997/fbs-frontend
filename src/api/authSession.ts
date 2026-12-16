@@ -36,6 +36,7 @@ function isStringOrNull(v: unknown): v is string | null {
 }
 
 function readSessionFromStorage(): AuthSessionSnapshot | null {
+  if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
     if (raw === null || raw === '') return null;
@@ -56,6 +57,7 @@ function readSessionFromStorage(): AuthSessionSnapshot | null {
 }
 
 function writeSessionToStorage(session: AuthSessionSnapshot | null): void {
+  if (typeof window === 'undefined') return;
   try {
     if (session === null) {
       window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
@@ -95,37 +97,47 @@ function broadcastSession(session: AuthSessionSnapshot | null): void {
   }
 }
 
+const EMPTY_SESSION: AuthSessionSnapshot = {
+  accessToken: null,
+  refreshToken: null,
+  user: null,
+};
+
+function normalizeSession(session: AuthSessionSnapshot | null): AuthSessionSnapshot {
+  if (!session || !session.accessToken) {
+    return EMPTY_SESSION;
+  }
+  return {
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken ?? null,
+    user: session.user ?? null,
+  };
+}
+
 function sameSession(
   a: AuthSessionSnapshot | null,
   b: AuthSessionSnapshot | null,
 ): boolean {
-  if (a === b) return true;
-  if (!a || !b) return false;
+  const na = normalizeSession(a);
+  const nb = normalizeSession(b);
   return (
-    a.accessToken === b.accessToken &&
-    a.refreshToken === b.refreshToken &&
-    ((a.user && b.user && a.user.id === b.user.id && a.user.email === b.user.email) ||
-      (!a.user && !b.user))
+    na.accessToken === nb.accessToken &&
+    na.refreshToken === nb.refreshToken &&
+    na.user?.id === nb.user?.id &&
+    na.user?.email === nb.user?.email &&
+    na.user?.role === nb.user?.role &&
+    na.user?.status === nb.user?.status &&
+    na.user?.fullName === nb.user?.fullName
   );
 }
 
+// Update Zustand RAM state only — never write back to localStorage or re-broadcast
+// to avoid cross-tab BroadcastChannel ping-pong loops.
 function applySyncedSession(snapshot: AuthSessionSnapshot | null): void {
-  const store = useAuthSessionStore.getState();
-  const current: AuthSessionSnapshot = {
-    accessToken: store.accessToken,
-    refreshToken: store.refreshToken,
-    user: store.user,
-  };
-  if (sameSession(current, snapshot)) return;
-  if (snapshot?.accessToken) {
-    store.setSession({
-      accessToken: snapshot.accessToken,
-      refreshToken: snapshot.refreshToken ?? null,
-      user: snapshot.user ?? null,
-    });
-  } else {
-    store.clearSession();
-  }
+  const next = normalizeSession(snapshot);
+  const { accessToken, refreshToken, user } = useAuthSessionStore.getState();
+  if (sameSession({ accessToken, refreshToken, user }, next)) return;
+  useAuthSessionStore.setState(next);
 }
 
 // Initialize Zustand from localStorage (safe, never crashes on bad/blocked storage).
@@ -212,20 +224,8 @@ export function createIntentIdempotencyKey(): string {
  * Returns the snapshot read from storage (may be empty).
  */
 export function syncAuthSessionFromStorage(): AuthSessionSnapshot {
-  const snapshot = readSessionFromStorage() ?? {
-    accessToken: null,
-    refreshToken: null,
-    user: null,
-  };
-  if (snapshot.accessToken) {
-    useAuthSessionStore.getState().setSession({
-      accessToken: snapshot.accessToken,
-      refreshToken: snapshot.refreshToken ?? null,
-      user: snapshot.user ?? null,
-    });
-  } else {
-    useAuthSessionStore.getState().clearSession();
-  }
+  const snapshot = normalizeSession(readSessionFromStorage());
+  applySyncedSession(snapshot);
   return snapshot;
 }
 

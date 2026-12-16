@@ -22,8 +22,9 @@ import {
   setBookingAccessToken,
   registerAuthSessionSync,
   syncAuthSessionFromStorage,
+  type AuthUser,
 } from './authSession';
-import { API_BASE_URL, createApiClient } from './client';
+import { API_BASE_URL, createApiClient, type ApiSessionAdapter } from './client';
 import { withCrossTabLock } from './crossTabLock';
 
 const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -807,13 +808,7 @@ describe('Auth session persistence & cross-tab refresh lock (INT-01)', () => {
     window.removeEventListener('storage', listener);
   });
 
-  it('2 clients sharing localStorage call POST /auth/refresh only once on concurrent 401s (cross-tab lock)', async () => {
-    setAuthSession({
-      accessToken: 'expired_access_tab_a',
-      refreshToken: 'valid_refresh_shared',
-      user: mockRefreshUser,
-    });
-
+  it('2 isolated tab adapters sharing localStorage call POST /auth/refresh only once on concurrent 401s (cross-tab lock)', async () => {
     let refreshCallCount = 0;
 
     server.use(
@@ -851,15 +846,45 @@ describe('Auth session persistence & cross-tab refresh lock (INT-01)', () => {
       }),
     );
 
-    const clientA = createApiClient();
-    const clientB = createApiClient();
+    const createIsolatedTabAdapter = (initialAccessToken: string): ApiSessionAdapter => {
+      let state: {
+        accessToken: string | null;
+        refreshToken: string | null;
+        user: AuthUser | null;
+      } = {
+        accessToken: initialAccessToken,
+        refreshToken: 'valid_refresh_shared',
+        user: mockRefreshUser,
+      };
+      return {
+        getAccessToken: () => state.accessToken,
+        getRefreshToken: () => state.refreshToken,
+        setSession: (next) => {
+          state = {
+            accessToken: next.accessToken,
+            refreshToken: next.refreshToken === undefined ? state.refreshToken : next.refreshToken,
+            user: next.user === undefined ? state.user : next.user,
+          };
+          window.localStorage.setItem('fbs-auth-session', JSON.stringify(state));
+        },
+        clearSession: () => {
+          state = { accessToken: null, refreshToken: null, user: null };
+          window.localStorage.removeItem('fbs-auth-session');
+        },
+        getBookingToken: () => null,
+        syncFromStorage: () => {
+          const raw = window.localStorage.getItem('fbs-auth-session');
+          if (raw) {
+            state = JSON.parse(raw) as typeof state;
+          }
+        },
+      };
+    };
 
-    // Tab B is already logged in with a *different* access token but same refresh token.
-    setAuthSession({
-      accessToken: 'expired_access_tab_b',
-      refreshToken: 'valid_refresh_shared',
-      user: mockRefreshUser,
-    });
+    const adapterA = createIsolatedTabAdapter('expired_access_tab_a');
+    const adapterB = createIsolatedTabAdapter('expired_access_tab_b');
+    const clientA = createApiClient({ session: adapterA });
+    const clientB = createApiClient({ session: adapterB });
 
     const [resA, resB] = await Promise.all([
       clientA.GET('/member/profile'),
@@ -871,11 +896,37 @@ describe('Auth session persistence & cross-tab refresh lock (INT-01)', () => {
     expect(resB.response.status).toBe(200);
     expect(resA.data?.data.email).toBe('an.nguyen@email.com');
     expect(resB.data?.data.email).toBe('an.nguyen@email.com');
+    expect(adapterA.getAccessToken()).toBe('fresh_access_shared');
+    expect(adapterB.getAccessToken()).toBe('fresh_access_shared');
+  });
 
-    // The refreshed token is persisted in localStorage for other tabs to reuse.
-    const stored = JSON.parse(window.localStorage.getItem('fbs-auth-session')!);
-    expect(stored.accessToken).toBe('fresh_access_shared');
-    expect(getAuthSession().accessToken).toBe('fresh_access_shared');
+  it('does not re-broadcast or re-write localStorage when syncing logout from another tab', async () => {
+    setAuthSession({
+      accessToken: 'at_active',
+      refreshToken: 'rt_active',
+      user: mockRefreshUser,
+    });
+
+    const unregisterSync = registerAuthSessionSync();
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const removeItemSpy = vi.spyOn(Storage.prototype, 'removeItem');
+
+    window.localStorage.removeItem('fbs-auth-session');
+    removeItemSpy.mockClear();
+    setItemSpy.mockClear();
+
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'fbs-auth-session',
+        newValue: null,
+      }),
+    );
+
+    await waitFor(() => expect(getAuthSession().accessToken).toBeNull());
+    expect(removeItemSpy).not.toHaveBeenCalled();
+    expect(setItemSpy).not.toHaveBeenCalled();
+
+    unregisterSync();
   });
 
   it('withCrossTabLock serializes concurrent calls and falls back in jsdom (no navigator.locks)', async () => {
@@ -969,18 +1020,19 @@ describe('Accept-Language header (INT-01)', () => {
     const client = createApiClient();
     await client.POST('/auth/login', { body: { identifier: 'a@b.com', password: 'x' } });
     await client.POST('/auth/register', {
-      body: { fullName: 'A', email: 'a@b.com', phone: '0909888684', password: 'Xx@12345', confirmPassword: 'Xx@12345' },
+      body: { fullName: 'A', email: 'a@b.com', phone: '0909888684', password: 'Xx@12345' },
     });
     await client.POST('/auth/verify-otp', { body: { identifier: 'a@b.com', otpCode: '123456' } });
     await client.POST('/auth/refresh', { body: { refreshToken: 'rt' } });
     expect(langs).toEqual(['vi', 'vi', 'vi', 'vi']);
   });
 
-  it('sends Accept-Language en after i18n.changeLanguage("en") and on retry requests after refresh', async () => {
+  it('sends Accept-Language en after i18n.changeLanguage("en") and on POST /auth/refresh + retry requests', async () => {
     await i18n.changeLanguage('en');
 
     let refreshCallCount = 0;
-    let retryCapturedLang: string | null = null;
+    const profileLangs: Array<string | null> = [];
+    let refreshLang: string | null = null;
 
     setAuthSession({
       accessToken: 'expired_access_lang',
@@ -990,7 +1042,7 @@ describe('Accept-Language header (INT-01)', () => {
 
     server.use(
       http.get(`${API_BASE_URL}/member/profile`, ({ request }) => {
-        retryCapturedLang = request.headers.get('Accept-Language');
+        profileLangs.push(request.headers.get('Accept-Language'));
         if (request.headers.get('Authorization') !== 'Bearer fresh_access_lang') {
           return HttpResponse.json(
             { success: false, error: { code: 'TOKEN_EXPIRED', message: 'expired' }, meta: mockMeta },
@@ -999,8 +1051,9 @@ describe('Accept-Language header (INT-01)', () => {
         }
         return HttpResponse.json({ success: true, data: mockUser, meta: mockMeta });
       }),
-      http.post(`${API_BASE_URL}/auth/refresh`, async () => {
+      http.post(`${API_BASE_URL}/auth/refresh`, async ({ request }) => {
         refreshCallCount += 1;
+        refreshLang = request.headers.get('Accept-Language');
         await new Promise((resolve) => setTimeout(resolve, 10));
         return HttpResponse.json({
           success: true,
@@ -1015,7 +1068,7 @@ describe('Accept-Language header (INT-01)', () => {
 
     expect(res.response.status).toBe(200);
     expect(refreshCallCount).toBe(1);
-    // Retry request after refresh must carry the current language (en).
-    expect(retryCapturedLang).toBe('en');
+    expect(refreshLang).toBe('en');
+    expect(profileLangs).toEqual(['en', 'en']);
   });
 });

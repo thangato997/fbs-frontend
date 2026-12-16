@@ -12,7 +12,7 @@ export {
   sanitizeRedirectPath,
 } from './schemas';
 export { ForbiddenPage } from './ForbiddenPage';
-export { ProtectedRoute } from './components/ProtectedRoute';
+export { ProtectedRoute, type ProtectedRouteProps } from './components/ProtectedRoute';
 export {
   hasRequiredRole,
   MEMBER_ROLES,

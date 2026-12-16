@@ -3,18 +3,18 @@ import type { ParseKeys } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { registerAuthSessionSync } from '@/api/authSession';
 import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import {
+  ADMIN_ROLES,
   AuthPage,
   ForbiddenPage,
-  ProtectedRoute,
-  ADMIN_ROLES,
   MEMBER_ROLES,
+  ProtectedRoute,
 } from '@/features/auth';
-import { registerAuthSessionSync } from '@/api/authSession';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -72,20 +72,34 @@ export function AppRoutes() {
         <Route path="/register" element={<AuthPage initialTab="register" />} />
         <Route path="/forgot-password" element={<AuthPage initialView="forgot-password" />} />
         <Route path="/reset-password" element={<AuthPage initialView="reset-password" />} />
-        <Route
-          path="/account"
-          element={
-            <PlaceholderPage
-              titleKey="pages.accountTitle"
-              descriptionKey="pages.accountDescription"
-            />
-          }
-        />
-        <Route
-          element={<ProtectedRoute allowedRoles={MEMBER_ROLES} />}
-        >
-          <Route path="/member" element={<PlaceholderPage titleKey="pages.memberTitle" descriptionKey="pages.memberDescription" />} />
-          <Route path="/member/*" element={<PlaceholderPage titleKey="pages.memberTitle" descriptionKey="pages.memberDescription" />} />
+        <Route element={<ProtectedRoute allowedRoles={MEMBER_ROLES} />}>
+          <Route
+            path="/account"
+            element={
+              <PlaceholderPage
+                titleKey="pages.accountTitle"
+                descriptionKey="pages.accountDescription"
+              />
+            }
+          />
+          <Route
+            path="/member"
+            element={
+              <PlaceholderPage
+                titleKey="pages.memberTitle"
+                descriptionKey="pages.memberDescription"
+              />
+            }
+          />
+          <Route
+            path="/member/*"
+            element={
+              <PlaceholderPage
+                titleKey="pages.memberTitle"
+                descriptionKey="pages.memberDescription"
+              />
+            }
+          />
         </Route>
         <Route
           element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}

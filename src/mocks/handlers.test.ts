@@ -241,7 +241,7 @@ describe('openapi-msw handlers & VITE_USE_MOCK / VITE_MOCK_DISABLED_GROUPS (FE-0
 
     // auth_core endpoints bypass MSW mocks and reach the backend
     const registerRes = await client.POST('/auth/register', {
-      body: { fullName: 'Nguyen Van An', email: 'an.nguyen@email.com', phone: '0909888684', password: 'Password@123', confirmPassword: 'Password@123' },
+      body: { fullName: 'Nguyen Van An', email: 'an.nguyen@email.com', phone: '0909888684', password: 'Password@123' },
     });
     expect(registerRes.response.status).toBe(401);
 

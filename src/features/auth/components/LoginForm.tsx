@@ -80,7 +80,7 @@ export function LoginForm({ onSuccess, onForgotPassword, statusMessage }: LoginF
 
       if (
         response.status === 403 ||
-        (error?.error?.code as string) === 'ACCOUNT_NOT_VERIFIED'
+        String(error?.error?.code ?? '') === 'ACCOUNT_NOT_VERIFIED'
       ) {
         setApiError(error?.error?.message || t('login.errors.accountNotVerified'));
         return;
