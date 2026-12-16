@@ -53,7 +53,11 @@
     "loginTitle": "Sign In",
     "loginDescription": "Sign in to manage your bookings and saved passengers.",
     "accountTitle": "My Account",
-    "accountDescription": "View your profile details and booking history."
+    "accountDescription": "View your profile details and booking history.",
+    "memberTitle": "Member Page",
+    "memberDescription": "Manage your profile, booking history and loyalty points.",
+    "adminTitle": "Admin Page",
+    "adminDescription": "Manage bookings, tickets and system configuration."
   },
   "ui": {
     "selectPlaceholder": "Select...",
