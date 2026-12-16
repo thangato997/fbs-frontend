@@ -116,7 +116,7 @@ export function AuthPage({ initialTab = 'login', initialView }: AuthPageProps) {
   };
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-3">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="space-y-1">
           <h1 className="text-h2 font-bold tracking-tight text-text-primary">{t('page.title')}</h1>
@@ -128,7 +128,7 @@ export function AuthPage({ initialTab = 'login', initialView }: AuthPageProps) {
         </span>
       </div>
 
-      <Card className="mx-auto w-full max-w-[460px] p-6 shadow-floating">
+      <Card className="mx-auto w-full max-w-[460px] p-5 shadow-floating">
         {activeView === 'tabs' ? (
           <>
             <div

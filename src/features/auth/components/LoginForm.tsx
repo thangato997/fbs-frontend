@@ -123,7 +123,7 @@ export function LoginForm({ onSuccess, onForgotPassword, statusMessage }: LoginF
   const isBusy = isSubmitting || isOauthLoading;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-3.5">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-2.5">
       {statusMessage ? <AuthAlertBanner variant="success" message={statusMessage} /> : null}
 
       <Input
