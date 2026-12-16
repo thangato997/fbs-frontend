@@ -7,6 +7,7 @@ import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { AuthPage } from '@/features/auth';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -64,15 +65,10 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/login"
-              element={
-                <PlaceholderPage
-                  titleKey="pages.loginTitle"
-                  descriptionKey="pages.loginDescription"
-                />
-              }
-            />
+            <Route path="/login" element={<AuthPage />} />
+            <Route path="/register" element={<AuthPage initialTab="register" />} />
+            <Route path="/forgot-password" element={<AuthPage initialView="forgot-password" />} />
+            <Route path="/reset-password" element={<AuthPage initialView="reset-password" />} />
             <Route
               path="/account"
               element={
