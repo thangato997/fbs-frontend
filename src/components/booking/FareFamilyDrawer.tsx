@@ -1,12 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
-import { AxiosError } from 'axios';
 import { Armchair, Briefcase, Check, Luggage, RefreshCw, RotateCcw, X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type FareFamilyOption,
   postRepriceItinerary,
-  type RepriceConflictResponse,
+  RepriceApiError,
   type RepriceData,
 } from '@/api/fareApi';
 import type { components } from '@/api/generated/schema';
@@ -46,7 +45,11 @@ export function FareFamilyDrawer({
 }: FareFamilyDrawerProps) {
   const { t } = useTranslation('common');
 
-  const [selectedFareClassId, setSelectedFareClassId] = React.useState<number | null>(null);
+  const [selectionState, setSelectionState] = React.useState<{
+    itineraryId: string;
+    fareClassId: number;
+  } | null>(null);
+
   const [rulesTarget, setRulesTarget] = React.useState<{
     flightId: number;
     fareClassId: number;
@@ -63,28 +66,25 @@ export function FareFamilyDrawer({
     code: null,
   });
 
-  React.useEffect(() => {
-    if (!itinerary || itinerary.fareFamilies.length === 0) {
-      setSelectedFareClassId(null);
-      return;
-    }
-    const defaultFare =
-      itinerary.fareFamilies.find((f) => f.isPopular && f.seatsAvailable > 0) ??
-      itinerary.fareFamilies.find((f) => f.seatsAvailable > 0) ??
-      itinerary.fareFamilies[0];
-    setSelectedFareClassId(defaultFare ? defaultFare.fareClassId : null);
-  }, [itinerary]);
-
   const primaryFlightId = itinerary?.segments[0]?.flightId ?? 0;
 
   const selectedFare = React.useMemo(() => {
-    if (!itinerary) return null;
+    if (!itinerary || itinerary.fareFamilies.length === 0) return null;
+
+    if (selectionState && selectionState.itineraryId === itinerary.itineraryId) {
+      const matched = itinerary.fareFamilies.find(
+        (f) => f.fareClassId === selectionState.fareClassId,
+      );
+      if (matched) return matched;
+    }
+
     return (
-      itinerary.fareFamilies.find((f) => f.fareClassId === selectedFareClassId) ??
+      itinerary.fareFamilies.find((f) => f.isPopular && f.seatsAvailable > 0) ??
+      itinerary.fareFamilies.find((f) => f.seatsAvailable > 0) ??
       itinerary.fareFamilies[0] ??
       null
     );
-  }, [itinerary, selectedFareClassId]);
+  }, [itinerary, selectionState]);
 
   const repriceMutation = useMutation({
     mutationFn: postRepriceItinerary,
@@ -97,14 +97,13 @@ export function FareFamilyDrawer({
         repriceData,
       });
     },
-    onError: (error: AxiosError<RepriceConflictResponse>) => {
-      const conflictBody = error.response?.data;
-      if (error.response?.status === 409 && conflictBody?.error) {
-        const rc = conflictBody.error.repriceChange;
+    onError: (error: unknown) => {
+      if (error instanceof RepriceApiError && error.status === 409 && error.conflictBody?.error) {
+        const rc = error.conflictBody.error.repriceChange;
         setConflictState({
           open: true,
-          code: conflictBody.error.code,
-          message: conflictBody.error.message,
+          code: error.conflictBody.error.code,
+          message: error.conflictBody.error.message,
           repriceChange:
             rc &&
             typeof rc.oldTotalAmount === 'number' &&
@@ -113,8 +112,7 @@ export function FareFamilyDrawer({
               ? {
                   oldTotalAmount: rc.oldTotalAmount,
                   newTotalAmount: rc.newTotalAmount,
-                  priceDifference:
-                    rc.priceDifference ?? rc.newTotalAmount - rc.oldTotalAmount,
+                  priceDifference: rc.priceDifference ?? rc.newTotalAmount - rc.oldTotalAmount,
                   newRepriceToken: rc.newRepriceToken,
                   expiresAt: rc.expiresAt,
                 }
@@ -368,7 +366,12 @@ export function FareFamilyDrawer({
                     type="button"
                     variant={isSelected ? 'default' : 'outlineBlue'}
                     disabled={isSoldOut}
-                    onClick={() => setSelectedFareClassId(fare.fareClassId)}
+                    onClick={() =>
+                      setSelectionState({
+                        itineraryId: itinerary.itineraryId,
+                        fareClassId: fare.fareClassId,
+                      })
+                    }
                     className="w-full"
                   >
                     {isSelected ? t('fareFamily.selectedPackage') : t('fareFamily.selectPackage')}
@@ -392,9 +395,7 @@ export function FareFamilyDrawer({
 
       <RepriceConflictModal
         open={conflictState.open}
-        onOpenChange={(nextOpen) =>
-          setConflictState((prev) => ({ ...prev, open: nextOpen }))
-        }
+        onOpenChange={(nextOpen) => setConflictState((prev) => ({ ...prev, open: nextOpen }))}
         conflictCode={conflictState.code}
         message={conflictState.message}
         repriceChange={conflictState.repriceChange}
