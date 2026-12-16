@@ -17,14 +17,13 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
-  type BookingLookupData,
   downloadEticketPdfBlob,
   fetchBookingStatus,
   loadGuestCheckoutSession,
+  lookupGuestBooking,
   resolveResultUiState,
   saveGuestCheckoutSession,
 } from '@/api/bookingResultApi';
-import { apiClient } from '@/api/client';
 import { Button, Skeleton, StatusBadge } from '@/components/ui';
 import { formatVnd } from '@/lib/format';
 
@@ -107,15 +106,12 @@ export function BookingResultPage() {
       let bookingToken = savedSession?.bookingToken;
 
       if (!bookingToken && savedSession && (savedSession.lastName || savedSession.email)) {
-        const lookupRes = await apiClient.post<{ success: true; data: BookingLookupData }>(
-          '/public/bookings/lookup',
-          {
-            pnrCode: booking.pnrCode,
-            lastName: savedSession.lastName,
-            email: savedSession.email,
-          },
-        );
-        bookingToken = lookupRes.data.data.bookingToken;
+        const lookupData = await lookupGuestBooking({
+          pnrCode: booking.pnrCode,
+          lastName: savedSession.lastName,
+          email: savedSession.email,
+        });
+        bookingToken = lookupData.bookingToken;
         saveGuestCheckoutSession({ ...savedSession, bookingToken });
       }
 
