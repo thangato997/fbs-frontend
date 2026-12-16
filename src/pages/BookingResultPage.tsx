@@ -18,42 +18,15 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   type BookingLookupData,
-  type BookingStatusData,
   downloadEticketPdfBlob,
   fetchBookingStatus,
   loadGuestCheckoutSession,
+  resolveResultUiState,
   saveGuestCheckoutSession,
 } from '@/api/bookingResultApi';
 import { apiClient } from '@/api/client';
 import { Button, Skeleton, StatusBadge } from '@/components/ui';
 import { formatVnd } from '@/lib/format';
-
-export type ResultUiState =
-  | 'PAID_PENDING_TICKET'
-  | 'TICKETED'
-  | 'TICKETING_FAILED'
-  | 'LATE_PAYMENT'
-  | 'PAYMENT_FAILED_RETRYABLE'
-  | 'EXPIRED';
-
-export function resolveResultUiState(data: BookingStatusData): ResultUiState {
-  switch (data.status) {
-    case 'PAID_PENDING_TICKET':
-      return 'PAID_PENDING_TICKET';
-    case 'TICKETED':
-      return 'TICKETED';
-    case 'TICKETING_FAILED':
-      return 'TICKETING_FAILED';
-    case 'LATE_PAYMENT':
-      return 'LATE_PAYMENT';
-    case 'PENDING_PAYMENT':
-      return 'PAYMENT_FAILED_RETRYABLE';
-    case 'EXPIRED':
-    case 'CANCELLED':
-    default:
-      return 'EXPIRED';
-  }
-}
 
 export function BookingResultPage() {
   const { t } = useTranslation('common');
