@@ -8,14 +8,19 @@ export {
   type ApiSessionAdapter,
   type CreateApiClientOptions,
 } from './client';
+export { withCrossTabLock } from './crossTabLock';
 export {
+  AUTH_SESSION_STORAGE_KEY,
+  AUTH_SYNC_CHANNEL_NAME,
   clearAuthSession,
   clearBookingAccessTokens,
   createIntentIdempotencyKey,
   getAuthSession,
   getBookingAccessToken,
+  registerAuthSessionSync,
   setAuthSession,
   setBookingAccessToken,
+  syncAuthSessionFromStorage,
   useAuthSessionStore,
   type AuthSessionSnapshot,
   type AuthUser,

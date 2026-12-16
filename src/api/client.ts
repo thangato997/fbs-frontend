@@ -6,8 +6,10 @@ import {
   getAuthSession,
   getBookingAccessToken,
   setAuthSession,
+  syncAuthSessionFromStorage,
   type AuthUser,
 } from './authSession';
+import { withCrossTabLock } from './crossTabLock';
 import type { components, paths } from './generated/schema';
 
 export const DEFAULT_API_BASE_URL = 'http://localhost:8080/api/v1';
@@ -86,6 +88,7 @@ export interface ApiSessionAdapter {
   }) => void;
   clearSession: () => void;
   getBookingToken: (pnrCode?: string) => string | null;
+  syncFromStorage?: () => void;
 }
 
 const defaultSessionAdapter: ApiSessionAdapter = {
@@ -94,10 +97,12 @@ const defaultSessionAdapter: ApiSessionAdapter = {
   setSession: setAuthSession,
   clearSession: clearAuthSession,
   getBookingToken: getBookingAccessToken,
+  syncFromStorage: syncAuthSessionFromStorage,
 };
 
 export interface CreateApiClientOptions extends ClientOptions {
   session?: ApiSessionAdapter;
+  crossTabLock?: <T>(name: string, fn: () => Promise<T>) => Promise<T>;
 }
 
 type RefreshSuccessEnvelope = components['schemas']['BaseSuccessResponse'] & {
@@ -105,7 +110,12 @@ type RefreshSuccessEnvelope = components['schemas']['BaseSuccessResponse'] & {
 };
 
 export function createApiClient(options: CreateApiClientOptions = {}) {
-  const { session = defaultSessionAdapter, baseUrl = API_BASE_URL, ...restOptions } = options;
+  const {
+    session = defaultSessionAdapter,
+    baseUrl = API_BASE_URL,
+    crossTabLock = withCrossTabLock,
+    ...restOptions
+  } = options;
   const normalizedBaseUrl = resolveApiBaseUrl(baseUrl);
   const fetchImpl = restOptions.fetch ?? ((input: Request) => globalThis.fetch(input));
 
@@ -143,37 +153,62 @@ export function createApiClient(options: CreateApiClientOptions = {}) {
 
     refreshLockPromise = (async () => {
       try {
-        const refreshRequest = new Request(`${normalizedBaseUrl}/auth/refresh`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept-Language': resolveAcceptLanguage(),
-          },
-          body: JSON.stringify({ refreshToken }),
-        });
+        // Cross-tab lock: only one tab performs the actual refresh; other tabs
+        // wait on this lock and reuse the refreshed token from localStorage.
+        const newToken = await crossTabLock('fbs-auth-refresh-lock', async () => {
+          // Re-sync from storage: another tab may have already refreshed.
+          session.syncFromStorage?.();
+          const latestAccessToken = session.getAccessToken();
 
-        const refreshResponse = await fetchImpl(refreshRequest);
-        if (!refreshResponse.ok) {
-          if (refreshResponse.status === 400 || refreshResponse.status === 401) {
-            session.clearSession();
+          // If another tab already refreshed with a different token, reuse it
+          // instead of making an extra POST /auth/refresh call.
+          if (
+            latestAccessToken &&
+            failedBearerHeader &&
+            `Bearer ${latestAccessToken}` !== failedBearerHeader
+          ) {
+            return latestAccessToken;
           }
-          return null;
-        }
 
-        const payload = (await refreshResponse.json()) as Partial<RefreshSuccessEnvelope>;
-        const tokenData = payload.data;
-        if (!tokenData?.accessToken) {
-          session.clearSession();
-          return null;
-        }
+          const currentRefreshToken = session.getRefreshToken();
+          if (!currentRefreshToken) {
+            return null;
+          }
 
-        session.setSession({
-          accessToken: tokenData.accessToken,
-          refreshToken: tokenData.refreshToken ?? refreshToken,
-          user: tokenData.user,
+          const refreshRequest = new Request(`${normalizedBaseUrl}/auth/refresh`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept-Language': resolveAcceptLanguage(),
+            },
+            body: JSON.stringify({ refreshToken: currentRefreshToken }),
+          });
+
+          const refreshResponse = await fetchImpl(refreshRequest);
+          if (!refreshResponse.ok) {
+            if (refreshResponse.status === 400 || refreshResponse.status === 401) {
+              session.clearSession();
+            }
+            return null;
+          }
+
+          const payload = (await refreshResponse.json()) as Partial<RefreshSuccessEnvelope>;
+          const tokenData = payload.data;
+          if (!tokenData?.accessToken) {
+            session.clearSession();
+            return null;
+          }
+
+          session.setSession({
+            accessToken: tokenData.accessToken,
+            refreshToken: tokenData.refreshToken ?? currentRefreshToken,
+            user: tokenData.user,
+          });
+
+          return tokenData.accessToken;
         });
 
-        return tokenData.accessToken;
+        return newToken;
       } catch {
         return null;
       } finally {

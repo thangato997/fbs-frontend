@@ -78,6 +78,14 @@ export function LoginForm({ onSuccess, onForgotPassword, statusMessage }: LoginF
         return;
       }
 
+      if (
+        response.status === 403 ||
+        String(error?.error?.code ?? '') === 'ACCOUNT_NOT_VERIFIED'
+      ) {
+        setApiError(error?.error?.message || t('login.errors.accountNotVerified'));
+        return;
+      }
+
       if (response.status === 401 || error?.error?.code === 'UNAUTHORIZED') {
         setApiError(error?.error?.message || t('login.errors.invalidCredentials'));
         return;

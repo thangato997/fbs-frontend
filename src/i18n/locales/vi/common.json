@@ -53,7 +53,11 @@
     "loginTitle": "Đăng nhập tài khoản",
     "loginDescription": "Đăng nhập để quản lý vé đã đặt và danh sách hành khách thường xuyên.",
     "accountTitle": "Tài khoản của tôi",
-    "accountDescription": "Xem thông tin hồ sơ và lịch sử đặt vé của bạn."
+    "accountDescription": "Xem thông tin hồ sơ và lịch sử đặt vé của bạn.",
+    "memberTitle": "Trang thành viên",
+    "memberDescription": "Quản lý hồ sơ, lịch sử đặt vé và điểm thưởng của bạn.",
+    "adminTitle": "Trang quản trị",
+    "adminDescription": "Quản lý đặt chỗ, vé và cấu hình hệ thống."
   },
   "ui": {
     "selectPlaceholder": "Chọn...",

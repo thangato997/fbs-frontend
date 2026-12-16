@@ -56,9 +56,7 @@ export const authCoreHandlers: HttpHandler[] = [
       meta: createMockMeta(),
     }),
   ),
-];
 
-export const authRecoveryHandlers: HttpHandler[] = [
   openapiHttp.post('/auth/verify-otp', ({ response }) =>
     response(200).json({
       success: true,
@@ -66,7 +64,9 @@ export const authRecoveryHandlers: HttpHandler[] = [
       meta: createMockMeta(),
     }),
   ),
+];
 
+export const authRecoveryHandlers: HttpHandler[] = [
   openapiHttp.post('/auth/oauth2/google', ({ response }) =>
     response(200).json({
       success: true,

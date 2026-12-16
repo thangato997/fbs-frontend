@@ -1,13 +1,20 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ParseKeys } from 'i18next';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { registerAuthSessionSync } from '@/api/authSession';
 import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { AuthPage } from '@/features/auth';
+import {
+  ADMIN_ROLES,
+  AuthPage,
+  ForbiddenPage,
+  MEMBER_ROLES,
+  ProtectedRoute,
+} from '@/features/auth';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -47,76 +54,116 @@ function PlaceholderPage({
   );
 }
 
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<MainLayout />}>
+        <Route index element={<HomePage />} />
+        <Route
+          path="/lookup"
+          element={
+            <PlaceholderPage
+              titleKey="pages.lookupTitle"
+              descriptionKey="pages.lookupDescription"
+            />
+          }
+        />
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/register" element={<AuthPage initialTab="register" />} />
+        <Route path="/forgot-password" element={<AuthPage initialView="forgot-password" />} />
+        <Route path="/reset-password" element={<AuthPage initialView="reset-password" />} />
+        <Route element={<ProtectedRoute allowedRoles={MEMBER_ROLES} />}>
+          <Route
+            path="/account"
+            element={
+              <PlaceholderPage
+                titleKey="pages.accountTitle"
+                descriptionKey="pages.accountDescription"
+              />
+            }
+          />
+          <Route
+            path="/member"
+            element={
+              <PlaceholderPage
+                titleKey="pages.memberTitle"
+                descriptionKey="pages.memberDescription"
+              />
+            }
+          />
+          <Route
+            path="/member/*"
+            element={
+              <PlaceholderPage
+                titleKey="pages.memberTitle"
+                descriptionKey="pages.memberDescription"
+              />
+            }
+          />
+        </Route>
+        <Route
+          element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}
+        >
+          <Route path="/admin" element={<PlaceholderPage titleKey="pages.adminTitle" descriptionKey="pages.adminDescription" />} />
+          <Route path="/admin/*" element={<PlaceholderPage titleKey="pages.adminTitle" descriptionKey="pages.adminDescription" />} />
+        </Route>
+        <Route
+          path="/flights"
+          element={
+            <PlaceholderPage
+              titleKey="stepper.steps.search"
+              descriptionKey="app.welcomeDescription"
+            />
+          }
+        />
+        <Route
+          path="/booking/passengers"
+          element={
+            <PlaceholderPage
+              titleKey="stepper.steps.passengers"
+              descriptionKey="app.welcomeDescription"
+            />
+          }
+        />
+        <Route
+          path="/booking/addons"
+          element={
+            <PlaceholderPage
+              titleKey="stepper.steps.addons"
+              descriptionKey="app.welcomeDescription"
+            />
+          }
+        />
+        <Route
+          path="/booking/checkout"
+          element={
+            <PlaceholderPage
+              titleKey="stepper.steps.payment"
+              descriptionKey="app.welcomeDescription"
+            />
+          }
+        />
+        <Route path="/403" element={<ForbiddenPage />} />
+        <Route path="*" element={<HomePage />} />
+      </Route>
+    </Routes>
+  );
+}
+
 export function App() {
   const [queryClient] = useState(createAppQueryClient);
+
+  // Sync auth session across tabs (storage event + BroadcastChannel) for the
+  // lifetime of the real browser app. Kept out of module scope so tests and
+  // non-browser environments stay side-effect free.
+  useEffect(() => {
+    return registerAuthSessionSync();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Routes>
-          <Route element={<MainLayout />}>
-            <Route index element={<HomePage />} />
-            <Route
-              path="/lookup"
-              element={
-                <PlaceholderPage
-                  titleKey="pages.lookupTitle"
-                  descriptionKey="pages.lookupDescription"
-                />
-              }
-            />
-            <Route path="/login" element={<AuthPage />} />
-            <Route path="/register" element={<AuthPage initialTab="register" />} />
-            <Route path="/forgot-password" element={<AuthPage initialView="forgot-password" />} />
-            <Route path="/reset-password" element={<AuthPage initialView="reset-password" />} />
-            <Route
-              path="/account"
-              element={
-                <PlaceholderPage
-                  titleKey="pages.accountTitle"
-                  descriptionKey="pages.accountDescription"
-                />
-              }
-            />
-            <Route
-              path="/flights"
-              element={
-                <PlaceholderPage
-                  titleKey="stepper.steps.search"
-                  descriptionKey="app.welcomeDescription"
-                />
-              }
-            />
-            <Route
-              path="/booking/passengers"
-              element={
-                <PlaceholderPage
-                  titleKey="stepper.steps.passengers"
-                  descriptionKey="app.welcomeDescription"
-                />
-              }
-            />
-            <Route
-              path="/booking/addons"
-              element={
-                <PlaceholderPage
-                  titleKey="stepper.steps.addons"
-                  descriptionKey="app.welcomeDescription"
-                />
-              }
-            />
-            <Route
-              path="/booking/checkout"
-              element={
-                <PlaceholderPage
-                  titleKey="stepper.steps.payment"
-                  descriptionKey="app.welcomeDescription"
-                />
-              }
-            />
-            <Route path="*" element={<HomePage />} />
-          </Route>
-        </Routes>
+        <AppRoutes />
       </BrowserRouter>
     </QueryClientProvider>
   );
