@@ -3,6 +3,7 @@ import type { components } from '@/api/generated/schema';
 
 export type BookingStatusData = components['schemas']['BookingStatusData'];
 export type BookingLookupData = components['schemas']['BookingLookupData'];
+export type BookingLookupRequest = components['schemas']['BookingLookupRequest'];
 
 export type ResultUiState =
   | 'PAID_PENDING_TICKET'
@@ -29,12 +30,6 @@ export function resolveResultUiState(data: BookingStatusData): ResultUiState {
     default:
       return 'EXPIRED';
   }
-}
-
-interface SuccessEnvelope<T> {
-  success: true;
-  data: T;
-  meta: components['schemas']['ResponseMeta'];
 }
 
 export interface GuestCheckoutSession {
@@ -69,22 +64,48 @@ export function loadGuestCheckoutSession(pnrCode: string): GuestCheckoutSession 
 }
 
 export async function fetchBookingStatus(pnrCode: string): Promise<BookingStatusData> {
-  const response = await apiClient.get<SuccessEnvelope<BookingStatusData>>(
-    `/public/bookings/${encodeURIComponent(pnrCode)}/status`,
-  );
-  return response.data.data;
+  const { data, error } = await apiClient.GET('/public/bookings/{pnrCode}/status', {
+    params: {
+      path: { pnrCode },
+    },
+  });
+
+  if (error || !data?.data) {
+    throw new Error(error?.error?.message ?? 'Failed to fetch booking status');
+  }
+
+  return data.data;
+}
+
+export async function lookupGuestBooking(
+  payload: BookingLookupRequest,
+): Promise<BookingLookupData> {
+  const { data, error } = await apiClient.POST('/public/bookings/lookup', {
+    body: payload,
+  });
+
+  if (error || !data?.data) {
+    throw new Error(error?.error?.message ?? 'Failed to lookup booking');
+  }
+
+  return data.data;
 }
 
 export async function downloadEticketPdfBlob(
   pnrCode: string,
   bookingToken?: string,
 ): Promise<Blob> {
-  const response = await apiClient.get<Blob>(
-    `/public/bookings/${encodeURIComponent(pnrCode)}/eticket.pdf`,
-    {
-      responseType: 'blob',
-      headers: bookingToken ? { 'X-Booking-Token': bookingToken } : undefined,
+  const { data, error } = await apiClient.GET('/public/bookings/{pnrCode}/eticket.pdf', {
+    params: {
+      path: { pnrCode },
     },
-  );
-  return response.data;
+    headers: bookingToken ? { 'X-Booking-Token': bookingToken } : undefined,
+    parseAs: 'blob',
+  });
+
+  if (error || !(data instanceof Blob)) {
+    throw new Error('Failed to download e-ticket PDF');
+  }
+
+  return data;
 }
