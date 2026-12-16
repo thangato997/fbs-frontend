@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 import * as fareApi from '@/api/fareApi';
 import { FareFamilyDrawer } from '@/components/booking/FareFamilyDrawer';
@@ -124,30 +123,22 @@ function renderWithQuery(ui: React.ReactElement) {
 
 describe('FE-08 FareFamilyDrawer & Re-pricing Modal', () => {
   it('opens PRICE_CHANGED modal on 409 conflict and proceeds only after accepting new price', async () => {
-    const conflictError = new AxiosError(
-      'Conflict',
-      '409',
-      undefined,
-      undefined,
+    const conflictError = new fareApi.RepriceApiError(
+      'Giá vé đã thay đổi từ 2.090.000 ₫ thành 2.290.000 ₫.',
+      409,
       {
-        status: 409,
-        statusText: 'Conflict',
-        headers: {},
-        config: { headers: new AxiosHeaders() },
-        data: {
-          success: false,
-          error: {
-            code: 'PRICE_CHANGED',
-            message: 'Giá vé đã thay đổi từ 2.090.000 ₫ thành 2.290.000 ₫.',
-            repriceChange: {
-              oldTotalAmount: 2090000,
-              newTotalAmount: 2290000,
-              priceDifference: 200000,
-              newRepriceToken: 'rp_new_999',
-            },
+        success: false,
+        error: {
+          code: 'PRICE_CHANGED',
+          message: 'Giá vé đã thay đổi từ 2.090.000 ₫ thành 2.290.000 ₫.',
+          repriceChange: {
+            oldTotalAmount: 2090000,
+            newTotalAmount: 2290000,
+            priceDifference: 200000,
+            newRepriceToken: 'rp_new_999',
           },
-          meta: { timestamp: '2026-12-16T10:00:00Z', requestId: 'req_1' },
         },
+        meta: { timestamp: '2026-12-16T10:00:00Z', requestId: 'req_1' },
       },
     );
 
