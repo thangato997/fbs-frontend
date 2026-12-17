@@ -24,6 +24,16 @@
     "mobileMenuTitle": "Menu điều hướng",
     "languageLabel": "Ngôn ngữ"
   },
+  "account": {
+    "menuLabel": "Menu tài khoản",
+    "profile": "Hồ sơ cá nhân",
+    "bookings": "Lịch sử đặt vé",
+    "adminPortal": "Cổng Quản trị",
+    "logout": "Đăng xuất",
+    "loggingOut": "Đang đăng xuất...",
+    "logoutSuccessTitle": "Đăng xuất thành công",
+    "logoutSuccessDescription": "Bạn đã đăng xuất khỏi tài khoản SanVé."
+  },
   "stepper": {
     "ariaLabel": "Tiến trình đặt vé",
     "stepOf": "Bước {{current}}/{{total}}",

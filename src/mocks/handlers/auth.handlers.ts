@@ -57,6 +57,14 @@ export const authCoreHandlers: HttpHandler[] = [
     }),
   ),
 
+  openapiHttp.post('/auth/logout', ({ response }) =>
+    response(200).json({
+      success: true,
+      data: { message: 'Đăng xuất thành công.' },
+      meta: createMockMeta(),
+    }),
+  ),
+
   openapiHttp.post('/auth/verify-otp', ({ response }) =>
     response(200).json({
       success: true,

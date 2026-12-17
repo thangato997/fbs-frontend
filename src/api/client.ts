@@ -9,7 +9,7 @@ import {
   syncAuthSessionFromStorage,
   type AuthUser,
 } from './authSession';
-import { withCrossTabLock } from './crossTabLock';
+import { AUTH_REFRESH_LOCK_NAME, withCrossTabLock } from './crossTabLock';
 import type { components, paths } from './generated/schema';
 
 export const DEFAULT_API_BASE_URL = 'http://localhost:8080/api/v1';
@@ -155,7 +155,7 @@ export function createApiClient(options: CreateApiClientOptions = {}) {
       try {
         // Cross-tab lock: only one tab performs the actual refresh; other tabs
         // wait on this lock and reuse the refreshed token from localStorage.
-        const newToken = await crossTabLock('fbs-auth-refresh-lock', async () => {
+        const newToken = await crossTabLock(AUTH_REFRESH_LOCK_NAME, async () => {
           // Re-sync from storage: another tab may have already refreshed.
           session.syncFromStorage?.();
           const latestAccessToken = session.getAccessToken();
@@ -185,8 +185,21 @@ export function createApiClient(options: CreateApiClientOptions = {}) {
           });
 
           const refreshResponse = await fetchImpl(refreshRequest);
+
+          // A session may have been cleared or replaced while /auth/refresh was
+          // in flight (e.g. logout, switch account). Re-read storage before
+          // mutating the store so a stale refresh response cannot resurrect or
+          // overwrite the newer session.
+          const isSameRefreshSession = (): boolean => {
+            session.syncFromStorage?.();
+            return session.getRefreshToken() === currentRefreshToken;
+          };
+
           if (!refreshResponse.ok) {
-            if (refreshResponse.status === 400 || refreshResponse.status === 401) {
+            if (
+              (refreshResponse.status === 400 || refreshResponse.status === 401) &&
+              isSameRefreshSession()
+            ) {
               session.clearSession();
             }
             return null;
@@ -195,7 +208,13 @@ export function createApiClient(options: CreateApiClientOptions = {}) {
           const payload = (await refreshResponse.json()) as Partial<RefreshSuccessEnvelope>;
           const tokenData = payload.data;
           if (!tokenData?.accessToken) {
-            session.clearSession();
+            if (isSameRefreshSession()) {
+              session.clearSession();
+            }
+            return null;
+          }
+
+          if (!isSameRefreshSession()) {
             return null;
           }
 
