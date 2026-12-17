@@ -122,7 +122,7 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
           <div className="px-2 py-1.5">
             <p className="truncate text-body font-medium text-text-primary">{user.fullName}</p>
             <div className="mt-1 flex items-center gap-2">
-              <Badge variant="neutral">
+              <Badge variant="secondary">
                 {t(`layout.roleBadge.${user.role}` as 'layout.roleBadge.CS_STAFF')}
               </Badge>
             </div>
