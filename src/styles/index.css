@@ -157,4 +157,34 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  /*
+   * Tailwind v4 Preflight no longer sets cursor: pointer on native buttons.
+   * Cover enabled buttons and other interactive controls app-wide while
+   * keeping text inputs on their native I-beam cursor and disabled controls
+   * non-clickable.
+   */
+  :where(
+      button,
+      select,
+      summary,
+      input[type='checkbox'],
+      input[type='radio'],
+      input[type='range'],
+      input[type='color'],
+      input[type='file'],
+      [role='button'],
+      [role='link'],
+      [role='tab'],
+      [role='menuitem'],
+      [role='menuitemcheckbox'],
+      [role='menuitemradio'],
+      [role='option'],
+      [role='switch'],
+      [role='checkbox'],
+      [role='radio'],
+      [role='combobox']
+    ):not(:disabled):not([aria-disabled='true']) {
+    cursor: pointer;
+  }
 }

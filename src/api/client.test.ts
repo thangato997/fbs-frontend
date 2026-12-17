@@ -1,6 +1,16 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { waitFor } from '@testing-library/react';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import i18n from '@/i18n';
 import {
   clearAuthSession,
@@ -10,8 +20,12 @@ import {
   getBookingAccessToken,
   setAuthSession,
   setBookingAccessToken,
+  registerAuthSessionSync,
+  syncAuthSessionFromStorage,
+  type AuthUser,
 } from './authSession';
-import { API_BASE_URL, createApiClient } from './client';
+import { API_BASE_URL, createApiClient, type ApiSessionAdapter } from './client';
+import { withCrossTabLock } from './crossTabLock';
 
 const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -694,5 +708,367 @@ describe('openapi-fetch client middlewares (FE-03)', () => {
 
     expect(loginAuthHeader).toBeNull();
     expect(forgotAuthHeader).toBeNull();
+  });
+});
+
+describe('Auth session persistence & cross-tab refresh lock (INT-01)', () => {
+  const mockRefreshUser = {
+    id: 1001,
+    email: 'an.nguyen@email.com',
+    phone: '0909888684',
+    fullName: 'Nguyễn Văn An',
+    role: 'MEMBER' as const,
+    status: 'ACTIVE' as const,
+    loyaltyPoints: 2450,
+  };
+
+  it('persists setAuthSession / clearAuthSession into localStorage safely', async () => {
+    setAuthSession({
+      accessToken: 'at_persist_1',
+      refreshToken: 'rt_persist_1',
+      user: mockRefreshUser,
+    });
+
+    const stored = window.localStorage.getItem('fbs-auth-session');
+    expect(stored).not.toBeNull();
+    expect(JSON.parse(stored!)).toEqual({
+      accessToken: 'at_persist_1',
+      refreshToken: 'rt_persist_1',
+      user: mockRefreshUser,
+    });
+
+    expect(getAuthSession().accessToken).toBe('at_persist_1');
+
+    clearAuthSession();
+    expect(window.localStorage.getItem('fbs-auth-session')).toBeNull();
+    expect(getAuthSession()).toEqual({
+      accessToken: null,
+      refreshToken: null,
+      user: null,
+    });
+  });
+
+  it('syncAuthSessionFromStorage restores store from localStorage and ignores corrupted JSON', async () => {
+    // Corrupted JSON must not crash.
+    window.localStorage.setItem('fbs-auth-session', '{not valid json');
+    expect(() => syncAuthSessionFromStorage()).not.toThrow();
+    expect(getAuthSession().accessToken).toBeNull();
+
+    // Valid storage restores the store.
+    window.localStorage.setItem(
+      'fbs-auth-session',
+      JSON.stringify({
+        accessToken: 'at_from_storage',
+        refreshToken: 'rt_from_storage',
+        user: mockRefreshUser,
+      }),
+    );
+    const snapshot = syncAuthSessionFromStorage();
+    expect(snapshot.accessToken).toBe('at_from_storage');
+    expect(getAuthSession().accessToken).toBe('at_from_storage');
+    expect(getAuthSession().refreshToken).toBe('rt_from_storage');
+  });
+
+  it('syncs session across tabs via storage event (login/refresh/logout in one tab reflects in store)', async () => {
+    const listener = vi.fn();
+    window.addEventListener('storage', listener);
+    const unregisterSync = registerAuthSessionSync();
+
+    // Simulate another tab writing a fresh session into localStorage, then firing
+    // the storage event that this tab listens to.
+    window.localStorage.setItem(
+      'fbs-auth-session',
+      JSON.stringify({
+        accessToken: 'at_cross_tab',
+        refreshToken: 'rt_cross_tab',
+        user: mockRefreshUser,
+      }),
+    );
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'fbs-auth-session',
+        newValue: window.localStorage.getItem('fbs-auth-session'),
+      }),
+    );
+
+    await waitFor(() => expect(getAuthSession().accessToken).toBe('at_cross_tab'));
+    expect(listener).toHaveBeenCalled();
+
+    // Simulate another tab logging out (removes storage + fires storage event).
+    window.localStorage.removeItem('fbs-auth-session');
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'fbs-auth-session',
+        newValue: null,
+      }),
+    );
+    await waitFor(() => expect(getAuthSession().accessToken).toBeNull());
+
+    unregisterSync();
+    window.removeEventListener('storage', listener);
+  });
+
+  it('2 isolated tab adapters sharing localStorage call POST /auth/refresh only once on concurrent 401s (cross-tab lock)', async () => {
+    let refreshCallCount = 0;
+
+    server.use(
+      http.get(`${API_BASE_URL}/member/profile`, ({ request }) => {
+        if (request.headers.get('Authorization') !== 'Bearer fresh_access_shared') {
+          return HttpResponse.json(
+            {
+              success: false,
+              error: { code: 'TOKEN_EXPIRED', message: 'Access token expired' },
+              meta: mockMeta,
+            },
+            { status: 401 },
+          );
+        }
+        return HttpResponse.json({
+          success: true,
+          data: { ...mockRefreshUser, loyaltyTier: 'Hạng Vàng' },
+          meta: mockMeta,
+        });
+      }),
+      http.post(`${API_BASE_URL}/auth/refresh`, async () => {
+        refreshCallCount += 1;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return HttpResponse.json({
+          success: true,
+          data: {
+            accessToken: 'fresh_access_shared',
+            refreshToken: 'rotated_refresh_shared',
+            tokenType: 'Bearer',
+            expiresIn: 3600,
+            user: mockRefreshUser,
+          },
+          meta: mockMeta,
+        });
+      }),
+    );
+
+    const createIsolatedTabAdapter = (initialAccessToken: string): ApiSessionAdapter => {
+      let state: {
+        accessToken: string | null;
+        refreshToken: string | null;
+        user: AuthUser | null;
+      } = {
+        accessToken: initialAccessToken,
+        refreshToken: 'valid_refresh_shared',
+        user: mockRefreshUser,
+      };
+      return {
+        getAccessToken: () => state.accessToken,
+        getRefreshToken: () => state.refreshToken,
+        setSession: (next) => {
+          state = {
+            accessToken: next.accessToken,
+            refreshToken: next.refreshToken === undefined ? state.refreshToken : next.refreshToken,
+            user: next.user === undefined ? state.user : next.user,
+          };
+          window.localStorage.setItem('fbs-auth-session', JSON.stringify(state));
+        },
+        clearSession: () => {
+          state = { accessToken: null, refreshToken: null, user: null };
+          window.localStorage.removeItem('fbs-auth-session');
+        },
+        getBookingToken: () => null,
+        syncFromStorage: () => {
+          const raw = window.localStorage.getItem('fbs-auth-session');
+          if (raw) {
+            state = JSON.parse(raw) as typeof state;
+          }
+        },
+      };
+    };
+
+    const adapterA = createIsolatedTabAdapter('expired_access_tab_a');
+    const adapterB = createIsolatedTabAdapter('expired_access_tab_b');
+    const clientA = createApiClient({ session: adapterA });
+    const clientB = createApiClient({ session: adapterB });
+
+    const [resA, resB] = await Promise.all([
+      clientA.GET('/member/profile'),
+      clientB.GET('/member/profile'),
+    ]);
+
+    expect(refreshCallCount).toBe(1);
+    expect(resA.response.status).toBe(200);
+    expect(resB.response.status).toBe(200);
+    expect(resA.data?.data.email).toBe('an.nguyen@email.com');
+    expect(resB.data?.data.email).toBe('an.nguyen@email.com');
+    expect(adapterA.getAccessToken()).toBe('fresh_access_shared');
+    expect(adapterB.getAccessToken()).toBe('fresh_access_shared');
+  });
+
+  it('does not re-broadcast or re-write localStorage when syncing logout from another tab', async () => {
+    setAuthSession({
+      accessToken: 'at_active',
+      refreshToken: 'rt_active',
+      user: mockRefreshUser,
+    });
+
+    const unregisterSync = registerAuthSessionSync();
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const removeItemSpy = vi.spyOn(Storage.prototype, 'removeItem');
+
+    window.localStorage.removeItem('fbs-auth-session');
+    removeItemSpy.mockClear();
+    setItemSpy.mockClear();
+
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'fbs-auth-session',
+        newValue: null,
+      }),
+    );
+
+    await waitFor(() => expect(getAuthSession().accessToken).toBeNull());
+    expect(removeItemSpy).not.toHaveBeenCalled();
+    expect(setItemSpy).not.toHaveBeenCalled();
+
+    unregisterSync();
+  });
+
+  it('withCrossTabLock serializes concurrent calls and falls back in jsdom (no navigator.locks)', async () => {
+    const order: string[] = [];
+    let releaseGate: (() => void) | null = null;
+    const gate = new Promise<void>((resolve) => {
+      releaseGate = resolve;
+    });
+
+    const slowFn = async (label: string) => {
+      order.push(`${label}:start`);
+      await gate;
+      order.push(`${label}:end`);
+      return label;
+    };
+
+    const p1 = withCrossTabLock('fbs-test-serial', () => slowFn('first'));
+    const p2 = withCrossTabLock('fbs-test-serial', () => slowFn('second'));
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // First holds the lock; second must wait.
+    expect(order).toEqual(['first:start']);
+
+    releaseGate!();
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect(r1).toBe('first');
+    expect(r2).toBe('second');
+    expect(order).toEqual(['first:start', 'first:end', 'second:start', 'second:end']);
+  });
+
+  it('releases cross-tab lock even when fn throws, so later callers are not deadlocked', async () => {
+    let calls = 0;
+    const failing = async () => {
+      calls += 1;
+      throw new Error('boom');
+    };
+    await expect(withCrossTabLock('fbs-test-release', failing)).rejects.toThrow('boom');
+    await expect(withCrossTabLock('fbs-test-release', async () => 'ok')).resolves.toBe('ok');
+    expect(calls).toBe(1);
+  });
+});
+
+describe('Accept-Language header (INT-01)', () => {
+  const mockUser = {
+    id: 1001,
+    email: 'an.nguyen@email.com',
+    phone: '0909888684',
+    fullName: 'Nguyễn Văn An',
+    role: 'MEMBER' as const,
+    status: 'ACTIVE' as const,
+    loyaltyPoints: 2450,
+  };
+
+  it('sends Accept-Language vi on /auth/login, /auth/register, /auth/verify-otp, /auth/refresh', async () => {
+    await i18n.changeLanguage('vi');
+    const langs: string[] = [];
+    server.use(
+      http.post(`${API_BASE_URL}/auth/login`, ({ request }) => {
+        langs.push(request.headers.get('Accept-Language') ?? '');
+        return HttpResponse.json({
+          success: true,
+          data: { accessToken: 'at', refreshToken: 'rt', tokenType: 'Bearer', expiresIn: 3600, user: mockUser },
+          meta: mockMeta,
+        });
+      }),
+      http.post(`${API_BASE_URL}/auth/register`, ({ request }) => {
+        langs.push(request.headers.get('Accept-Language') ?? '');
+        return HttpResponse.json({
+          success: true,
+          data: { accessToken: 'at', refreshToken: 'rt', tokenType: 'Bearer', expiresIn: 3600, user: mockUser },
+          meta: mockMeta,
+        });
+      }),
+      http.post(`${API_BASE_URL}/auth/verify-otp`, ({ request }) => {
+        langs.push(request.headers.get('Accept-Language') ?? '');
+        return HttpResponse.json({
+          success: true,
+          data: { accessToken: 'at', refreshToken: 'rt', tokenType: 'Bearer', expiresIn: 3600, user: mockUser },
+          meta: mockMeta,
+        });
+      }),
+      http.post(`${API_BASE_URL}/auth/refresh`, ({ request }) => {
+        langs.push(request.headers.get('Accept-Language') ?? '');
+        return HttpResponse.json({
+          success: true,
+          data: { accessToken: 'at', refreshToken: 'rt', tokenType: 'Bearer', expiresIn: 3600, user: mockUser },
+          meta: mockMeta,
+        });
+      }),
+    );
+    const client = createApiClient();
+    await client.POST('/auth/login', { body: { identifier: 'a@b.com', password: 'x' } });
+    await client.POST('/auth/register', {
+      body: { fullName: 'A', email: 'a@b.com', phone: '0909888684', password: 'Xx@12345' },
+    });
+    await client.POST('/auth/verify-otp', { body: { identifier: 'a@b.com', otpCode: '123456' } });
+    await client.POST('/auth/refresh', { body: { refreshToken: 'rt' } });
+    expect(langs).toEqual(['vi', 'vi', 'vi', 'vi']);
+  });
+
+  it('sends Accept-Language en after i18n.changeLanguage("en") and on POST /auth/refresh + retry requests', async () => {
+    await i18n.changeLanguage('en');
+
+    let refreshCallCount = 0;
+    const profileLangs: Array<string | null> = [];
+    let refreshLang: string | null = null;
+
+    setAuthSession({
+      accessToken: 'expired_access_lang',
+      refreshToken: 'valid_refresh_lang',
+      user: mockUser,
+    });
+
+    server.use(
+      http.get(`${API_BASE_URL}/member/profile`, ({ request }) => {
+        profileLangs.push(request.headers.get('Accept-Language'));
+        if (request.headers.get('Authorization') !== 'Bearer fresh_access_lang') {
+          return HttpResponse.json(
+            { success: false, error: { code: 'TOKEN_EXPIRED', message: 'expired' }, meta: mockMeta },
+            { status: 401 },
+          );
+        }
+        return HttpResponse.json({ success: true, data: mockUser, meta: mockMeta });
+      }),
+      http.post(`${API_BASE_URL}/auth/refresh`, async ({ request }) => {
+        refreshCallCount += 1;
+        refreshLang = request.headers.get('Accept-Language');
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return HttpResponse.json({
+          success: true,
+          data: { accessToken: 'fresh_access_lang', refreshToken: 'rt_lang', tokenType: 'Bearer', expiresIn: 3600, user: mockUser },
+          meta: mockMeta,
+        });
+      }),
+    );
+
+    const client = createApiClient();
+    const res = await client.GET('/member/profile');
+
+    expect(res.response.status).toBe(200);
+    expect(refreshCallCount).toBe(1);
+    expect(refreshLang).toBe('en');
+    expect(profileLangs).toEqual(['en', 'en']);
   });
 });

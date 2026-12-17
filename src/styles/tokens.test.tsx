@@ -29,6 +29,33 @@ describe('SanVe Design Tokens & shadcn/ui', () => {
     }
   });
 
+  it('sets cursor:pointer in the base layer for enabled interactive controls', () => {
+    const baseLayer = cssContent.slice(cssContent.indexOf('@layer base'));
+
+    expect(baseLayer.length).toBeGreaterThan(0);
+    expect(baseLayer).toContain("input[type='checkbox']");
+    expect(baseLayer).toContain("input[type='radio']");
+    expect(baseLayer).toContain("input[type='range']");
+    expect(baseLayer).toContain("input[type='color']");
+    expect(baseLayer).toContain("input[type='file']");
+    expect(baseLayer).toContain('select,');
+    expect(baseLayer).toContain('summary,');
+    expect(baseLayer).toContain("[role='button']");
+    expect(baseLayer).toContain("[role='link']");
+    expect(baseLayer).toContain("[role='tab']");
+    expect(baseLayer).toContain("[role='menuitem']");
+    expect(baseLayer).toContain("[role='menuitemcheckbox']");
+    expect(baseLayer).toContain("[role='menuitemradio']");
+    expect(baseLayer).toContain("[role='option']");
+    expect(baseLayer).toContain("[role='switch']");
+    expect(baseLayer).toContain("[role='checkbox']");
+    expect(baseLayer).toContain("[role='radio']");
+    expect(baseLayer).toContain("[role='combobox']");
+    expect(baseLayer).toMatch(
+      /:where\([\s\S]*\bbutton\b[\s\S]*\):not\(:disabled\):not\(\[aria-disabled='true'\]\)\s*\{\s*cursor:\s*pointer;/,
+    );
+  });
+
   it('defines Figma typography scale, spacing, grid, shadows, and border-radius tokens', () => {
     expect(cssContent).toContain("'Plus Jakarta Sans'");
     expect(cssContent).toContain("'Google Sans Code'");
