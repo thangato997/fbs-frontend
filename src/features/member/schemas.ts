@@ -48,6 +48,17 @@ export function getTodayIsoDate(): string {
   return `${year}-${month}-${day}`;
 }
 
+export function formatPoints(points: number, locale: 'vi' | 'en'): string {
+  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN').format(points);
+}
+
+export function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message && error.message !== 'Member API request failed') {
+    return error.message;
+  }
+  return fallback;
+}
+
 export function derivePassengerType(dob: string, referenceDate = getTodayIsoDate()): PassengerType | null {
   if (!parseIsoDateParts(dob) || !parseIsoDateParts(referenceDate)) {
     return null;

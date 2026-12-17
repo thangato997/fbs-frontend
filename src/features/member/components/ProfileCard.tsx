@@ -19,12 +19,10 @@ import {
 import {
   createMemberProfileSchema,
   formatDisplayDate,
+  formatPoints,
+  getErrorMessage,
   type MemberProfileFormValues,
 } from '../schemas';
-
-function formatPoints(points: number, locale: 'vi' | 'en'): string {
-  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN').format(points);
-}
 
 function toFormValues(profile: MemberProfile): MemberProfileFormValues {
   return {
@@ -48,6 +46,7 @@ export function ProfileCard() {
 
   const profile = profileQuery.data;
   const schema = useMemo(() => createMemberProfileSchema(t), [t]);
+  const formValues = useMemo(() => (profile ? toFormValues(profile) : undefined), [profile]);
 
   const {
     register,
@@ -61,7 +60,8 @@ export function ProfileCard() {
       fullName: profile?.fullName ?? '',
       phone: profile?.phone ?? '',
     },
-    values: profile ? toFormValues(profile) : undefined,
+    values: formValues,
+    resetOptions: { keepDirtyValues: true },
   });
 
   const updateMutation = useMutation({
@@ -85,8 +85,8 @@ export function ProfileCard() {
       setApiError(null);
       setToastVisible(true);
     },
-    onError: () => {
-      setApiError(t('profile.saveError'));
+    onError: (error) => {
+      setApiError(getErrorMessage(error, t('profile.saveError')));
     },
   });
 

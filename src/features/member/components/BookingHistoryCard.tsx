@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Toast } from '@/components/ui/toast';
 import { formatVnd } from '@/lib/format';
-import { calcServerClockOffset, getRemainingTtlSeconds } from '@/lib/passengerRules';
+import { getRemainingTtlSeconds } from '@/lib/passengerRules';
 import { cn } from '@/lib/utils';
 import {
   downloadMemberEticket,
@@ -74,7 +74,7 @@ function MemberBookingRow({ item, clockOffsetMs, onDownloadError }: MemberBookin
         document.body.appendChild(link);
         link.click();
         link.remove();
-        URL.revokeObjectURL(objectUrl);
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
       }
     } catch {
       onDownloadError();
@@ -223,9 +223,7 @@ export function BookingHistoryCard() {
 
   const result = bookingsQuery.data;
   const bookingsData = result?.data;
-  const clockOffsetMs = result?.serverTimestamp
-    ? calcServerClockOffset(result.serverTimestamp)
-    : 0;
+  const clockOffsetMs = result?.clockOffsetMs ?? 0;
 
   useEffect(() => {
     if (!downloadErrorVisible) return;

@@ -7,10 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { fetchMemberProfile, memberQueryKeys } from '../api';
-
-function formatPoints(points: number, locale: 'vi' | 'en'): string {
-  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN').format(points);
-}
+import { formatPoints } from '../schemas';
 
 function sidebarLinkClass({ isActive }: { isActive: boolean }): string {
   return cn(

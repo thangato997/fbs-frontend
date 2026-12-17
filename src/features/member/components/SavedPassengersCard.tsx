@@ -16,20 +16,13 @@ import {
   type SavePassengerRequest,
   type SavedPassenger,
 } from '../api';
-import { formatDisplayDate } from '../schemas';
+import { formatDisplayDate, getErrorMessage } from '../schemas';
 import { SavedPassengerFormModal } from './SavedPassengerFormModal';
 
 interface ToastState {
   variant: ToastVariant;
   title: string;
   description?: string;
-}
-
-function getErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message && error.message !== 'Member API request failed') {
-    return error.message;
-  }
-  return fallback;
 }
 
 export function SavedPassengersCard() {

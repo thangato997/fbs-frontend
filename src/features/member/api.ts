@@ -1,5 +1,6 @@
 import { apiClient } from '@/api/client';
 import type { components } from '@/api/generated/schema';
+import { calcServerClockOffset } from '@/lib/passengerRules';
 
 export type MemberProfile = components['schemas']['MemberProfileData'];
 export type UpdateMemberProfileRequest = components['schemas']['UpdateMemberProfileRequest'];
@@ -85,7 +86,7 @@ export async function deleteSavedPassenger(id: number): Promise<number> {
 
 export interface MemberBookingsResult {
   data: MemberBookingsData;
-  serverTimestamp: string | null;
+  clockOffsetMs: number;
 }
 
 export async function fetchMemberBookings(
@@ -97,9 +98,12 @@ export async function fetchMemberBookings(
     params: { query: { tab, page, size } },
   });
   if (data?.success && data.data) {
+    // Compute the server clock offset once, at response arrival (BR-08), so
+    // cached TanStack Query results keep an accurate, non-resetting countdown.
+    const serverTimestamp = data.meta?.timestamp;
     return {
       data: data.data,
-      serverTimestamp: data.meta?.timestamp ?? null,
+      clockOffsetMs: serverTimestamp ? calcServerClockOffset(serverTimestamp) : 0,
     };
   }
   throw toMemberApiError(error, response.status);

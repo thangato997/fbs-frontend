@@ -1,5 +1,6 @@
 import type { HttpHandler } from 'msw';
 import type { components } from '@/api/generated/schema';
+import { getTodayIsoDate } from '@/features/member/schemas';
 import { addCalendarMonths, calculateAgeOnDate, getPassengerTypeForAge } from '@/lib/passengerRules';
 import { createMockMeta, mockPageMeta, mockUserSummary, openapiHttp } from '../http';
 
@@ -81,14 +82,6 @@ export function resetMemberMockState(): void {
   mockMemberProfile = { ...INITIAL_MEMBER_PROFILE };
   mockSavedPassengers = INITIAL_SAVED_PASSENGERS.map((item) => ({ ...item }));
   nextPassengerId = 504;
-}
-
-function getTodayIsoDate(): string {
-  const now = new Date();
-  const year = String(now.getFullYear()).padStart(4, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
 }
 
 function derivePassengerType(dob: string): SavedPassengerItem['passengerType'] {

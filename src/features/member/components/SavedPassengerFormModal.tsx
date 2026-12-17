@@ -9,12 +9,14 @@ import { Modal } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
 import { normalizeDocumentNumber, normalizeIataName, normalizeIataNameLive } from '@/lib/format';
 import { getNationalityOptions } from '@/lib/nationalities';
+import { addCalendarMonths } from '@/lib/passengerRules';
 import type { SavePassengerRequest } from '../api';
 import {
   createSavedPassengerSchema,
   derivePassengerType,
   DOCUMENT_TYPES,
   EMPTY_SAVED_PASSENGER_FORM,
+  getTodayIsoDate,
   PASSENGER_GENDERS,
   PASSENGER_TITLE_OPTIONS,
   type SavedPassengerFormValues,
@@ -75,6 +77,8 @@ export function SavedPassengerFormModal({
 
   const dob = useWatch({ control, name: 'dob', defaultValue: '' });
   const derivedType = derivePassengerType(dob);
+  const todayIso = getTodayIsoDate();
+  const minPassportExpiry = addCalendarMonths(todayIso, 6) ?? undefined;
 
   const handleFormSubmit = (values: SavedPassengerFormValues) => {
     onSubmit({
@@ -248,6 +252,7 @@ export function SavedPassengerFormModal({
                   label={t('passengerForm.dobLabel')}
                   value={field.value}
                   onChange={field.onChange}
+                  maxDate={todayIso}
                   error={fieldState.error?.message}
                 />
                 {derivedType ? (
@@ -303,14 +308,19 @@ export function SavedPassengerFormModal({
             control={control}
             name="passportExpiry"
             render={({ field, fieldState }) => (
-              <DatePicker
-                id="saved-passenger-passport-expiry"
-                label={t('passengerForm.passportExpiryLabel')}
-                value={field.value}
-                onChange={field.onChange}
-                error={fieldState.error?.message}
-                className="sm:col-span-3"
-              />
+              <div className="flex flex-col gap-1.5 sm:col-span-3">
+                <DatePicker
+                  id="saved-passenger-passport-expiry"
+                  label={t('passengerForm.passportExpiryLabel')}
+                  value={field.value}
+                  onChange={field.onChange}
+                  minDate={minPassportExpiry}
+                  error={fieldState.error?.message}
+                />
+                <p className="text-small text-text-muted">
+                  {t('passengerForm.passportExpiryHelper')}
+                </p>
+              </div>
             )}
           />
 
