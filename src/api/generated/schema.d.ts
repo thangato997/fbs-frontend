@@ -75,6 +75,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đăng xuất phiên hiện tại hoặc toàn bộ thiết bị
+         * @description Thu hồi refresh token tương ứng trong `auth_tokens` (hoặc toàn bộ phiên của người dùng nếu `allDevices = true`) và đưa access token hiện tại vào Redis blacklist cho đến hết thời hạn `exp`.
+         */
+        post: operations["logoutAuthSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oauth2/google": {
         parameters: {
             query?: never;
@@ -991,6 +1011,18 @@ export interface components {
              * @example rt_8f7a6d5c4b3a2910
              */
             refreshToken: string;
+        };
+        LogoutRequest: {
+            /**
+             * @description Refresh token của phiên hiện tại cần thu hồi trong `auth_tokens`. Bỏ qua nếu `allDevices = true`.
+             * @example rt_8f7a6d5c4b3a2910
+             */
+            refreshToken?: string;
+            /**
+             * @description Nếu `true`, thu hồi toàn bộ refresh token đang hoạt động của người dùng trên mọi thiết bị.
+             * @default false
+             */
+            allDevices?: boolean;
         };
         RegisterRequest: {
             /**
@@ -3506,6 +3538,41 @@ export interface operations {
                 };
             };
             /** @description Refresh token không hợp lệ, đã bị thu hồi hoặc đã hết hạn (TOKEN_EXPIRED / UNAUTHORIZED). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    logoutAuthSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LogoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Đăng xuất thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseSuccessResponse"] & {
+                        data: components["schemas"]["SimpleMessageData"];
+                    };
+                };
+            };
+            /** @description Thiếu access token hoặc token không hợp lệ/đã bị thu hồi (UNAUTHORIZED / TOKEN_EXPIRED). */
             401: {
                 headers: {
                     [name: string]: unknown;

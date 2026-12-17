@@ -57,7 +57,7 @@ describe('MainLayout', () => {
     expect(within(footer).getByText(/Bảo lưu mọi quyền/)).toBeInTheDocument();
   });
 
-  it('shows member name and /account link when user is authenticated', () => {
+  it('shows the authenticated account menu trigger with the member name', () => {
     setAuthSession({
       accessToken: 'token-123',
       user: {
@@ -73,10 +73,8 @@ describe('MainLayout', () => {
     renderWithRouter('/');
 
     const header = screen.getByRole('banner');
-    expect(within(header).getByRole('link', { name: 'Nguyễn Văn An' })).toHaveAttribute(
-      'href',
-      '/account',
-    );
+    expect(within(header).getByRole('button', { name: 'Nguyễn Văn An' })).toBeInTheDocument();
+    expect(within(header).queryByRole('link', { name: 'Đăng nhập' })).not.toBeInTheDocument();
   });
 
   it('toggles language VI <-> EN from header and persists to localStorage', async () => {

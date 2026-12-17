@@ -39,6 +39,18 @@ describe('openapi-msw handlers & VITE_USE_MOCK / VITE_MOCK_DISABLED_GROUPS (FE-0
     expect(loginRes.data?.success).toBe(true);
     expect(loginRes.data?.data.tokenType).toBe('Bearer');
 
+    const logoutRes = await client.POST('/auth/logout', {
+      headers: { Authorization: `Bearer ${loginRes.data!.data.accessToken}` },
+      body: {
+        refreshToken: loginRes.data!.data.refreshToken ?? 'rt_mock',
+        allDevices: false,
+      },
+    });
+    expect(logoutRes.error).toBeUndefined();
+    expect(logoutRes.response.status).toBe(200);
+    expect(logoutRes.data?.success).toBe(true);
+    expect(logoutRes.data?.data.message).toContain('Đăng xuất');
+
     setAuthSession({
       accessToken: loginRes.data!.data.accessToken,
       refreshToken: loginRes.data!.data.refreshToken ?? 'rt_mock',
@@ -205,5 +217,82 @@ describe('openapi-msw handlers & VITE_USE_MOCK / VITE_MOCK_DISABLED_GROUPS (FE-0
     expect(airportsRes.response.status).toBe(401);
 
     expect(bypassedBackendHits).toEqual(['POST /api/v1/auth/login', 'GET /api/v1/public/airports']);
+  });
+
+  it('disables only auth_core (INT-01): auth register/login/verify-otp/refresh bypass MSW while auth_recovery stays mocked', async () => {
+    const bypassedBackendHits: string[] = [];
+
+    const { http: rawHttp, HttpResponse: RawHttpResponse } = await import('msw');
+    server.use(
+      ...getHandlers({ useMock: true, disabledGroups: 'auth_core' }),
+      rawHttp.all('*', ({ request }) => {
+        bypassedBackendHits.push(`${request.method} ${new URL(request.url).pathname}`);
+        return RawHttpResponse.json(
+          {
+            success: false,
+            error: { code: 'UNAUTHORIZED', message: 'Handled by real backend' },
+            meta: { timestamp: '2026-12-10T09:30:00Z', requestId: 'req_real_be' },
+          },
+          { status: 401 },
+        );
+      }),
+    );
+
+    const client = createApiClient();
+
+    // auth_recovery endpoints still mocked even when auth_core is disabled
+    const forgotRes = await client.POST('/auth/forgot-password', {
+      body: { email: 'an.nguyen@email.com' },
+    });
+    expect(forgotRes.data?.success).toBe(true);
+
+    const resetRes = await client.POST('/auth/reset-password', {
+      body: {
+        token: 'reset_token_123',
+        newPassword: 'NewPassword@123',
+        confirmPassword: 'NewPassword@123',
+      },
+    });
+    expect(resetRes.data?.success).toBe(true);
+
+    // auth_core endpoints bypass MSW mocks and reach the backend
+    const registerRes = await client.POST('/auth/register', {
+      body: {
+        fullName: 'Nguyen Van An',
+        email: 'an.nguyen@email.com',
+        phone: '0909888684',
+        password: 'Password@123',
+      },
+    });
+    expect(registerRes.response.status).toBe(401);
+
+    const loginRes = await client.POST('/auth/login', {
+      body: { identifier: 'an.nguyen@email.com', password: 'Password@123' },
+    });
+    expect(loginRes.response.status).toBe(401);
+
+    const verifyRes = await client.POST('/auth/verify-otp', {
+      body: { identifier: 'an.nguyen@email.com', otpCode: '123456' },
+    });
+    expect(verifyRes.response.status).toBe(401);
+
+    const refreshRes = await client.POST('/auth/refresh', {
+      body: { refreshToken: 'rt_8f7a6d5c4b3a2910' },
+    });
+    expect(refreshRes.response.status).toBe(401);
+
+    const logoutRes = await client.POST('/auth/logout', {
+      headers: { Authorization: 'Bearer access_token_real_backend' },
+      body: { refreshToken: 'rt_8f7a6d5c4b3a2910', allDevices: false },
+    });
+    expect(logoutRes.response.status).toBe(401);
+
+    expect(bypassedBackendHits).toEqual([
+      'POST /api/v1/auth/register',
+      'POST /api/v1/auth/login',
+      'POST /api/v1/auth/verify-otp',
+      'POST /api/v1/auth/refresh',
+      'POST /api/v1/auth/logout',
+    ]);
   });
 });
