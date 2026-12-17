@@ -15,7 +15,7 @@ export function Header() {
   const [openPathname, setOpenPathname] = useState<string | null>(null);
   const [logoutToastVisible, setLogoutToastVisible] = useState(false);
   const [logoutToastVersion, setLogoutToastVersion] = useState(0);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const isMobileMenuOpen = openPathname === pathname;
 
   const setIsMobileMenuOpen = (next: boolean | ((prev: boolean) => boolean)) => {
@@ -42,7 +42,7 @@ export function Header() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpenPathname(null);
-        menuButtonRef.current?.focus();
+        mobileMenuButtonRef.current?.focus();
       }
     };
 
@@ -118,7 +118,6 @@ export function Header() {
             </nav>
 
             <Button
-              ref={menuButtonRef}
               type="button"
               variant="outline"
               size="sm"
@@ -131,7 +130,7 @@ export function Header() {
             </Button>
 
             <Button
-              ref={menuButtonRef}
+              ref={mobileMenuButtonRef}
               type="button"
               variant="ghost"
               size="icon"

@@ -1,7 +1,9 @@
 import { create } from 'zustand';
-import { apiClient } from './client';
 import { AUTH_REFRESH_LOCK_NAME, withCrossTabLock } from './crossTabLock';
 import type { components } from './generated/schema';
+import type { LogoutResult } from './authLogout';
+
+export type { LogoutResult } from './authLogout';
 
 export type AuthUser = components['schemas']['UserSummary'];
 
@@ -16,11 +18,6 @@ export interface AuthSessionSnapshot {
 
 export interface LogoutOptions {
   allDevices?: boolean;
-}
-
-export interface LogoutResult {
-  ok: boolean;
-  status: number | null;
 }
 
 interface PersistedSession {
@@ -196,14 +193,14 @@ export const useAuthSessionStore = create<AuthSessionState>((set, get) => {
                 return { ok: true, status: null };
               }
               try {
-                const { response } = await apiClient.POST('/auth/logout', {
-                  headers: { Authorization: `Bearer ${sessionAtLogout.accessToken}` },
-                  body: {
-                    refreshToken: sessionAtLogout.refreshToken ?? undefined,
-                    allDevices: options.allDevices ?? false,
-                  },
-                });
-                return { ok: response.ok, status: response.status };
+                // Imported lazily so authSession stays free of a static cycle
+                // with client.ts (client.ts imports this session module).
+                const { requestLogout } = await import('./authLogout');
+                return await requestLogout(
+                  sessionAtLogout.accessToken,
+                  sessionAtLogout.refreshToken,
+                  options.allDevices ?? false,
+                );
               } catch {
                 return { ok: false, status: null };
               }
