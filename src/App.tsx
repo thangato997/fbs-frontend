@@ -19,7 +19,6 @@ import {
   SUPER_ADMIN_ROLES,
 } from '@/features/auth';
 import { PassengerInfoPage } from '@/features/booking';
-import { BookingResultPage } from '@/pages/BookingResultPage';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -134,8 +133,7 @@ export function AppRoutes() {
             />
           }
         />
-        <Route path="/booking/result/:pnrCode" element={<BookingResultPage />} />
-        <Route path="/403" element={<ForbiddenPage />} />
+         <Route path="/403" element={<ForbiddenPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
 
