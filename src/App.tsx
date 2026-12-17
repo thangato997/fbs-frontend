@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router';
 import { registerAuthSessionSync } from '@/api/authSession';
 import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
@@ -15,6 +15,7 @@ import {
   MEMBER_ROLES,
   ProtectedRoute,
 } from '@/features/auth';
+import { PassengerInfoPage } from '@/features/booking';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -101,11 +102,25 @@ export function AppRoutes() {
             }
           />
         </Route>
-        <Route
-          element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}
-        >
-          <Route path="/admin" element={<PlaceholderPage titleKey="pages.adminTitle" descriptionKey="pages.adminDescription" />} />
-          <Route path="/admin/*" element={<PlaceholderPage titleKey="pages.adminTitle" descriptionKey="pages.adminDescription" />} />
+        <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
+          <Route
+            path="/admin"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route
+            path="/admin/*"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
         </Route>
         <Route
           path="/flights"
@@ -116,15 +131,7 @@ export function AppRoutes() {
             />
           }
         />
-        <Route
-          path="/booking/passengers"
-          element={
-            <PlaceholderPage
-              titleKey="stepper.steps.passengers"
-              descriptionKey="app.welcomeDescription"
-            />
-          }
-        />
+        <Route path="/booking/passengers" element={<PassengerInfoPage />} />
         <Route
           path="/booking/addons"
           element={
@@ -152,6 +159,14 @@ export function AppRoutes() {
 
 export function App() {
   const [queryClient] = useState(createAppQueryClient);
+  const [router] = useState(() =>
+    createBrowserRouter([
+      {
+        path: '*',
+        element: <AppRoutes />,
+      },
+    ]),
+  );
 
   // Sync auth session across tabs (storage event + BroadcastChannel) for the
   // lifetime of the real browser app. Kept out of module scope so tests and
@@ -162,9 +177,7 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   );
 }

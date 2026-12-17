@@ -1,1 +1,111 @@
-{}
+{
+  "passengerForm": {
+    "draftNotice": "Bản nháp được lưu tự động trong phiên làm việc (Session Storage) · Có cảnh báo trước khi rời trang",
+    "errorSummary": "Vui lòng kiểm tra và sửa các lỗi được đánh dấu trước khi tiếp tục.",
+    "internationalBadge": "Quốc tế",
+    "domesticBadge": "Nội địa",
+    "contact": {
+      "title": "1. Thông tin liên hệ",
+      "subtitle": "Nhận E-Ticket & thông báo IROPS",
+      "fullNameLabel": "Họ và tên người liên hệ *",
+      "fullNamePlaceholder": "Nguyễn Văn An",
+      "emailLabel": "Email nhận vé (RFC 5322) *",
+      "emailPlaceholder": "an.nguyen@email.com",
+      "phoneLabel": "Số điện thoại *",
+      "phonePlaceholder": "0909 888 684"
+    },
+    "passengers": {
+      "sectionTitle": "Danh sách hành khách",
+      "cardTitle": "Hành khách {{index}} — {{type}}",
+      "titleLabel": "Danh xưng *",
+      "titlePlaceholder": "Chọn danh xưng",
+      "lastNameLabel": "Họ (Last Name) *",
+      "lastNamePlaceholder": "NGUYEN",
+      "lastNameHelper": "In hoa, không dấu, khớp CCCD/Hộ chiếu (BR-06)",
+      "firstNameLabel": "Tên đệm & Tên (First & Middle) *",
+      "firstNamePlaceholder": "VAN AN",
+      "firstNameHelper": "Định dạng IATA: LASTNAME FIRSTNAME",
+      "dobLabel": "Ngày sinh *",
+      "nationalityLabel": "Quốc tịch *",
+      "nationalityPlaceholder": "Chọn quốc tịch",
+      "documentNumberLabelIntl": "Số hộ chiếu *",
+      "documentNumberLabelDomestic": "Số CCCD / Hộ chiếu",
+      "documentNumberHelperIntl": "8–20 ký tự chữ/số in hoa [A-Z0-9]",
+      "documentNumberHelperDomestic": "Không bắt buộc khi bay nội địa",
+      "passportExpiryLabel": "Hạn hộ chiếu *",
+      "passportExpiryHelper": "≥ 6 tháng tính từ ngày kết thúc chặng cuối (BR-07)",
+      "accompanyingAdultLabel": "Đi kèm người lớn *",
+      "accompanyingAdultPlaceholder": "Chọn người lớn đi kèm",
+      "adultOption": "Người lớn {{index}}",
+      "adultOptionNamed": "{{name}} (Người lớn {{index}})",
+      "saveToProfileLabel": "Lưu vào danh sách hành khách thường xuyên",
+      "infBadge": "Tối đa 1 INF / 1 ADT (BR-02)"
+    },
+    "passengerTypes": {
+      "ADT": {
+        "label": "Người lớn (ADT ≥ 12 tuổi)",
+        "shortLabel": "Người lớn"
+      },
+      "CHD": {
+        "label": "Trẻ em (CHD 2–11 tuổi)",
+        "shortLabel": "Trẻ em"
+      },
+      "INF": {
+        "label": "Em bé (INF 14 ngày – < 2 tuổi)",
+        "shortLabel": "Em bé"
+      }
+    },
+    "summary": {
+      "title": "Tóm tắt đơn hàng",
+      "noItinerary": "Chưa có hành trình được chọn.",
+      "passengerCount": "{{adult}} người lớn · {{child}} trẻ em · {{infant}} em bé",
+      "baseFare": "Giá vé cơ bản (Base Fare)",
+      "taxes": "Thuế & phụ phí sân bay (Tax/Fee)",
+      "serviceFee": "Phí dịch vụ",
+      "total": "Tổng thanh toán (All-in)",
+      "priceNote": "Giá đã gồm VAT và phí dịch vụ. Không phát sinh phí ẩn.",
+      "dayBadge": "+{{days}} ngày"
+    },
+    "actions": {
+      "continue": "Tiếp tục chọn dịch vụ bổ trợ",
+      "back": "Quay lại danh sách chuyến bay"
+    },
+    "leaveConfirm": {
+      "title": "Rời khỏi trang này?",
+      "description": "Bạn có thay đổi chưa được lưu hoàn chỉnh.",
+      "details": "Bản nháp hành khách đã được lưu tạm trong phiên làm việc. Bạn có chắc muốn rời khỏi trang?",
+      "stay": "Ở lại trang",
+      "leave": "Rời khỏi trang"
+    },
+    "validation": {
+      "fullNameRequired": "Vui lòng nhập họ tên người liên hệ.",
+      "fullNameInvalid": "Vui lòng nhập họ tên hợp lệ.",
+      "emailRequired": "Vui lòng nhập email nhận vé.",
+      "emailInvalid": "Địa chỉ email không đúng định dạng.",
+      "phoneRequired": "Vui lòng nhập số điện thoại.",
+      "phoneInvalid": "Số điện thoại không hợp lệ.",
+      "passengersRequired": "Đơn hàng cần ít nhất 1 hành khách.",
+      "titleRequired": "Vui lòng chọn danh xưng.",
+      "titleInvalid": "Danh xưng không hợp lệ với nhóm hành khách.",
+      "lastNameRequired": "Vui lòng nhập họ hành khách.",
+      "firstNameRequired": "Vui lòng nhập tên đệm & tên hành khách.",
+      "nameInvalid": "Họ và tên chỉ gồm chữ cái không dấu và khoảng trắng.",
+      "nameMax": "Họ và tên tối đa 50 ký tự.",
+      "dobRequired": "Vui lòng chọn ngày sinh.",
+      "dobInvalid": "Ngày sinh không hợp lệ.",
+      "ageMismatch": "Ngày sinh không khớp với nhóm tuổi {{type}} tại ngày bay (chặng {{segment}}).",
+      "nationalityRequired": "Vui lòng chọn quốc tịch.",
+      "nationalityInvalid": "Quốc tịch không hợp lệ.",
+      "documentNumberRequired": "Vui lòng nhập số hộ chiếu.",
+      "documentNumberInvalid": "Số CCCD/hộ chiếu chỉ gồm 8–20 chữ cái và chữ số in hoa [A-Z0-9].",
+      "documentNumberDuplicate": "Số CCCD/hộ chiếu đã được nhập cho hành khách khác trong cùng đơn.",
+      "passportExpiryRequired": "Vui lòng nhập hạn hộ chiếu.",
+      "passportExpiryInvalid": "Hạn hộ chiếu không hợp lệ.",
+      "passportExpiryUnder6Months": "Hộ chiếu phải còn hạn tối thiểu 6 tháng tính từ ngày kết thúc hành trình.",
+      "accompanyingAdultRequired": "Vui lòng chọn người lớn đi kèm cho em bé.",
+      "accompanyingAdultInvalid": "Người lớn đi kèm không hợp lệ.",
+      "accompanyingAdultDuplicate": "Mỗi người lớn chỉ được đi kèm 1 em bé.",
+      "noNextStep": "Không tìm thấy bước tiếp theo trong quy trình đặt vé."
+    }
+  }
+}
