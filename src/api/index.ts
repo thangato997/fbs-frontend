@@ -24,6 +24,8 @@ export {
   useAuthSessionStore,
   type AuthSessionSnapshot,
   type AuthUser,
+  type LogoutOptions,
+  type LogoutResult,
 } from './authSession';
 export { createAppQueryClient } from './queryClient';
 export type { components, operations, paths } from './generated/schema';

@@ -24,6 +24,16 @@
     "mobileMenuTitle": "Navigation menu",
     "languageLabel": "Language"
   },
+  "account": {
+    "menuLabel": "Account menu",
+    "profile": "My profile",
+    "bookings": "Booking history",
+    "adminPortal": "Admin portal",
+    "logout": "Log out",
+    "loggingOut": "Logging out...",
+    "logoutSuccessTitle": "Logged out successfully",
+    "logoutSuccessDescription": "You have been signed out of your SanVé account."
+  },
   "stepper": {
     "ariaLabel": "Booking progress",
     "stepOf": "Step {{current}} of {{total}}",

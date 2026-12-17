@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { apiClient } from './client';
+import { AUTH_REFRESH_LOCK_NAME, withCrossTabLock } from './crossTabLock';
 import type { components } from './generated/schema';
 
 export type AuthUser = components['schemas']['UserSummary'];
@@ -10,6 +12,15 @@ export interface AuthSessionSnapshot {
   accessToken: string | null;
   refreshToken: string | null;
   user: AuthUser | null;
+}
+
+export interface LogoutOptions {
+  allDevices?: boolean;
+}
+
+export interface LogoutResult {
+  ok: boolean;
+  status: number | null;
 }
 
 interface PersistedSession {
@@ -27,6 +38,8 @@ interface AuthSessionState extends AuthSessionSnapshot {
     user?: AuthUser | null;
   }) => void;
   clearSession: () => void;
+  isLoggingOut: boolean;
+  logout: (options?: LogoutOptions) => Promise<LogoutResult>;
   setBookingToken: (token: string, pnrCode?: string) => void;
   clearBookingTokens: () => void;
 }
@@ -114,10 +127,7 @@ function normalizeSession(session: AuthSessionSnapshot | null): AuthSessionSnaps
   };
 }
 
-function sameSession(
-  a: AuthSessionSnapshot | null,
-  b: AuthSessionSnapshot | null,
-): boolean {
+function sameSession(a: AuthSessionSnapshot | null, b: AuthSessionSnapshot | null): boolean {
   const na = normalizeSession(a);
   const nb = normalizeSession(b);
   return (
@@ -143,44 +153,135 @@ function applySyncedSession(snapshot: AuthSessionSnapshot | null): void {
 // Initialize Zustand from localStorage (safe, never crashes on bad/blocked storage).
 const initialFromStorage = readSessionFromStorage();
 
-export const useAuthSessionStore = create<AuthSessionState>((set, get) => ({
-  accessToken: initialFromStorage?.accessToken ?? null,
-  refreshToken: initialFromStorage?.refreshToken ?? null,
-  user: initialFromStorage?.user ?? null,
-  bookingTokensByPnr: {},
-  activeBookingToken: null,
-  setSession: (session) => {
-    set((state) => ({
-      accessToken: session.accessToken,
-      refreshToken:
-        session.refreshToken === undefined ? state.refreshToken : session.refreshToken,
-      user: session.user === undefined ? state.user : session.user,
-    }));
-    const { accessToken, refreshToken, user: currentUser } = get();
-    writeSessionToStorage({ accessToken, refreshToken, user: currentUser });
-    broadcastSession({ accessToken, refreshToken, user: currentUser });
-  },
-  clearSession: () => {
-    set({ accessToken: null, refreshToken: null, user: null });
-    writeSessionToStorage(null);
-    broadcastSession(null);
-  },
-  setBookingToken: (token, pnrCode) =>
-    set((state) => ({
-      activeBookingToken: token,
-      bookingTokensByPnr: pnrCode
-        ? {
-            ...state.bookingTokensByPnr,
-            [pnrCode.toUpperCase()]: token,
+export const useAuthSessionStore = create<AuthSessionState>((set, get) => {
+  let logoutInFlight: Promise<LogoutResult> | null = null;
+
+  const logout = (options: LogoutOptions = {}): Promise<LogoutResult> => {
+    if (logoutInFlight) {
+      // Coalesce double-clicks; the first in-flight request's options win.
+      return logoutInFlight;
+    }
+
+    const initialSession: AuthSessionSnapshot = get();
+    set({ isLoggingOut: true });
+
+    const clearSessionIfUnchanged = (expected: AuthSessionSnapshot) => {
+      // Another tab or a late login may have replaced the session while the
+      // request was in flight. Never clear a session that is no longer ours.
+      syncAuthSessionFromStorage();
+      const current = get();
+      if (
+        current.accessToken === expected.accessToken &&
+        current.refreshToken === expected.refreshToken &&
+        current.user?.id === expected.user?.id
+      ) {
+        current.clearSession();
+      }
+    };
+
+    const task = (async (): Promise<LogoutResult> => {
+      let result: LogoutResult = { ok: true, status: null };
+      let lockEntered = false;
+      try {
+        if (initialSession.accessToken) {
+          result = await withCrossTabLock(AUTH_REFRESH_LOCK_NAME, async () => {
+            lockEntered = true;
+            let sessionAtLogout: AuthSessionSnapshot | null = null;
+            try {
+              // Wait for any in-flight refresh, then read the freshest tokens so
+              // logout revokes the active session instead of a rotated token.
+              syncAuthSessionFromStorage();
+              sessionAtLogout = get();
+              if (!sessionAtLogout.accessToken) {
+                return { ok: true, status: null };
+              }
+              try {
+                const { response } = await apiClient.POST('/auth/logout', {
+                  headers: { Authorization: `Bearer ${sessionAtLogout.accessToken}` },
+                  body: {
+                    refreshToken: sessionAtLogout.refreshToken ?? undefined,
+                    allDevices: options.allDevices ?? false,
+                  },
+                });
+                return { ok: response.ok, status: response.status };
+              } catch {
+                return { ok: false, status: null };
+              }
+            } finally {
+              // Clear before releasing the lock so a queued refresh cannot see
+              // the old refresh token and resurrect the session.
+              if (sessionAtLogout?.accessToken) {
+                clearSessionIfUnchanged(sessionAtLogout);
+              } else {
+                get().clearSession();
+              }
+              set({ isLoggingOut: false });
+            }
+          });
+        }
+      } catch {
+        result = { ok: false, status: null };
+      } finally {
+        if (!lockEntered) {
+          // Local logout must succeed even if the server call returns 401 or fails.
+          if (initialSession.accessToken) {
+            clearSessionIfUnchanged(initialSession);
+          } else {
+            get().clearSession();
           }
-        : state.bookingTokensByPnr,
-    })),
-  clearBookingTokens: () =>
-    set({
-      activeBookingToken: null,
-      bookingTokensByPnr: {},
-    }),
-}));
+          set({ isLoggingOut: false });
+        }
+      }
+      return result;
+    })();
+
+    logoutInFlight = task.finally(() => {
+      logoutInFlight = null;
+    });
+    return logoutInFlight;
+  };
+
+  return {
+    accessToken: initialFromStorage?.accessToken ?? null,
+    refreshToken: initialFromStorage?.refreshToken ?? null,
+    user: initialFromStorage?.user ?? null,
+    bookingTokensByPnr: {},
+    activeBookingToken: null,
+    isLoggingOut: false,
+    logout,
+    setSession: (session) => {
+      set((state) => ({
+        accessToken: session.accessToken,
+        refreshToken:
+          session.refreshToken === undefined ? state.refreshToken : session.refreshToken,
+        user: session.user === undefined ? state.user : session.user,
+      }));
+      const { accessToken, refreshToken, user: currentUser } = get();
+      writeSessionToStorage({ accessToken, refreshToken, user: currentUser });
+      broadcastSession({ accessToken, refreshToken, user: currentUser });
+    },
+    clearSession: () => {
+      set({ accessToken: null, refreshToken: null, user: null });
+      writeSessionToStorage(null);
+      broadcastSession(null);
+    },
+    setBookingToken: (token, pnrCode) =>
+      set((state) => ({
+        activeBookingToken: token,
+        bookingTokensByPnr: pnrCode
+          ? {
+              ...state.bookingTokensByPnr,
+              [pnrCode.toUpperCase()]: token,
+            }
+          : state.bookingTokensByPnr,
+      })),
+    clearBookingTokens: () =>
+      set({
+        activeBookingToken: null,
+        bookingTokensByPnr: {},
+      }),
+  };
+});
 
 export function getAuthSession(): AuthSessionSnapshot {
   const { accessToken, refreshToken, user } = useAuthSessionStore.getState();
