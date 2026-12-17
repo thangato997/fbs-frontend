@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router';
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router';
 import { registerAuthSessionSync } from '@/api/authSession';
 import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
@@ -16,6 +16,11 @@ import {
   ProtectedRoute,
 } from '@/features/auth';
 import { PassengerInfoPage } from '@/features/booking';
+import {
+  MemberBookingsPage,
+  MemberLayout,
+  MemberProfilePage,
+} from '@/features/member';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -83,24 +88,13 @@ export function AppRoutes() {
               />
             }
           />
-          <Route
-            path="/member"
-            element={
-              <PlaceholderPage
-                titleKey="pages.memberTitle"
-                descriptionKey="pages.memberDescription"
-              />
-            }
-          />
-          <Route
-            path="/member/*"
-            element={
-              <PlaceholderPage
-                titleKey="pages.memberTitle"
-                descriptionKey="pages.memberDescription"
-              />
-            }
-          />
+          <Route path="/member" element={<MemberLayout />}>
+            <Route index element={<Navigate to="/member/profile" replace />} />
+            <Route path="profile" element={<MemberProfilePage />} />
+            <Route path="saved-passengers" element={<MemberProfilePage />} />
+            <Route path="bookings" element={<MemberBookingsPage />} />
+            <Route path="*" element={<Navigate to="/member/profile" replace />} />
+          </Route>
         </Route>
         <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
           <Route

@@ -17,6 +17,7 @@ import { API_BASE_URL } from '@/api/client';
 import { createAppQueryClient } from '@/api/queryClient';
 import { AppRoutes } from '@/App';
 import i18n from '@/i18n';
+import { memberHandlers, resetMemberMockState } from '@/mocks/handlers/member.handlers';
 
 const server = setupServer();
 
@@ -85,6 +86,8 @@ beforeEach(async () => {
   window.localStorage.clear();
   clearAuthSession();
   document.body.style.overflow = '';
+  resetMemberMockState();
+  server.use(...memberHandlers);
   await i18n.changeLanguage('vi');
 });
 
@@ -154,7 +157,8 @@ describe('Account dropdown, logout toast & protected-route redirect (INT-01-1)',
 
     const header = screen.getByRole('banner');
     await actor.click(within(header).getByRole('button', { name: user.fullName }));
-    await actor.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    const accountMenu = screen.getByLabelText('Menu tài khoản');
+    await actor.click(within(accountMenu).getByRole('button', { name: 'Đăng xuất' }));
 
     await waitFor(() =>
       expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/login'),

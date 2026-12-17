@@ -1,7 +1,11 @@
 import type { TFunction } from 'i18next';
 import { z } from 'zod';
 import type { components } from '@/api/generated/schema';
-import { normalizeIataName } from '@/lib/format';
+import {
+  normalizeDocumentNumber,
+  normalizeIataName,
+  normalizePhoneDigits,
+} from '@/lib/format';
 import {
   parseIsoDateParts,
   validatePassengerAgeForSegments,
@@ -73,30 +77,11 @@ const VN_PHONE_RE = /^0[35789]\d{8}$/;
 const FULL_NAME_RE = /^[\p{L}\s]+$/u;
 const DOCUMENT_NUMBER_RE = /^[A-Z0-9]{8,20}$/;
 
-/**
- * Live BR-06 normalization suitable for `onChange` (keeps spaces so users can
- * still type multi-word middle names); `onBlur` calls `normalizeIataName`.
- */
-export function normalizeIataNameLive(input: string): string {
-  return input
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/[^A-Z ]/g, '');
-}
-
-export function normalizeDocumentNumber(input: string): string {
-  return input
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 20);
-}
-
-export function normalizePhoneDigits(input: string): string {
-  return input.replace(/[\s.-]/g, '');
-}
+export {
+  normalizeDocumentNumber,
+  normalizeIataNameLive,
+  normalizePhoneDigits,
+} from '@/lib/format';
 
 export function normalizeContactValues(contact: ContactFormValues): BookingContact {
   return {
