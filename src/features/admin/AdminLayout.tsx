@@ -206,7 +206,14 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
               <Globe className="h-4 w-4" aria-hidden="true" />
               <span>{i18n.language.startsWith('vi') ? 'VI' : 'EN'}</span>
             </Button>
-            <AccountMenu />
+            {user ? (
+  <AccountMenu
+    user={user}
+    onLoggedOut={() => {
+      void navigate('/login', { replace: true });
+    }}
+  />
+) : null}
           </div>
         </header>
 
