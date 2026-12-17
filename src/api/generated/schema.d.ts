@@ -141,7 +141,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gửi email khôi phục mật khẩu (SCR-08) */
+        /**
+         * Gửi email khôi phục mật khẩu (SCR-08)
+         * @description Luôn trả `200` với cùng cấu trúc cho email đã đăng ký hoặc chưa đăng ký để tránh lộ thông tin tài khoản. Nếu tài khoản tồn tại, gửi email chứa token đặt lại mật khẩu dùng 1 lần (SHA-256 lưu trong `auth_tokens`, hiệu lực 15 phút); yêu cầu mới sẽ thu hồi token cũ. Giới hạn tối đa 5 yêu cầu/giờ cho mỗi email và có giới hạn theo địa chỉ IP.
+         */
         post: operations["forgotPassword"];
         delete?: never;
         options?: never;
@@ -158,7 +161,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Đặt lại mật khẩu mới bằng token (SCR-08) */
+        /**
+         * Đặt lại mật khẩu mới bằng token (SCR-08)
+         * @description Xác thực token đặt lại mật khẩu dùng 1 lần (hiệu lực 15 phút) và đổi `password_hash`. Token bị vô hiệu hóa ngay sau khi dùng thành công; mọi refresh token hiện có bị thu hồi và tài khoản đang `LOCKED` tạm thời được mở khóa (`ACTIVE`, reset `failed_attempts`/`locked_until`). Có giới hạn số lần thử theo địa chỉ IP.
+         */
         post: operations["resetPassword"];
         delete?: never;
         options?: never;
@@ -3729,7 +3735,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorResponse"];
                 };
             };
-            /** @description Gửi yêu cầu quá nhanh. */
+            /** @description Vượt quá giới hạn gửi yêu cầu (theo email hoặc theo IP) — RATE_LIMIT_EXCEEDED. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3769,6 +3775,15 @@ export interface operations {
             };
             /** @description Token không hợp lệ/đã hết hạn hoặc mật khẩu mới chưa đạt chuẩn. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Vượt quá giới hạn thử đặt lại mật khẩu theo địa chỉ IP — RATE_LIMIT_EXCEEDED. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
