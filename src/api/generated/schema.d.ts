@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/resend-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi lại mã OTP xác thực tài khoản (SCR-08)
+         * @description Gửi lại mã OTP 6 chữ số tới email đã đăng ký cho tài khoản đang ở trạng thái `PENDING_VERIFY`. Mã mới có hiệu lực 3 phút và vô hiệu hóa tất cả mã OTP cũ. Dùng chung giới hạn 5 lần gửi/giờ với `/auth/register` theo từng tài khoản.
+         */
+        post: operations["resendOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -3450,6 +3470,56 @@ export interface operations {
                 };
             };
             /** @description Vượt giới hạn thử OTP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    resendOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Email hoặc số điện thoại đã đăng ký.
+                     * @example an.nguyen@email.com
+                     */
+                    identifier: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Đã gửi lại OTP xác thực thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseSuccessResponse"] & {
+                        data: components["schemas"]["OtpChallengeData"];
+                    };
+                };
+            };
+            /** @description Dữ liệu không hợp lệ hoặc tài khoản không ở trạng thái chờ xác thực. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Vượt quá giới hạn gửi OTP (5 lần/giờ) — RATE_LIMIT_EXCEEDED. */
             429: {
                 headers: {
                     [name: string]: unknown;
