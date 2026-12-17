@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Info,
   Loader2,
   PhoneCall,
   RefreshCw,
@@ -17,15 +18,27 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  BOOKING_ROUTES,
   downloadEticketPdfBlob,
+  DownloadPdfError,
   fetchBookingStatus,
+  getRemainingTtlSeconds,
   loadGuestCheckoutSession,
   lookupGuestBooking,
   resolveResultUiState,
   saveGuestCheckoutSession,
 } from '@/api/bookingResultApi';
 import { Button, Skeleton, StatusBadge } from '@/components/ui';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { formatVnd } from '@/lib/format';
+import { cn } from '@/lib/utils';
+
+function formatCountdown(seconds: number): string {
+  const clamped = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 export function BookingResultPage() {
   const { t } = useTranslation('common');
@@ -35,16 +48,24 @@ export function BookingResultPage() {
 
   const [copied, setCopied] = React.useState(false);
   const [downloadingPdf, setDownloadingPdf] = React.useState(false);
+  const [downloadError, setDownloadError] = React.useState<string | null>(null);
 
   const statusQuery = useQuery({
     queryKey: ['booking-status', normalizedPnr],
     queryFn: () => fetchBookingStatus(normalizedPnr),
     enabled: normalizedPnr.length > 0,
     refetchInterval: (query) => {
-      const currentStatus = query.state.data?.status;
-      if (currentStatus === 'PAID_PENDING_TICKET') {
-        const intervalSec = query.state.data?.pollingIntervalSeconds ?? 3;
+      const data = query.state.data;
+      if (!data) return false;
+      if (data.status === 'PAID_PENDING_TICKET') {
+        const intervalSec = data.pollingIntervalSeconds ?? 3;
         return Math.max(1000, intervalSec * 1000);
+      }
+      if (data.status === 'PENDING_PAYMENT') {
+        const remaining = getRemainingTtlSeconds(data);
+        if (remaining > 0) {
+          return Math.min(remaining * 1000, 15000);
+        }
       }
       return false;
     },
@@ -55,7 +76,7 @@ export function BookingResultPage() {
       <div className="mx-auto max-w-3xl px-4 py-12">
         <div className="rounded-lg border border-border bg-surface p-6 text-center">
           <p className="text-body text-text-secondary">{t('bookingResult.missingPnr')}</p>
-          <Button className="mt-4" onClick={() => navigate('/')}>
+          <Button className="mt-4" onClick={() => navigate(BOOKING_ROUTES.FLIGHTS)}>
             {t('bookingResult.searchNewFlight')}
           </Button>
         </div>
@@ -79,7 +100,7 @@ export function BookingResultPage() {
           <p className="text-body text-semantic-danger-foreground">{t('bookingResult.loadError')}</p>
           <Button type="button" onClick={() => void statusQuery.refetch()}>
             <RefreshCw className="size-4" />
-            <span>Thử lại</span>
+            <span>{t('bookingResult.retry')}</span>
           </Button>
         </div>
       </div>
@@ -88,6 +109,7 @@ export function BookingResultPage() {
 
   const booking = statusQuery.data;
   const uiState = resolveResultUiState(booking);
+  const ttlRemaining = getRemainingTtlSeconds(booking);
 
   const handleCopyPnr = async () => {
     try {
@@ -101,18 +123,30 @@ export function BookingResultPage() {
 
   const handleDownloadPdf = async () => {
     setDownloadingPdf(true);
+    setDownloadError(null);
+
     try {
       const savedSession = loadGuestCheckoutSession(booking.pnrCode);
       let bookingToken = savedSession?.bookingToken;
+      const lookupEmail = savedSession?.email ?? booking.contact?.email;
+      const lookupLastName = savedSession?.lastName;
 
-      if (!bookingToken && savedSession && (savedSession.lastName || savedSession.email)) {
+      if (!bookingToken && (lookupLastName || lookupEmail)) {
         const lookupData = await lookupGuestBooking({
           pnrCode: booking.pnrCode,
-          lastName: savedSession.lastName,
-          email: savedSession.email,
+          lastName: lookupLastName,
+          email: lookupEmail,
         });
         bookingToken = lookupData.bookingToken;
-        saveGuestCheckoutSession({ ...savedSession, bookingToken });
+        saveGuestCheckoutSession({
+          pnrCode: booking.pnrCode,
+          lastName: lookupLastName,
+          email: lookupEmail,
+          bookingToken,
+          tokenExpiresAt: new Date(
+            Date.now() + (lookupData.tokenExpiresInSeconds ?? 1800) * 1000,
+          ).toISOString(),
+        });
       }
 
       const blob = await downloadEticketPdfBlob(booking.pnrCode, bookingToken);
@@ -124,6 +158,12 @@ export function BookingResultPage() {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
+    } catch (err) {
+      if (err instanceof DownloadPdfError && (err.status === 401 || err.status === 403)) {
+        setDownloadError(t('bookingResult.downloadPdfAuthError'));
+      } else {
+        setDownloadError(t('bookingResult.downloadPdfError'));
+      }
     } finally {
       setDownloadingPdf(false);
     }
@@ -139,12 +179,7 @@ export function BookingResultPage() {
             <span className="font-mono text-2xl font-bold tracking-wider text-brand-navy">
               {booking.pnrCode}
             </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void handleCopyPnr()}
-            >
+            <Button type="button" variant="outline" size="sm" onClick={() => void handleCopyPnr()}>
               {copied ? (
                 <Check className="size-4 text-semantic-success" />
               ) : (
@@ -169,9 +204,7 @@ export function BookingResultPage() {
             <h1 className="text-h3 font-bold text-brand-navy">
               {t('bookingResult.pendingTicketTitle')}
             </h1>
-            <p className="text-body text-text-secondary">
-              {t('bookingResult.pendingTicketDesc')}
-            </p>
+            <p className="text-body text-text-secondary">{t('bookingResult.pendingTicketDesc')}</p>
           </div>
         </div>
       )}
@@ -186,9 +219,9 @@ export function BookingResultPage() {
                 {t('bookingResult.ticketedTitle')}
               </h1>
               <p className="text-body text-text-secondary">
-                {t('bookingResult.ticketedDesc', {
-                  email: booking.contact?.email ?? 'email',
-                })}
+                {booking.contact?.email
+                  ? t('bookingResult.ticketedDescWithEmail', { email: booking.contact.email })
+                  : t('bookingResult.ticketedDescNoEmail')}
               </p>
             </div>
           </div>
@@ -230,12 +263,23 @@ export function BookingResultPage() {
             </div>
           )}
 
+          {downloadError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-md border border-semantic-danger/40 bg-red-50/70 p-4 text-body text-semantic-danger-foreground"
+            >
+              <XCircle className="mt-0.5 size-5 shrink-0" />
+              <span>{downloadError}</span>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <Link to={`/lookup?pnr=${booking.pnrCode}`}>
-              <Button type="button" variant="outlineBlue">
-                <ExternalLink className="size-4" />
-                <span>{t('bookingResult.manageBooking')}</span>
-              </Button>
+            <Link
+              to={`${BOOKING_ROUTES.LOOKUP}?pnr=${booking.pnrCode}`}
+              className={cn(buttonVariants({ variant: 'outlineBlue' }))}
+            >
+              <ExternalLink className="size-4" />
+              <span>{t('bookingResult.manageBooking')}</span>
             </Link>
             <Button
               type="button"
@@ -299,9 +343,7 @@ export function BookingResultPage() {
               <h1 className="text-h3 font-bold text-brand-navy">
                 {t('bookingResult.latePaymentTitle')}
               </h1>
-              <p className="text-body text-text-secondary">
-                {t('bookingResult.latePaymentDesc')}
-              </p>
+              <p className="text-body text-text-secondary">{t('bookingResult.latePaymentDesc')}</p>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-surface p-4 sm:grid-cols-2">
@@ -311,9 +353,9 @@ export function BookingResultPage() {
                 {booking.paymentSummary?.transactionRef ?? '—'}
               </p>
             </div>
-            {booking.paymentSummary?.paidAmount && (
+            {typeof booking.paymentSummary?.paidAmount === 'number' && (
               <div>
-                <p className="text-small text-text-muted">Số tiền ghi nhận hoàn 100%</p>
+                <p className="text-small text-text-muted">{t('bookingResult.refundAmountLabel')}</p>
                 <p className="font-bold text-semantic-success">
                   {formatVnd(booking.paymentSummary.paidAmount)}
                 </p>
@@ -323,7 +365,7 @@ export function BookingResultPage() {
         </div>
       )}
 
-      {/* State (5): Thanh toán lỗi còn TTL -> Banner đỏ + Thử thanh toán lại về SCR-06 */}
+      {/* State (5a): Thanh toán lỗi còn TTL -> Banner đỏ + Thử thanh toán lại về SCR-06 */}
       {uiState === 'PAYMENT_FAILED_RETRYABLE' && (
         <div className="space-y-4 rounded-lg border border-semantic-danger/40 bg-red-50/60 p-6">
           <div className="flex items-start gap-4">
@@ -341,7 +383,7 @@ export function BookingResultPage() {
             <Button
               type="button"
               variant="accent"
-              onClick={() => navigate(`/booking/checkout?pnr=${booking.pnrCode}`)}
+              onClick={() => navigate(`${BOOKING_ROUTES.CHECKOUT}?pnr=${booking.pnrCode}`)}
             >
               <RefreshCw className="size-4" />
               <span>{t('bookingResult.retryPayment')}</span>
@@ -350,7 +392,38 @@ export function BookingResultPage() {
         </div>
       )}
 
-      {/* State (6): EXPIRED -> Hết hạn giữ chỗ + Tìm chuyến bay mới */}
+      {/* State (5b): PENDING_PAYMENT bình thường (chưa thất bại) */}
+      {uiState === 'PAYMENT_WAITING' && (
+        <div className="space-y-4 rounded-lg border border-brand-primary/30 bg-brand-primary-light/60 p-6">
+          <div className="flex items-start gap-4">
+            <Clock className="mt-0.5 size-7 shrink-0 text-brand-primary" />
+            <div className="space-y-1">
+              <h1 className="text-h3 font-bold text-brand-navy">
+                {t('bookingResult.paymentWaitingTitle')}
+              </h1>
+              <p className="text-body text-text-secondary">
+                {t('bookingResult.paymentWaitingDesc')}
+              </p>
+              {ttlRemaining > 0 && (
+                <p className="text-small font-semibold text-brand-primary">
+                  {t('bookingResult.ttlRemainingLabel')}: {formatCountdown(ttlRemaining)}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="accent"
+              onClick={() => navigate(`${BOOKING_ROUTES.CHECKOUT}?pnr=${booking.pnrCode}`)}
+            >
+              <span>{t('bookingResult.proceedToPayment')}</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* State (6): EXPIRED -> Hết hạn giữ chỗ + Tìm chuyến bay mới (/flights) */}
       {uiState === 'EXPIRED' && (
         <div className="space-y-4 rounded-lg border border-border bg-surface-subtle p-6">
           <div className="flex items-start gap-4">
@@ -363,10 +436,55 @@ export function BookingResultPage() {
             </div>
           </div>
           <div className="flex justify-end">
-            <Button type="button" onClick={() => navigate('/')}>
+            <Button type="button" onClick={() => navigate(BOOKING_ROUTES.FLIGHTS)}>
               <Search className="size-4" />
               <span>{t('bookingResult.searchNewFlight')}</span>
             </Button>
+          </div>
+        </div>
+      )}
+
+      {/* State (7): CANCELLED */}
+      {uiState === 'CANCELLED' && (
+        <div className="space-y-4 rounded-lg border border-border bg-surface-subtle p-6">
+          <div className="flex items-start gap-4">
+            <XCircle className="mt-0.5 size-7 shrink-0 text-text-muted" />
+            <div className="space-y-1">
+              <h1 className="text-h3 font-bold text-brand-navy">
+                {t('bookingResult.cancelledTitle')}
+              </h1>
+              <p className="text-body text-text-secondary">{t('bookingResult.cancelledDesc')}</p>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button type="button" onClick={() => navigate(BOOKING_ROUTES.FLIGHTS)}>
+              <Search className="size-4" />
+              <span>{t('bookingResult.searchNewFlight')}</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* State (8): Các trạng thái hậu mãi / khác (DRAFT, SCHEDULE_CHANGED, REFUNDED...) */}
+      {uiState === 'OTHER_STATUS' && (
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-6">
+          <div className="flex items-start gap-4">
+            <Info className="mt-0.5 size-7 shrink-0 text-brand-primary" />
+            <div className="space-y-1">
+              <h1 className="text-h3 font-bold text-brand-navy">
+                {t('bookingResult.otherStatusTitle')}
+              </h1>
+              <p className="text-body text-text-secondary">{t('bookingResult.otherStatusDesc')}</p>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Link
+              to={`${BOOKING_ROUTES.LOOKUP}?pnr=${booking.pnrCode}`}
+              className={cn(buttonVariants({ variant: 'outlineBlue' }))}
+            >
+              <ExternalLink className="size-4" />
+              <span>{t('bookingResult.manageBooking')}</span>
+            </Link>
           </div>
         </div>
       )}
