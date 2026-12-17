@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { hasRequiredRole } from '@/features/auth';
 import { cn } from '@/lib/utils';
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS } from './adminNav';
+import { AccountMenu } from '@/components/layout/AccountMenu';
 
 export interface AdminLayoutProps {
   /** Số đơn lỗi xuất vé hiển thị trên badge đỏ (có thể truyền từ query thực tế ở sprint sau). */
@@ -194,7 +195,7 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+<div className="flex items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -205,6 +206,7 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
               <Globe className="h-4 w-4" aria-hidden="true" />
               <span>{i18n.language.startsWith('vi') ? 'VI' : 'EN'}</span>
             </Button>
+            <AccountMenu />
           </div>
         </header>
 
