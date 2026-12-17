@@ -149,7 +149,7 @@ describe('SCR-04 PassengerInfoPage (FE-11)', () => {
     expect(screen.getByText('Đi kèm người lớn *')).toBeInTheDocument();
   });
 
-  it('auto-normalizes Vietnamese accented names to IATA uppercase on input/blur (AC #2, BR-06)', () => {
+  it('auto-normalizes Vietnamese accented names to IATA uppercase on input/blur (AC #2, BR-06)', async () => {
     renderPassengerPage();
 
     const lastNameInput = screen.getByLabelText('Họ (Last Name) *');
@@ -163,9 +163,11 @@ describe('SCR-04 PassengerInfoPage (FE-11)', () => {
     expect(firstNameInput).toHaveValue('VAN AN');
     fireEvent.blur(firstNameInput);
     expect(firstNameInput).toHaveValue('VAN AN');
-    expect(useBookingStore.getState().passengers[0]).toMatchObject({
-      lastName: 'DANG',
-      firstName: 'VAN AN',
+    await waitFor(() => {
+      expect(useBookingStore.getState().passengers[0]).toMatchObject({
+        lastName: 'DANG',
+        firstName: 'VAN AN',
+      });
     });
   });
 
@@ -226,13 +228,15 @@ describe('SCR-04 PassengerInfoPage (FE-11)', () => {
     expect(useBookingStore.getState().contact?.email).toBe('new.email@email.com');
   });
 
-  it('saves draft to sessionStorage and warns beforeunload when dirty', () => {
+  it('saves draft to sessionStorage (debounced) and warns beforeunload when dirty', async () => {
     renderPassengerPage();
 
     const contactName = screen.getByLabelText('Họ và tên người liên hệ *');
     fireEvent.change(contactName, { target: { value: 'Nguyễn Văn An' } });
 
-    expect(useBookingStore.getState().contact?.fullName).toBe('Nguyễn Văn An');
+    await waitFor(() => {
+      expect(useBookingStore.getState().contact?.fullName).toBe('Nguyễn Văn An');
+    });
     expect(sessionStorage.getItem(BOOKING_STORAGE_KEY)).toContain('Nguyễn Văn An');
 
     const beforeUnloadEvent = new Event('beforeunload', { cancelable: true });

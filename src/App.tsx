@@ -157,16 +157,25 @@ export function AppRoutes() {
   );
 }
 
-export function App() {
-  const [queryClient] = useState(createAppQueryClient);
-  const [router] = useState(() =>
-    createBrowserRouter([
+// Lazily initialized module singleton so React StrictMode's double-invoked
+// initializers never create/discard duplicate browser routers.
+let appRouter: ReturnType<typeof createBrowserRouter> | null = null;
+
+function getAppRouter() {
+  if (!appRouter) {
+    appRouter = createBrowserRouter([
       {
         path: '*',
         element: <AppRoutes />,
       },
-    ]),
-  );
+    ]);
+  }
+  return appRouter;
+}
+
+export function App() {
+  const [queryClient] = useState(createAppQueryClient);
+  const [router] = useState(getAppRouter);
 
   // Sync auth session across tabs (storage event + BroadcastChannel) for the
   // lifetime of the real browser app. Kept out of module scope so tests and

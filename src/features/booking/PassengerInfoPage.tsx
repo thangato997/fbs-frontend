@@ -21,6 +21,8 @@ import {
   type PassengerInfoFormValues,
 } from './schemas';
 
+const DRAFT_SAVE_DEBOUNCE_MS = 150;
+
 function getTodayIsoDate(): string {
   const now = new Date();
   const year = String(now.getFullYear()).padStart(4, '0');
@@ -177,18 +179,45 @@ export function PassengerInfoPage() {
     void navigate(pendingNextPath);
   }, [pendingNextPath, navigate]);
 
-  // Persist draft to sessionStorage through the booking store on every change.
+  // Persist draft to sessionStorage through the booking store, debounced to
+  // avoid writing on every keystroke. Pending changes are flushed on unmount.
   useEffect(() => {
+    const saveDraft = (values: PassengerInfoFormValues) => {
+      const state = useBookingStore.getState();
+      state.setContact(normalizeContactValues(values.contact));
+      state.setPassengers(toBookingPassengers(values.passengers, isInternational));
+    };
+
+    let saveTimer: ReturnType<typeof setTimeout> | null = null;
+    let pendingValues: PassengerInfoFormValues | null = null;
+
     const unsubscribe = subscribe({
       formState: { values: true },
       callback: ({ values }) => {
         setSubmitAttempted(false);
-        const state = useBookingStore.getState();
-        state.setContact(normalizeContactValues(values.contact));
-        state.setPassengers(toBookingPassengers(values.passengers, isInternational));
+        pendingValues = values;
+        if (saveTimer !== null) {
+          clearTimeout(saveTimer);
+        }
+        saveTimer = setTimeout(() => {
+          saveTimer = null;
+          if (pendingValues) {
+            saveDraft(pendingValues);
+            pendingValues = null;
+          }
+        }, DRAFT_SAVE_DEBOUNCE_MS);
       },
     });
-    return unsubscribe;
+
+    return () => {
+      unsubscribe();
+      if (saveTimer !== null) {
+        clearTimeout(saveTimer);
+      }
+      if (pendingValues) {
+        saveDraft(pendingValues);
+      }
+    };
   }, [subscribe, isInternational]);
 
   const onSubmit = (values: PassengerInfoFormValues) => {
