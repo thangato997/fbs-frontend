@@ -34,6 +34,11 @@ export interface FareFamilyDrawerProps {
     selectedFare: FareFamilyOption;
     repriceData: RepriceData;
   }) => void;
+  /**
+   * Callback riêng khi user bấm "Chọn chuyến khác" hoặc "Quay lại danh sách chuyến bay"
+   * trong modal Re-pricing 409 — tách biệt với hành động đóng drawer thông thường.
+   */
+  onChooseAnotherFlight?: () => void;
 }
 
 export function FareFamilyDrawer({
@@ -42,6 +47,7 @@ export function FareFamilyDrawer({
   itinerary,
   passengers,
   onProceedToBooking,
+  onChooseAnotherFlight,
 }: FareFamilyDrawerProps) {
   const { t } = useTranslation('common');
 
@@ -178,6 +184,12 @@ export function FareFamilyDrawer({
       selectedFare: { ...selectedFare, totalAllInAllPassengers: newAmount },
       repriceData: syntheticReprice,
     });
+  };
+
+  const handleChooseAnotherFlight = () => {
+    setConflictState({ open: false, code: null });
+    onOpenChange(false);
+    onChooseAnotherFlight?.();
   };
 
   return (
@@ -400,10 +412,7 @@ export function FareFamilyDrawer({
         message={conflictState.message}
         repriceChange={conflictState.repriceChange}
         onAcceptNewPrice={handleAcceptNewPrice}
-        onChooseAnotherFlight={() => {
-          setConflictState({ open: false, code: null });
-          onOpenChange(false);
-        }}
+        onChooseAnotherFlight={handleChooseAnotherFlight}
       />
     </>
   );
