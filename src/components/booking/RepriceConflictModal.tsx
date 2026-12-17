@@ -41,9 +41,7 @@ export function RepriceConflictModal({
       open={open}
       onOpenChange={onOpenChange}
       title={
-        isPriceChanged
-          ? t('fareFamily.repriceChangedTitle')
-          : t('fareFamily.outOfSeatsTitle')
+        isPriceChanged ? t('fareFamily.repriceChangedTitle') : t('fareFamily.outOfSeatsTitle')
       }
       description={
         isPriceChanged
@@ -53,7 +51,14 @@ export function RepriceConflictModal({
       footer={
         isPriceChanged && repriceChange ? (
           <>
-            <Button type="button" variant="outline" onClick={onChooseAnotherFlight}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onOpenChange(false);
+                onChooseAnotherFlight();
+              }}
+            >
               {t('fareFamily.chooseAnotherFlight')}
             </Button>
             <Button
@@ -67,7 +72,13 @@ export function RepriceConflictModal({
             </Button>
           </>
         ) : (
-          <Button type="button" onClick={onChooseAnotherFlight}>
+          <Button
+            type="button"
+            onClick={() => {
+              onOpenChange(false);
+              onChooseAnotherFlight();
+            }}
+          >
             {t('fareFamily.backToResults')}
           </Button>
         )
@@ -116,9 +127,7 @@ export function RepriceConflictModal({
       ) : (
         <div className="flex items-start gap-3 rounded-md border border-semantic-danger/40 bg-surface-subtle p-4">
           <XCircle className="mt-0.5 size-5 shrink-0 text-semantic-danger" aria-hidden="true" />
-          <p className="text-body text-text-primary">
-            {message ?? t('fareFamily.outOfSeatsDesc')}
-          </p>
+          <p className="text-body text-text-primary">{message ?? t('fareFamily.outOfSeatsDesc')}</p>
         </div>
       )}
     </Modal>
