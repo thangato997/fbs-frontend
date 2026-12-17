@@ -2,6 +2,7 @@ const LOCK_PREFIX = 'fbs-cross-tab-lock:';
 const DEFAULT_TTL_MS = 10_000;
 const DEFAULT_TIMEOUT_MS = 10_000;
 const POLL_INTERVAL_MS = 50;
+export const AUTH_REFRESH_LOCK_NAME = 'fbs-auth-refresh-lock';
 
 interface Lease {
   ownerId: string;
@@ -90,7 +91,8 @@ export async function withCrossTabLock<T>(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   // Primary: Web Locks API (real browsers).
-  const navLocks = typeof navigator !== 'undefined' ? (navigator as { locks?: LockManager }).locks : undefined;
+  const navLocks =
+    typeof navigator !== 'undefined' ? (navigator as { locks?: LockManager }).locks : undefined;
   if (navLocks) {
     const controller = new AbortController();
     const timer = setTimeout(() => {

@@ -19,6 +19,7 @@ import {
   SUPER_ADMIN_ROLES,
 } from '@/features/auth';
 import { PassengerInfoPage } from '@/features/booking';
+import { BookingResultPage } from '@/pages/BookingResultPage';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -105,3 +106,165 @@ export function AppRoutes() {
             }
           />
         </Route>
+        <Route
+          path="/flights"
+          element={
+            <PlaceholderPage
+              titleKey="stepper.steps.search"
+              descriptionKey="app.welcomeDescription"
+            />
+          }
+        />
+        <Route path="/booking/passengers" element={<PassengerInfoPage />} />
+        <Route
+          path="/booking/addons"
+          element={
+            <PlaceholderPage
+              titleKey="stepper.steps.addons"
+              descriptionKey="app.welcomeDescription"
+            />
+          }
+        />
+        <Route
+          path="/booking/checkout"
+          element={
+            <PlaceholderPage
+              titleKey="stepper.steps.payment"
+              descriptionKey="app.welcomeDescription"
+            />
+          }
+        />
+        <Route path="/booking/result/:pnrCode" element={<BookingResultPage />} />
+        <Route path="/403" element={<ForbiddenPage />} />
+        <Route path="*" element={<HomePage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            index
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route
+            path="bookings"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route
+            path="failed-orders"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route
+            path="refunds"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route element={<ProtectedRoute allowedRoles={OPS_ADMIN_ROLES} />}>
+            <Route
+              path="flights"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+            <Route
+              path="promotions"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+            <Route
+              path="reports"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={SUPER_ADMIN_ROLES} />}>
+            <Route
+              path="users"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+            <Route
+              path="audit-logs"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+          </Route>
+          <Route path="*" element={<ForbiddenPage />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
+
+// Lazily initialized module singleton so React StrictMode's double-invoked
+// initializers never create/discard duplicate browser routers.
+let appRouter: ReturnType<typeof createBrowserRouter> | null = null;
+
+function getAppRouter() {
+  if (!appRouter) {
+    appRouter = createBrowserRouter([
+      {
+        path: '*',
+        element: <AppRoutes />,
+      },
+    ]);
+  }
+  return appRouter;
+}
+
+export function App() {
+  const [queryClient] = useState(createAppQueryClient);
+  const [router] = useState(getAppRouter);
+
+  // Sync auth session across tabs (storage event + BroadcastChannel) for the
+  // lifetime of the real browser app. Kept out of module scope so tests and
+  // non-browser environments stay side-effect free.
+  useEffect(() => {
+    return registerAuthSessionSync();
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
+}
+
+export default App;
