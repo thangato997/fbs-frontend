@@ -15,6 +15,7 @@ import {
   MEMBER_ROLES,
   ProtectedRoute,
 } from '@/features/auth';
+import { BookingResultPage } from '@/pages/BookingResultPage';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -101,11 +102,25 @@ export function AppRoutes() {
             }
           />
         </Route>
-        <Route
-          element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}
-        >
-          <Route path="/admin" element={<PlaceholderPage titleKey="pages.adminTitle" descriptionKey="pages.adminDescription" />} />
-          <Route path="/admin/*" element={<PlaceholderPage titleKey="pages.adminTitle" descriptionKey="pages.adminDescription" />} />
+        <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
+          <Route
+            path="/admin"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route
+            path="/admin/*"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
         </Route>
         <Route
           path="/flights"
@@ -143,6 +158,7 @@ export function AppRoutes() {
             />
           }
         />
+        <Route path="/booking/result/:pnrCode" element={<BookingResultPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
