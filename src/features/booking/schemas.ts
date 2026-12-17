@@ -1,7 +1,11 @@
 import type { TFunction } from 'i18next';
 import { z } from 'zod';
 import type { components } from '@/api/generated/schema';
-import { normalizeIataName } from '@/lib/format';
+import {
+  normalizeDocumentNumber,
+  normalizeIataName,
+  normalizePhoneDigits,
+} from '@/lib/format';
 import {
   parseIsoDateParts,
   validatePassengerAgeForSegments,
@@ -87,16 +91,7 @@ export function normalizeIataNameLive(input: string): string {
     .replace(/[^A-Z ]/g, '');
 }
 
-export function normalizeDocumentNumber(input: string): string {
-  return input
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 20);
-}
-
-export function normalizePhoneDigits(input: string): string {
-  return input.replace(/[\s.-]/g, '');
-}
+export { normalizeDocumentNumber, normalizePhoneDigits } from '@/lib/format';
 
 export function normalizeContactValues(contact: ContactFormValues): BookingContact {
   return {
