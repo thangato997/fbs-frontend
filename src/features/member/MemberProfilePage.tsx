@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 import { BookingHistoryCard } from './components/BookingHistoryCard';
 import { ProfileCard } from './components/ProfileCard';
@@ -6,16 +5,11 @@ import { SavedPassengersCard } from './components/SavedPassengersCard';
 
 export function MemberProfilePage() {
   const { pathname } = useLocation();
-
-  useEffect(() => {
-    if (pathname !== '/member/saved-passengers') return;
-    const section = document.getElementById('saved-passengers');
-    section?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  }, [pathname]);
+  const isSavedPassengersRoute = pathname === '/member/saved-passengers';
 
   return (
     <div className="flex flex-col gap-5">
-      <ProfileCard />
+      {!isSavedPassengersRoute ? <ProfileCard /> : null}
       <div id="saved-passengers">
         <SavedPassengersCard />
       </div>
