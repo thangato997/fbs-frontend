@@ -1,1 +1,173 @@
-{}
+{
+  "page": {
+    "memberTitle": "Trang thành viên",
+    "description": "Quản lý hồ sơ, hành khách đã lưu và lịch sử đặt vé của bạn.",
+    "sectionAriaLabel": "Khu vực thành viên"
+  },
+  "sidebar": {
+    "navLabel": "Điều hướng tài khoản thành viên",
+    "profile": "Hồ sơ cá nhân",
+    "savedPassengers": "Hành khách đã lưu (SCR-09)",
+    "bookings": "Lịch sử đặt vé (SCR-10)",
+    "priceAlerts": "Cảnh báo giá vé ({{count}})",
+    "rewards": "Điểm thưởng & Voucher",
+    "points": "{{points}} điểm",
+    "pointsNote": "Điểm cộng sau khi chuyến bay cất cánh (FR-05)",
+    "memberFallback": "Thành viên SanVé",
+    "accountActions": "Tác vụ tài khoản",
+    "logout": "Đăng xuất",
+    "logoutAllDevices": "Đăng xuất tất cả thiết bị",
+    "logoutAllHint": "Thu hồi phiên đăng nhập trên mọi thiết bị."
+  },
+  "profile": {
+    "title": "Thông tin hồ sơ & điểm thưởng",
+    "subtitle": "Cập nhật họ tên và số điện thoại liên hệ của bạn.",
+    "fullNameLabel": "Họ và tên",
+    "fullNamePlaceholder": "Nguyễn Văn An",
+    "phoneLabel": "Số điện thoại",
+    "phonePlaceholder": "0909 888 684",
+    "emailLabel": "Email",
+    "tierLabel": "Hạng thành viên",
+    "pointsLabel": "Điểm thưởng",
+    "priceAlertsLabel": "Cảnh báo giá đang bật",
+    "vouchersLabel": "Voucher khả dụng",
+    "memberSinceLabel": "Thành viên từ",
+    "saveButton": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "saveSuccess": "Cập nhật hồ sơ thành công",
+    "saveSuccessDescription": "Thông tin cá nhân của bạn đã được lưu.",
+    "saveError": "Không thể cập nhật hồ sơ. Vui lòng thử lại.",
+    "loadError": "Không thể tải thông tin hồ sơ.",
+    "retry": "Thử lại",
+    "validation": {
+      "fullNameRequired": "Vui lòng nhập họ và tên.",
+      "fullNameInvalid": "Họ và tên phải từ 2 đến 120 ký tự.",
+      "phoneInvalid": "Số điện thoại không đúng định dạng (ví dụ: 0909888684)."
+    }
+  },
+  "savedPassengers": {
+    "title": "Hành khách thường xuyên (Saved Passengers)",
+    "subtitle": "Lưu sẵn định danh không dấu (BR-06) & hộ chiếu để chọn nhanh 1-click khi đặt vé.",
+    "addButton": "+ Thêm hành khách",
+    "columns": {
+      "name": "HỌ TÊN (CHUẨN IATA)",
+      "typeDob": "NHÓM / NGÀY SINH",
+      "document": "CCCD / HỘ CHIẾU",
+      "expiry": "HẠN HỘ CHIẾU",
+      "actions": "THAO TÁC"
+    },
+    "typeLabels": {
+      "ADT": "Người lớn",
+      "CHD": "Trẻ em",
+      "INF": "Em bé"
+    },
+    "documentFallback": "Khai sinh / PP",
+    "noExpiry": "—",
+    "validCheckLabel": "Hộ chiếu còn hạn trên 6 tháng",
+    "expiredWarningLabel": "Hộ chiếu sắp hết hạn dưới 6 tháng",
+    "deleteAction": "Xóa",
+    "deleteAriaLabel": "Xóa hành khách {{name}}",
+    "emptyTitle": "Chưa có hành khách đã lưu",
+    "emptyDescription": "Thêm thông tin người thân để đặt vé nhanh hơn trong lần tới.",
+    "loadError": "Không thể tải danh sách hành khách đã lưu.",
+    "retry": "Thử lại",
+    "createdSuccess": "Đã lưu hành khách",
+    "createdSuccessDescription": "{{name}} đã được thêm vào danh sách hành khách thường xuyên.",
+    "createError": "Không thể lưu hành khách. Vui lòng thử lại.",
+    "deletedSuccess": "Đã xóa hành khách",
+    "deletedSuccessDescription": "{{name}} đã được xóa khỏi danh sách hành khách đã lưu.",
+    "deleteError": "Không thể xóa hành khách. Vui lòng thử lại.",
+    "deleteConfirmTitle": "Xóa hành khách đã lưu?",
+    "deleteConfirmDescription": "Bạn có chắc muốn xóa {{name}} khỏi danh sách hành khách thường xuyên?",
+    "deleteConfirmCancel": "Hủy",
+    "deleteConfirmAction": "Xóa hành khách",
+    "deleting": "Đang xóa..."
+  },
+  "passengerForm": {
+    "title": "Thêm hành khách",
+    "description": "Thông tin hành khách được lưu chuẩn IATA để điền nhanh khi đặt vé.",
+    "titleLabel": "Danh xưng *",
+    "titlePlaceholder": "Chọn danh xưng",
+    "lastNameLabel": "Họ (Last Name) *",
+    "lastNamePlaceholder": "NGUYEN",
+    "firstNameLabel": "Tên đệm & Tên (First & Middle) *",
+    "firstNamePlaceholder": "VAN AN",
+    "nameHelper": "In hoa, không dấu, chỉ gồm chữ cái A-Z (BR-06)",
+    "genderLabel": "Giới tính *",
+    "genderPlaceholder": "Chọn giới tính",
+    "genders": {
+      "MALE": "Nam",
+      "FEMALE": "Nữ",
+      "OTHER": "Khác"
+    },
+    "dobLabel": "Ngày sinh *",
+    "nationalityLabel": "Quốc tịch *",
+    "nationalityPlaceholder": "Chọn quốc tịch",
+    "documentTypeLabel": "Loại giấy tờ",
+    "documentTypes": {
+      "PASSPORT": "Hộ chiếu",
+      "CCCD": "CCCD",
+      "BIRTH_CERT": "Giấy khai sinh"
+    },
+    "documentNumberLabel": "Số CCCD / Hộ chiếu",
+    "documentNumberPlaceholder": "C9812345",
+    "documentNumberHelper": "8-20 ký tự chữ/số in hoa [A-Z0-9]",
+    "passportExpiryLabel": "Hạn hộ chiếu",
+    "passportExpiryHelper": "Cần còn hạn tối thiểu 6 tháng (BR-07)",
+    "loyaltyCardLabel": "Số thẻ khách hàng thân thiết",
+    "loyaltyCardPlaceholder": "VN90123456",
+    "derivedTypeLabel": "Nhóm hành khách theo ngày sinh: {{type}}",
+    "cancel": "Hủy",
+    "submit": "Lưu hành khách",
+    "saving": "Đang lưu...",
+    "validation": {
+      "titleRequired": "Vui lòng chọn danh xưng.",
+      "lastNameRequired": "Vui lòng nhập họ hành khách.",
+      "firstNameRequired": "Vui lòng nhập tên đệm & tên hành khách.",
+      "nameInvalid": "Họ và tên chỉ gồm chữ cái không dấu A-Z.",
+      "nameMax": "Họ và tên tối đa 50 ký tự.",
+      "genderRequired": "Vui lòng chọn giới tính.",
+      "dobRequired": "Vui lòng chọn ngày sinh.",
+      "dobInvalid": "Ngày sinh không hợp lệ.",
+      "dobFuture": "Ngày sinh không được ở tương lai.",
+      "nationalityRequired": "Vui lòng chọn quốc tịch.",
+      "nationalityInvalid": "Quốc tịch không hợp lệ.",
+      "documentNumberInvalid": "Số CCCD/hộ chiếu chỉ gồm 8-20 chữ cái và chữ số in hoa [A-Z0-9].",
+      "passportExpiryInvalid": "Hạn hộ chiếu không hợp lệ.",
+      "passportExpiryUnder6Months": "Hộ chiếu phải còn hạn tối thiểu 6 tháng."
+    }
+  },
+  "bookings": {
+    "title": "Lịch sử đặt vé của tôi",
+    "subtitle": "Theo dõi các chuyến bay sắp tới, đã hoàn tất và đã hủy/hoàn tiền.",
+    "tabsLabel": "Trạng thái đặt vé",
+    "tabs": {
+      "UPCOMING": "Sắp bay ({{count}})",
+      "COMPLETED": "Đã hoàn tất ({{count}})",
+      "CANCELLED": "Đã hủy / Hoàn ({{count}})"
+    },
+    "pnrLabel": "PNR: {{pnr}}",
+    "passengerCount": "{{count}} hành khách",
+    "ttlRemaining": "Giữ chỗ còn {{time}}",
+    "ttlExpired": "Đã hết thời gian giữ chỗ",
+    "actions": {
+      "MANAGE_BOOKING": "Quản lý đặt chỗ (MMB)",
+      "CONTINUE_PAYMENT": "Tiếp tục thanh toán",
+      "DOWNLOAD_ETICKET": "Tải vé PDF (E-Ticket)",
+      "downloading": "Đang tải vé..."
+    },
+    "empty": {
+      "UPCOMING": "Bạn chưa có chuyến bay sắp tới.",
+      "COMPLETED": "Bạn chưa có chuyến bay đã hoàn tất.",
+      "CANCELLED": "Bạn chưa có đơn đặt vé nào bị hủy hoặc hoàn tiền."
+    },
+    "loadError": "Không thể tải lịch sử đặt vé.",
+    "retry": "Thử lại",
+    "downloadError": "Không thể tải vé PDF. Vui lòng thử lại.",
+    "pagination": {
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "pageInfo": "Trang {{page}} / {{totalPages}}"
+    }
+  }
+}
