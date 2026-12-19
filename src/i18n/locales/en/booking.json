@@ -1,1 +1,111 @@
-{}
+{
+  "passengerForm": {
+    "draftNotice": "Draft is saved automatically for this session (Session Storage) · Leaving the page will warn you",
+    "errorSummary": "Please review and fix the highlighted fields before continuing.",
+    "internationalBadge": "International",
+    "domesticBadge": "Domestic",
+    "contact": {
+      "title": "1. Contact information",
+      "subtitle": "Receive E-Ticket & IROPS notifications",
+      "fullNameLabel": "Contact full name *",
+      "fullNamePlaceholder": "Nguyen Van An",
+      "emailLabel": "Ticket email (RFC 5322) *",
+      "emailPlaceholder": "an.nguyen@email.com",
+      "phoneLabel": "Phone number *",
+      "phonePlaceholder": "0909 888 684"
+    },
+    "passengers": {
+      "sectionTitle": "Passengers",
+      "cardTitle": "Passenger {{index}} — {{type}}",
+      "titleLabel": "Title *",
+      "titlePlaceholder": "Select title",
+      "lastNameLabel": "Last Name *",
+      "lastNamePlaceholder": "NGUYEN",
+      "lastNameHelper": "Uppercase, no accents, matching ID/Passport (BR-06)",
+      "firstNameLabel": "First & Middle Name *",
+      "firstNamePlaceholder": "VAN AN",
+      "firstNameHelper": "IATA format: LASTNAME FIRSTNAME",
+      "dobLabel": "Date of birth *",
+      "nationalityLabel": "Nationality *",
+      "nationalityPlaceholder": "Select nationality",
+      "documentNumberLabelIntl": "Passport number *",
+      "documentNumberLabelDomestic": "ID / Passport number",
+      "documentNumberHelperIntl": "8–20 uppercase letters/digits [A-Z0-9]",
+      "documentNumberHelperDomestic": "Optional for domestic flights",
+      "passportExpiryLabel": "Passport expiry *",
+      "passportExpiryHelper": "≥ 6 months after the final segment arrival (BR-07)",
+      "accompanyingAdultLabel": "Accompanying adult *",
+      "accompanyingAdultPlaceholder": "Select accompanying adult",
+      "adultOption": "Adult {{index}}",
+      "adultOptionNamed": "{{name}} (Adult {{index}})",
+      "saveToProfileLabel": "Save to saved passengers",
+      "infBadge": "Max 1 INF / 1 ADT (BR-02)"
+    },
+    "passengerTypes": {
+      "ADT": {
+        "label": "Adult (ADT ≥ 12 years)",
+        "shortLabel": "Adult"
+      },
+      "CHD": {
+        "label": "Child (CHD 2–11 years)",
+        "shortLabel": "Child"
+      },
+      "INF": {
+        "label": "Infant (INF 14 days – < 2 years)",
+        "shortLabel": "Infant"
+      }
+    },
+    "summary": {
+      "title": "Order summary",
+      "noItinerary": "No itinerary selected yet.",
+      "passengerCount": "{{adult}} adult · {{child}} child · {{infant}} infant",
+      "baseFare": "Base fare",
+      "taxes": "Taxes & airport fees",
+      "serviceFee": "Service fee",
+      "total": "Total (All-in)",
+      "priceNote": "Price includes VAT and service fees. No hidden charges.",
+      "dayBadge": "+{{days}} day"
+    },
+    "actions": {
+      "continue": "Continue to add-ons",
+      "back": "Back to flight results"
+    },
+    "leaveConfirm": {
+      "title": "Leave this page?",
+      "description": "You have changes that are not fully saved.",
+      "details": "Your passenger draft has been saved for this session. Are you sure you want to leave?",
+      "stay": "Stay on page",
+      "leave": "Leave page"
+    },
+    "validation": {
+      "fullNameRequired": "Please enter the contact full name.",
+      "fullNameInvalid": "Please enter a valid full name.",
+      "emailRequired": "Please enter the ticket email.",
+      "emailInvalid": "Email address is not valid.",
+      "phoneRequired": "Please enter the phone number.",
+      "phoneInvalid": "Phone number is not valid.",
+      "passengersRequired": "A booking needs at least 1 passenger.",
+      "titleRequired": "Please select a title.",
+      "titleInvalid": "Title is not valid for this passenger type.",
+      "lastNameRequired": "Please enter the passenger last name.",
+      "firstNameRequired": "Please enter the passenger first & middle name.",
+      "nameInvalid": "Names may only contain unaccented letters and spaces.",
+      "nameMax": "Name must be at most 50 characters.",
+      "dobRequired": "Please select a date of birth.",
+      "dobInvalid": "Date of birth is not valid.",
+      "ageMismatch": "Date of birth does not match the {{type}} age group on the flight date (segment {{segment}}).",
+      "nationalityRequired": "Please select a nationality.",
+      "nationalityInvalid": "Nationality is not valid.",
+      "documentNumberRequired": "Please enter the passport number.",
+      "documentNumberInvalid": "ID/Passport number must be 8–20 uppercase letters/digits [A-Z0-9].",
+      "documentNumberDuplicate": "This ID/Passport number is already used by another passenger in this booking.",
+      "passportExpiryRequired": "Please enter the passport expiry date.",
+      "passportExpiryInvalid": "Passport expiry date is not valid.",
+      "passportExpiryUnder6Months": "Passport must be valid for at least 6 months from the end of the trip.",
+      "accompanyingAdultRequired": "Please select an accompanying adult for the infant.",
+      "accompanyingAdultInvalid": "Accompanying adult is not valid.",
+      "accompanyingAdultDuplicate": "Each adult can accompany at most 1 infant.",
+      "noNextStep": "No next step was found in the booking pipeline."
+    }
+  }
+}

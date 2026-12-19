@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/resend-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi lại mã OTP xác thực tài khoản (SCR-08)
+         * @description Gửi lại mã OTP 6 chữ số tới email đã đăng ký cho tài khoản đang ở trạng thái `PENDING_VERIFY`. Mã mới có hiệu lực 3 phút và vô hiệu hóa tất cả mã OTP cũ. Dùng chung giới hạn 5 lần gửi/giờ với `/auth/register` theo từng tài khoản.
+         */
+        post: operations["resendOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -121,7 +141,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gửi email khôi phục mật khẩu (SCR-08) */
+        /**
+         * Gửi email khôi phục mật khẩu (SCR-08)
+         * @description Luôn trả `200` với cùng cấu trúc cho email đã đăng ký hoặc chưa đăng ký để tránh lộ thông tin tài khoản. Nếu tài khoản tồn tại, gửi email chứa token đặt lại mật khẩu dùng 1 lần (SHA-256 lưu trong `auth_tokens`, hiệu lực 15 phút); yêu cầu mới sẽ thu hồi token cũ. Giới hạn tối đa 5 yêu cầu/giờ cho mỗi email và có giới hạn theo địa chỉ IP.
+         */
         post: operations["forgotPassword"];
         delete?: never;
         options?: never;
@@ -138,7 +161,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Đặt lại mật khẩu mới bằng token (SCR-08) */
+        /**
+         * Đặt lại mật khẩu mới bằng token (SCR-08)
+         * @description Xác thực token đặt lại mật khẩu dùng 1 lần (hiệu lực 15 phút) và đổi `password_hash`. Token bị vô hiệu hóa ngay sau khi dùng thành công; mọi refresh token hiện có bị thu hồi và tài khoản đang `LOCKED` tạm thời được mở khóa (`ACTIVE`, reset `failed_attempts`/`locked_until`). Có giới hạn số lần thử theo địa chỉ IP.
+         */
         post: operations["resetPassword"];
         delete?: never;
         options?: never;
@@ -3460,6 +3486,56 @@ export interface operations {
             };
         };
     };
+    resendOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Email hoặc số điện thoại đã đăng ký.
+                     * @example an.nguyen@email.com
+                     */
+                    identifier: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Đã gửi lại OTP xác thực thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseSuccessResponse"] & {
+                        data: components["schemas"]["OtpChallengeData"];
+                    };
+                };
+            };
+            /** @description Dữ liệu không hợp lệ hoặc tài khoản không ở trạng thái chờ xác thực. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Vượt quá giới hạn gửi OTP (5 lần/giờ) — RATE_LIMIT_EXCEEDED. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
     loginAccount: {
         parameters: {
             query?: never;
@@ -3659,7 +3735,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorResponse"];
                 };
             };
-            /** @description Gửi yêu cầu quá nhanh. */
+            /** @description Vượt quá giới hạn gửi yêu cầu (theo email hoặc theo IP) — RATE_LIMIT_EXCEEDED. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3699,6 +3775,15 @@ export interface operations {
             };
             /** @description Token không hợp lệ/đã hết hạn hoặc mật khẩu mới chưa đạt chuẩn. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Vượt quá giới hạn thử đặt lại mật khẩu theo địa chỉ IP — RATE_LIMIT_EXCEEDED. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
