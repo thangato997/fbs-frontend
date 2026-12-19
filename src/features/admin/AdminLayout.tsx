@@ -9,6 +9,7 @@ import { hasRequiredRole } from '@/features/auth';
 import { cn } from '@/lib/utils';
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS } from './adminNav';
 import { AccountMenu } from '@/components/layout/AccountMenu';
+import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router';
 
 export interface AdminLayoutProps {
   /** Số đơn lỗi xuất vé hiển thị trên badge đỏ (có thể truyền từ query thực tế ở sprint sau). */
@@ -22,6 +23,9 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
 
   const session = getAuthSession();
   const user = session?.user ?? null;
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
   const visibleItems = ADMIN_NAV_ITEMS.filter((item) => hasRequiredRole(user, item.allowedRoles));
 
@@ -206,18 +210,14 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
               <Globe className="h-4 w-4" aria-hidden="true" />
               <span>{i18n.language.startsWith('vi') ? 'VI' : 'EN'}</span>
             </Button>
-{user ? (
+
   <AccountMenu
     user={user}
     onLoggedOut={() => {
       void navigate('/login', { replace: true });
     }}
   />
-) : (
-  <Button asChild size="sm">
-    <Link to="/login">{t('nav.login', { ns: 'common' })}</Link>
-  </Button>
-)}
+
           </div>
         </header>
 
