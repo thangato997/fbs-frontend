@@ -1,1 +1,173 @@
-{}
+{
+  "page": {
+    "memberTitle": "Member Account",
+    "description": "Manage your profile, saved passengers and booking history.",
+    "sectionAriaLabel": "Member area"
+  },
+  "sidebar": {
+    "navLabel": "Member account navigation",
+    "profile": "My profile",
+    "savedPassengers": "Saved passengers (SCR-09)",
+    "bookings": "Booking history (SCR-10)",
+    "priceAlerts": "Price alerts ({{count}})",
+    "rewards": "Rewards & Vouchers",
+    "points": "{{points}} points",
+    "pointsNote": "Points are credited after your flight departs (FR-05)",
+    "memberFallback": "SanVé member",
+    "accountActions": "Account actions",
+    "logout": "Log out",
+    "logoutAllDevices": "Log out of all devices",
+    "logoutAllHint": "Revoke sign-in sessions on every device."
+  },
+  "profile": {
+    "title": "Profile & loyalty points",
+    "subtitle": "Update your full name and contact phone number.",
+    "fullNameLabel": "Full name",
+    "fullNamePlaceholder": "Nguyễn Văn An",
+    "phoneLabel": "Phone number",
+    "phonePlaceholder": "0909 888 684",
+    "emailLabel": "Email",
+    "tierLabel": "Membership tier",
+    "pointsLabel": "Loyalty points",
+    "priceAlertsLabel": "Active price alerts",
+    "vouchersLabel": "Available vouchers",
+    "memberSinceLabel": "Member since",
+    "saveButton": "Save changes",
+    "saving": "Saving...",
+    "saveSuccess": "Profile updated successfully",
+    "saveSuccessDescription": "Your personal information has been saved.",
+    "saveError": "Unable to update your profile. Please try again.",
+    "loadError": "Unable to load your profile.",
+    "retry": "Try again",
+    "validation": {
+      "fullNameRequired": "Please enter your full name.",
+      "fullNameInvalid": "Full name must be between 2 and 120 characters.",
+      "phoneInvalid": "Phone number is invalid (e.g. 0909888684)."
+    }
+  },
+  "savedPassengers": {
+    "title": "Frequent passengers (Saved Passengers)",
+    "subtitle": "Store IATA-normalized names (BR-06) & passports for 1-click booking next time.",
+    "addButton": "+ Add passenger",
+    "columns": {
+      "name": "FULL NAME (IATA)",
+      "typeDob": "TYPE / DATE OF BIRTH",
+      "document": "ID / PASSPORT",
+      "expiry": "PASSPORT EXPIRY",
+      "actions": "ACTIONS"
+    },
+    "typeLabels": {
+      "ADT": "Adult",
+      "CHD": "Child",
+      "INF": "Infant"
+    },
+    "documentFallback": "Birth cert / PP",
+    "noExpiry": "—",
+    "validCheckLabel": "Passport valid for at least 6 months",
+    "expiredWarningLabel": "Passport expires in less than 6 months",
+    "deleteAction": "Delete",
+    "deleteAriaLabel": "Delete passenger {{name}}",
+    "emptyTitle": "No saved passengers yet",
+    "emptyDescription": "Add family members' details to book faster next time.",
+    "loadError": "Unable to load saved passengers.",
+    "retry": "Try again",
+    "createdSuccess": "Passenger saved",
+    "createdSuccessDescription": "{{name}} has been added to your frequent passengers.",
+    "createError": "Unable to save passenger. Please try again.",
+    "deletedSuccess": "Passenger deleted",
+    "deletedSuccessDescription": "{{name}} has been removed from your saved passengers.",
+    "deleteError": "Unable to delete passenger. Please try again.",
+    "deleteConfirmTitle": "Delete saved passenger?",
+    "deleteConfirmDescription": "Are you sure you want to remove {{name}} from your frequent passengers?",
+    "deleteConfirmCancel": "Cancel",
+    "deleteConfirmAction": "Delete passenger",
+    "deleting": "Deleting..."
+  },
+  "passengerForm": {
+    "title": "Add passenger",
+    "description": "Passenger details are stored in IATA format for quick booking.",
+    "titleLabel": "Title *",
+    "titlePlaceholder": "Select title",
+    "lastNameLabel": "Last name *",
+    "lastNamePlaceholder": "NGUYEN",
+    "firstNameLabel": "First & middle name *",
+    "firstNamePlaceholder": "VAN AN",
+    "nameHelper": "Uppercase, no diacritics, letters A-Z only (BR-06)",
+    "genderLabel": "Gender *",
+    "genderPlaceholder": "Select gender",
+    "genders": {
+      "MALE": "Male",
+      "FEMALE": "Female",
+      "OTHER": "Other"
+    },
+    "dobLabel": "Date of birth *",
+    "nationalityLabel": "Nationality *",
+    "nationalityPlaceholder": "Select nationality",
+    "documentTypeLabel": "Document type",
+    "documentTypes": {
+      "PASSPORT": "Passport",
+      "CCCD": "National ID",
+      "BIRTH_CERT": "Birth certificate"
+    },
+    "documentNumberLabel": "ID / Passport number",
+    "documentNumberPlaceholder": "C9812345",
+    "documentNumberHelper": "8-20 uppercase letters/digits [A-Z0-9]",
+    "passportExpiryLabel": "Passport expiry",
+    "passportExpiryHelper": "Must be valid for at least 6 months (BR-07)",
+    "loyaltyCardLabel": "Loyalty card number",
+    "loyaltyCardPlaceholder": "VN90123456",
+    "derivedTypeLabel": "Passenger type by date of birth: {{type}}",
+    "cancel": "Cancel",
+    "submit": "Save passenger",
+    "saving": "Saving...",
+    "validation": {
+      "titleRequired": "Please select a title.",
+      "lastNameRequired": "Please enter the passenger's last name.",
+      "firstNameRequired": "Please enter the passenger's first & middle name.",
+      "nameInvalid": "Name must contain uppercase letters A-Z without diacritics.",
+      "nameMax": "Name must be at most 50 characters.",
+      "genderRequired": "Please select a gender.",
+      "dobRequired": "Please select a date of birth.",
+      "dobInvalid": "Date of birth is invalid.",
+      "dobFuture": "Date of birth cannot be in the future.",
+      "nationalityRequired": "Please select a nationality.",
+      "nationalityInvalid": "Nationality is invalid.",
+      "documentNumberInvalid": "ID/passport number must be 8-20 uppercase letters/digits [A-Z0-9].",
+      "passportExpiryInvalid": "Passport expiry is invalid.",
+      "passportExpiryUnder6Months": "Passport must be valid for at least 6 months."
+    }
+  },
+  "bookings": {
+    "title": "My booking history",
+    "subtitle": "Track upcoming, completed and cancelled/refunded flights.",
+    "tabsLabel": "Booking status",
+    "tabs": {
+      "UPCOMING": "Upcoming ({{count}})",
+      "COMPLETED": "Completed ({{count}})",
+      "CANCELLED": "Cancelled / Refunded ({{count}})"
+    },
+    "pnrLabel": "PNR: {{pnr}}",
+    "passengerCount": "{{count}} passengers",
+    "ttlRemaining": "Seat held for {{time}}",
+    "ttlExpired": "Seat hold has expired",
+    "actions": {
+      "MANAGE_BOOKING": "Manage booking (MMB)",
+      "CONTINUE_PAYMENT": "Continue payment",
+      "DOWNLOAD_ETICKET": "Download PDF (E-Ticket)",
+      "downloading": "Downloading..."
+    },
+    "empty": {
+      "UPCOMING": "You have no upcoming flights.",
+      "COMPLETED": "You have no completed flights.",
+      "CANCELLED": "You have no cancelled or refunded bookings."
+    },
+    "loadError": "Unable to load booking history.",
+    "retry": "Try again",
+    "downloadError": "Unable to download the PDF e-ticket. Please try again.",
+    "pagination": {
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageInfo": "Page {{page}} / {{totalPages}}"
+    }
+  }
+}

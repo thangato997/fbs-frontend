@@ -10,6 +10,7 @@ import { API_BASE_URL } from '@/api/client';
 import { createAppQueryClient } from '@/api/queryClient';
 import { AppRoutes } from '@/App';
 import i18n from '@/i18n';
+import { memberHandlers, resetMemberMockState } from '@/mocks/handlers/member.handlers';
 import { LoginForm } from './components/LoginForm';
 import { hasRequiredRole, ADMIN_ROLES, MEMBER_ROLES } from './rbac';
 
@@ -22,6 +23,8 @@ beforeAll(() => {
 beforeEach(async () => {
   window.localStorage.clear();
   clearAuthSession();
+  resetMemberMockState();
+  server.use(...memberHandlers);
   await i18n.changeLanguage('vi');
 });
 

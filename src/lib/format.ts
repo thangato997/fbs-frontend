@@ -177,3 +177,28 @@ export function normalizeIataName(input: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/**
+ * Live BR-06 normalization suitable for `onChange` (keeps trailing spaces so
+ * users can still type multi-word names); use `normalizeIataName` on blur/submit.
+ */
+export function normalizeIataNameLive(input: string): string {
+  return input
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z ]/g, '');
+}
+
+export function normalizeDocumentNumber(input: string): string {
+  return input
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 20);
+}
+
+export function normalizePhoneDigits(input: string): string {
+  return input.replace(/[\s.-]/g, '');
+}
