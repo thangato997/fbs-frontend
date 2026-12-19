@@ -1,14 +1,14 @@
 import { AlertTriangle, Globe, LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router';
 import { clearAuthSession, getAuthSession } from '@/api/authSession';
+import { AccountMenu } from '@/components/layout/AccountMenu';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { hasRequiredRole } from '@/features/auth';
 import { cn } from '@/lib/utils';
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS } from './adminNav';
-import { AccountMenu } from '@/components/layout/AccountMenu';
-import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router';
 
 export interface AdminLayoutProps {
   /** Số đơn lỗi xuất vé hiển thị trên badge đỏ (có thể truyền từ query thực tế ở sprint sau). */
@@ -22,6 +22,7 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
 
   const session = getAuthSession();
   const user = session?.user ?? null;
+
   if (!user) {
     return <Navigate to="/login" replace />;
   }
@@ -39,13 +40,13 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
   };
 
   const renderSidebarContent = (onNavigate?: () => void) => (
-    <div className="flex h-full flex-col bg-surface-card border-r border-border-default">
+    <div className="flex h-full flex-col border-r border-border-default bg-surface-card">
       {/* Brand header */}
       <div className="flex h-16 items-center justify-between border-b border-border-default px-5">
         <Link
           to="/admin"
           onClick={onNavigate}
-          className="flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded-sm"
+          className="flex flex-col rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
         >
           <span className="text-h4 font-bold tracking-tight text-brand-primary">
             {t('layout.brandTitle')}
@@ -69,7 +70,7 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
       {/* Role-filtered navigation */}
       <nav
         aria-label={t('layout.sidebarAriaLabel')}
-        className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
+        className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
       >
         {ADMIN_NAV_GROUPS.map((group) => {
           const groupItems = visibleItems.filter((item) => item.group === group.key);
@@ -98,7 +99,7 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
                           )
                         }
                       >
-                        <span className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex min-w-0 items-center gap-2.5">
                           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                           <span className="truncate">{t(item.labelKey)}</span>
                         </span>
@@ -121,17 +122,15 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
       </nav>
 
       {/* Bottom user info & actions */}
-      <div className="border-t border-border-default p-3 space-y-2">
-        {user ? (
-          <div className="px-2 py-1.5">
-            <p className="truncate text-body font-medium text-text-primary">{user.fullName}</p>
-            <div className="mt-1 flex items-center gap-2">
-              <Badge variant="secondary">
-                {t(`layout.roleBadge.${user.role}` as 'layout.roleBadge.CS_STAFF')}
-              </Badge>
-            </div>
+      <div className="space-y-2 border-t border-border-default p-3">
+        <div className="px-2 py-1.5">
+          <p className="truncate text-body font-medium text-text-primary">{user.fullName}</p>
+          <div className="mt-1 flex items-center gap-2">
+            <Badge variant="secondary">
+              {t(`layout.roleBadge.${user.role}` as 'layout.roleBadge.CS_STAFF')}
+            </Badge>
           </div>
-        ) : null}
+        </div>
         <Button asChild variant="outline" size="sm" className="w-full justify-start">
           <Link to="/" onClick={onNavigate}>
             {t('layout.backToSite')}
@@ -174,8 +173,12 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
 
       {/* Main Content Area offset by 240px on desktop */}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
-        {/* Topbar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-border-default bg-surface-card px-4 md:px-6">
+        {/* Topbar (dùng div thay vì header để không trùng role "banner" với MainLayout) */}
+        <div
+          role="region"
+          aria-label={t('layout.brandTitle')}
+          className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-border-default bg-surface-card px-4 md:px-6"
+        >
           <div className="flex items-center gap-3">
             <Button
               type="button"
@@ -190,7 +193,7 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
             {failedOrdersCount > 0 ? (
               <Link
                 to="/admin/failed-orders"
-                className="inline-flex items-center gap-1.5 rounded-full bg-semantic-error/10 px-3 py-1 text-caption font-semibold text-semantic-error hover:bg-semantic-error/20 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-semantic-error/10 px-3 py-1 text-caption font-semibold text-semantic-error transition-colors hover:bg-semantic-error/20"
               >
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t('layout.failedOrdersBadge', { count: failedOrdersCount })}</span>
@@ -198,7 +201,7 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
             ) : null}
           </div>
 
-<div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -209,16 +212,14 @@ export function AdminLayout({ failedOrdersCount = 0 }: AdminLayoutProps) {
               <Globe className="h-4 w-4" aria-hidden="true" />
               <span>{i18n.language.startsWith('vi') ? 'VI' : 'EN'}</span>
             </Button>
-
-  <AccountMenu
-    user={user}
-    onLoggedOut={() => {
-      void navigate('/login', { replace: true });
-    }}
-  />
-
+            <AccountMenu
+              user={user}
+              onLoggedOut={() => {
+                void navigate('/login', { replace: true });
+              }}
+            />
           </div>
-        </header>
+        </div>
 
         {/* Outlet for nested /admin/** pages */}
         <main id="main-content" className="flex-1 p-4 md:p-6">
