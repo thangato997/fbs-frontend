@@ -8,12 +8,15 @@ import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { AdminLayout } from '@/features/admin';
 import {
   ADMIN_ROLES,
   AuthPage,
   ForbiddenPage,
   MEMBER_ROLES,
+  OPS_ADMIN_ROLES,
   ProtectedRoute,
+  SUPER_ADMIN_ROLES,
 } from '@/features/auth';
 import { PassengerInfoPage } from '@/features/booking';
 import {
@@ -96,26 +99,6 @@ export function AppRoutes() {
             <Route path="*" element={<Navigate to="/member/profile" replace />} />
           </Route>
         </Route>
-        <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
-          <Route
-            path="/admin"
-            element={
-              <PlaceholderPage
-                titleKey="pages.adminTitle"
-                descriptionKey="pages.adminDescription"
-              />
-            }
-          />
-          <Route
-            path="/admin/*"
-            element={
-              <PlaceholderPage
-                titleKey="pages.adminTitle"
-                descriptionKey="pages.adminDescription"
-              />
-            }
-          />
-        </Route>
         <Route
           path="/flights"
           element={
@@ -144,8 +127,99 @@ export function AppRoutes() {
             />
           }
         />
-        <Route path="/403" element={<ForbiddenPage />} />
+         <Route path="/403" element={<ForbiddenPage />} />
         <Route path="*" element={<HomePage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            index
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route
+            path="bookings"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route
+            path="failed-orders"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route
+            path="refunds"
+            element={
+              <PlaceholderPage
+                titleKey="pages.adminTitle"
+                descriptionKey="pages.adminDescription"
+              />
+            }
+          />
+          <Route element={<ProtectedRoute allowedRoles={OPS_ADMIN_ROLES} />}>
+            <Route
+              path="flights"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+            <Route
+              path="promotions"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+            <Route
+              path="reports"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={SUPER_ADMIN_ROLES} />}>
+            <Route
+              path="users"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+            <Route
+              path="audit-logs"
+              element={
+                <PlaceholderPage
+                  titleKey="pages.adminTitle"
+                  descriptionKey="pages.adminDescription"
+                />
+              }
+            />
+          </Route>
+          <Route path="*" element={<ForbiddenPage />} />
+        </Route>
       </Route>
     </Routes>
   );
