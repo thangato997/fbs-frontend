@@ -49,7 +49,10 @@ const FALLBACK_NAMES: Record<string, { vi: string; en: string }> = {
   PH: { vi: 'Philippines', en: 'Philippines' },
 };
 
-export function getNationalityOptions(locale: 'vi' | 'en'): SelectOption[] {
+export function getNationalityOptions(
+  locale: 'vi' | 'en',
+  extraCodes: readonly string[] = [],
+): SelectOption[] {
   let displayNames: Intl.DisplayNames | null = null;
   try {
     displayNames = new Intl.DisplayNames([locale], { type: 'region' });
@@ -57,7 +60,17 @@ export function getNationalityOptions(locale: 'vi' | 'en'): SelectOption[] {
     displayNames = null;
   }
 
-  return COMMON_NATIONALITY_CODES.map((code) => {
+  const codes: string[] = [...COMMON_NATIONALITY_CODES];
+  const seen = new Set<string>(codes);
+  for (const rawCode of extraCodes) {
+    const code = rawCode.trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(code) && !seen.has(code)) {
+      seen.add(code);
+      codes.push(code);
+    }
+  }
+
+  return codes.map((code) => {
     const localized = displayNames?.of(code);
     const fallback = FALLBACK_NAMES[code]?.[locale];
     return {
