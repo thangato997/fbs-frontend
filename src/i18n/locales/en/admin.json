@@ -1,1 +1,117 @@
-{}
+{
+  "vouchers": {
+    "title": "Voucher management (ADM-09)",
+    "description": "Create, edit, emergency-lock and monitor voucher usage.",
+    "createButton": "Create voucher",
+    "readOnlyNotice": "You have read-only access to the voucher list. Only OPS_ADMIN or SUPER_ADMIN can create, edit or toggle vouchers.",
+    "filters": {
+      "searchLabel": "Search by voucher code",
+      "searchPlaceholder": "Enter voucher code...",
+      "searchButton": "Search",
+      "statusLabel": "Status",
+      "statusAll": "All statuses",
+      "statusActive": "Active",
+      "statusInactive": "Locked"
+    },
+    "totalCount": "{{total}} vouchers",
+    "tableAriaLabel": "Voucher list",
+    "loadError": "Unable to load the voucher list.",
+    "retry": "Retry",
+    "emptyTitle": "No vouchers yet",
+    "emptyDescription": "Create your first voucher so customers can apply it at checkout.",
+    "columns": {
+      "code": "Voucher code",
+      "discountType": "Discount type",
+      "discountValue": "Discount value",
+      "maxDiscount": "Max discount",
+      "minOrderValue": "Min order",
+      "usage": "Usage",
+      "validity": "Validity",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "discountTypes": {
+      "FIXED": "Fixed amount",
+      "PERCENT": "Percentage"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Locked"
+    },
+    "usageProgress": "{{used}} / {{limit}}",
+    "usagePercent": "{{percent}}%",
+    "usageAriaLabel": "Used {{used}} of {{limit}} for voucher {{code}}",
+    "notApplicable": "—",
+    "actions": {
+      "edit": "Edit",
+      "editAriaLabel": "Edit voucher {{code}}"
+    },
+    "toggle": {
+      "deactivateAriaLabel": "Lock voucher {{code}}",
+      "activateAriaLabel": "Activate voucher {{code}}",
+      "successActivated": "Voucher {{code}} activated",
+      "successActivatedDescription": "Customers can apply this code immediately.",
+      "successDeactivated": "Voucher {{code}} locked",
+      "successDeactivatedDescription": "This code will be rejected when customers apply it at checkout.",
+      "error": "Unable to update voucher {{code}} status."
+    },
+    "pagination": {
+      "summary": "Page {{page}} / {{totalPages}} • {{total}} vouchers",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "form": {
+      "createTitle": "Create voucher",
+      "createDescription": "Configure the voucher code, discount conditions and usage limit.",
+      "editTitle": "Edit voucher",
+      "editDescription": "Update the details of voucher {{code}}.",
+      "codeLabel": "Voucher code",
+      "codePlaceholder": "e.g. TEST100",
+      "codeEditHelper": "The voucher code cannot be changed after creation.",
+      "discountTypeLabel": "Discount type",
+      "discountValueLabelFixed": "Discount value (₫)",
+      "discountValueLabelPercent": "Discount value (%)",
+      "discountValuePlaceholderFixed": "e.g. 100000",
+      "discountValuePlaceholderPercent": "e.g. 20",
+      "minOrderValueLabel": "Minimum order value (₫)",
+      "minOrderValuePlaceholder": "0",
+      "maxDiscountLabel": "Max discount (₫)",
+      "maxDiscountPlaceholder": "Leave blank for unlimited",
+      "maxDiscountHelper": "Maximum discount cap for percentage vouchers.",
+      "usageLimitLabel": "Usage limit",
+      "usageLimitPlaceholder": "e.g. 100",
+      "startDateLabel": "Start date",
+      "endDateLabel": "End date",
+      "activeLabel": "Activate voucher",
+      "activeHelper": "The voucher takes effect immediately when the current time is within its validity window.",
+      "cancel": "Cancel",
+      "submitCreate": "Create voucher",
+      "submitEdit": "Save changes",
+      "saving": "Saving...",
+      "duplicateCode": "This voucher code already exists. Please choose another code.",
+      "saveError": "Unable to save the voucher. Please try again."
+    },
+    "toast": {
+      "created": "Voucher {{code}} created",
+      "createdDescription": "Voucher {{code}} is now ready for customers to apply.",
+      "updated": "Voucher {{code}} updated",
+      "updatedDescription": "Voucher {{code}} details have been saved."
+    },
+    "validation": {
+      "codeRequired": "Please enter a voucher code.",
+      "codeMaxLength": "Voucher code must be at most {{max}} characters.",
+      "discountValueRequired": "Please enter a discount value.",
+      "discountValueMin": "Discount value must be greater than or equal to 1.",
+      "percentMax": "Percentage discount cannot exceed 100%.",
+      "minOrderValueInvalid": "Minimum order value must be greater than or equal to 0.",
+      "maxDiscountInvalid": "Max discount must be greater than or equal to 0.",
+      "usageLimitRequired": "Please enter a usage limit.",
+      "usageLimitInvalid": "Usage limit must be an integer greater than or equal to 1.",
+      "startDateRequired": "Please select a start date.",
+      "startDateInvalid": "Start date is invalid.",
+      "endDateRequired": "Please select an end date.",
+      "endDateInvalid": "End date is invalid.",
+      "endDateAfterStart": "End date must be after the start date."
+    }
+  }
+}

@@ -1,1 +1,117 @@
-{}
+{
+  "vouchers": {
+    "title": "Quản lý mã giảm giá (ADM-09)",
+    "description": "Tạo, chỉnh sửa, tạm khóa khẩn cấp và theo dõi lượt sử dụng voucher.",
+    "createButton": "Tạo voucher",
+    "readOnlyNotice": "Bạn chỉ có quyền xem danh sách voucher. Chỉ OPS_ADMIN hoặc SUPER_ADMIN mới được tạo, chỉnh sửa hoặc bật/tắt voucher.",
+    "filters": {
+      "searchLabel": "Tìm theo mã voucher",
+      "searchPlaceholder": "Nhập mã voucher...",
+      "searchButton": "Tìm kiếm",
+      "statusLabel": "Trạng thái",
+      "statusAll": "Tất cả trạng thái",
+      "statusActive": "Đang hoạt động",
+      "statusInactive": "Tạm khóa"
+    },
+    "totalCount": "Tổng {{total}} voucher",
+    "tableAriaLabel": "Danh sách mã giảm giá",
+    "loadError": "Không thể tải danh sách voucher.",
+    "retry": "Thử lại",
+    "emptyTitle": "Chưa có mã giảm giá",
+    "emptyDescription": "Tạo voucher đầu tiên để khách hàng có thể áp dụng khi thanh toán.",
+    "columns": {
+      "code": "Mã voucher",
+      "discountType": "Loại giảm",
+      "discountValue": "Giá trị giảm",
+      "maxDiscount": "Giảm tối đa",
+      "minOrderValue": "Đơn tối thiểu",
+      "usage": "Lượt sử dụng",
+      "validity": "Thời gian hiệu lực",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "discountTypes": {
+      "FIXED": "Số tiền cố định",
+      "PERCENT": "Phần trăm"
+    },
+    "status": {
+      "active": "Đang hoạt động",
+      "inactive": "Tạm khóa"
+    },
+    "usageProgress": "{{used}} / {{limit}}",
+    "usagePercent": "{{percent}}%",
+    "usageAriaLabel": "Đã dùng {{used}} trên {{limit}} lượt của voucher {{code}}",
+    "notApplicable": "—",
+    "actions": {
+      "edit": "Chỉnh sửa",
+      "editAriaLabel": "Chỉnh sửa voucher {{code}}"
+    },
+    "toggle": {
+      "deactivateAriaLabel": "Tạm khóa voucher {{code}}",
+      "activateAriaLabel": "Kích hoạt voucher {{code}}",
+      "successActivated": "Đã bật voucher {{code}}",
+      "successActivatedDescription": "Khách hàng có thể áp dụng mã này ngay lập tức.",
+      "successDeactivated": "Đã tạm khóa voucher {{code}}",
+      "successDeactivatedDescription": "Mã này sẽ bị từ chối khi khách áp dụng ở bước thanh toán.",
+      "error": "Không thể cập nhật trạng thái voucher {{code}}."
+    },
+    "pagination": {
+      "summary": "Trang {{page}} / {{totalPages}} • {{total}} voucher",
+      "previous": "Trang trước",
+      "next": "Trang sau"
+    },
+    "form": {
+      "createTitle": "Tạo voucher mới",
+      "createDescription": "Thiết lập mã giảm giá, điều kiện áp dụng và giới hạn lượt dùng.",
+      "editTitle": "Chỉnh sửa voucher",
+      "editDescription": "Cập nhật thông tin voucher {{code}}.",
+      "codeLabel": "Mã voucher",
+      "codePlaceholder": "VD: TEST100",
+      "codeEditHelper": "Không thể thay đổi mã voucher sau khi tạo.",
+      "discountTypeLabel": "Loại giảm",
+      "discountValueLabelFixed": "Giá trị giảm (₫)",
+      "discountValueLabelPercent": "Giá trị giảm (%)",
+      "discountValuePlaceholderFixed": "VD: 100000",
+      "discountValuePlaceholderPercent": "VD: 20",
+      "minOrderValueLabel": "Giá trị đơn tối thiểu (₫)",
+      "minOrderValuePlaceholder": "0",
+      "maxDiscountLabel": "Giảm tối đa (₫)",
+      "maxDiscountPlaceholder": "Để trống nếu không giới hạn",
+      "maxDiscountHelper": "Mức giảm tối đa cho voucher giảm theo phần trăm.",
+      "usageLimitLabel": "Giới hạn lượt sử dụng",
+      "usageLimitPlaceholder": "VD: 100",
+      "startDateLabel": "Ngày bắt đầu",
+      "endDateLabel": "Ngày kết thúc",
+      "activeLabel": "Kích hoạt voucher",
+      "activeHelper": "Voucher sẽ có hiệu lực ngay nếu thời gian nằm trong khoảng hiệu lực.",
+      "cancel": "Hủy",
+      "submitCreate": "Tạo voucher",
+      "submitEdit": "Lưu thay đổi",
+      "saving": "Đang lưu...",
+      "duplicateCode": "Mã voucher đã tồn tại. Vui lòng chọn mã khác.",
+      "saveError": "Không thể lưu voucher. Vui lòng thử lại."
+    },
+    "toast": {
+      "created": "Đã tạo voucher {{code}}",
+      "createdDescription": "Voucher {{code}} hiện đã sẵn sàng để áp dụng cho khách hàng.",
+      "updated": "Đã cập nhật voucher {{code}}",
+      "updatedDescription": "Thông tin voucher {{code}} đã được lưu."
+    },
+    "validation": {
+      "codeRequired": "Vui lòng nhập mã voucher.",
+      "codeMaxLength": "Mã voucher tối đa {{max}} ký tự.",
+      "discountValueRequired": "Vui lòng nhập giá trị giảm.",
+      "discountValueMin": "Giá trị giảm phải lớn hơn hoặc bằng 1.",
+      "percentMax": "Voucher giảm theo phần trăm không được vượt quá 100%.",
+      "minOrderValueInvalid": "Giá trị đơn tối thiểu phải lớn hơn hoặc bằng 0.",
+      "maxDiscountInvalid": "Giảm tối đa phải lớn hơn hoặc bằng 0.",
+      "usageLimitRequired": "Vui lòng nhập giới hạn lượt sử dụng.",
+      "usageLimitInvalid": "Giới hạn lượt sử dụng phải là số nguyên lớn hơn hoặc bằng 1.",
+      "startDateRequired": "Vui lòng chọn ngày bắt đầu.",
+      "startDateInvalid": "Ngày bắt đầu không hợp lệ.",
+      "endDateRequired": "Vui lòng chọn ngày kết thúc.",
+      "endDateInvalid": "Ngày kết thúc không hợp lệ.",
+      "endDateAfterStart": "Ngày kết thúc phải sau ngày bắt đầu."
+    }
+  }
+}

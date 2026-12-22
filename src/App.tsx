@@ -8,6 +8,7 @@ import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { AdminVouchersPage } from '@/features/admin';
 import {
   ADMIN_ROLES,
   AuthPage,
@@ -106,6 +107,7 @@ export function AppRoutes() {
               />
             }
           />
+          <Route path="/admin/promotions" element={<AdminVouchersPage />} />
           <Route
             path="/admin/*"
             element={
