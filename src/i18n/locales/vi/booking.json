@@ -42,8 +42,8 @@
       "infBadge": "Tối đa 1 INF / 1 ADT (BR-02)",
       "quickSelectLabel": "Chọn nhanh từ hành khách đã lưu",
       "quickSelectPlaceholder": "Chọn hành khách đã lưu",
-      "quickSelectLoading": "Đang tải hành khách đã lưu...",
-      "quickSelectLoadError": "Không thể tải danh sách hành khách đã lưu. Bạn vẫn có thể nhập thủ công."
+      "quickSelectLoadError": "Không thể tải danh sách hành khách đã lưu. Bạn vẫn có thể nhập thủ công.",
+      "quickSelectRetry": "Thử lại"
     },
     "passengerTypes": {
       "ADT": {

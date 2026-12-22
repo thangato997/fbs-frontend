@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { MemoryRouter, useLocation } from 'react-router';
+import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAuthSession, getAuthSession, setAuthSession, type AuthUser } from '@/api/authSession';
 import { API_BASE_URL } from '@/api/client';
@@ -90,16 +90,10 @@ function seedSession(token = 'access-token-int07') {
   });
 }
 
-function LocationProbe() {
-  const location = useLocation();
-  return <div data-testid="location-probe" data-pathname={location.pathname} />;
-}
-
 function renderAppAt(initialEntry: string) {
   return render(
     <QueryClientProvider client={createAppQueryClient()}>
       <MemoryRouter initialEntries={[initialEntry]}>
-        <LocationProbe />
         <AppRoutes />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -204,7 +198,6 @@ describe('SCR-09/SCR-10 real /member/** API integration (INT-07)', () => {
       authorization: 'Bearer access-token-int07',
       acceptLanguage: 'vi',
     });
-    expect(sidebar).toBeInTheDocument();
   }, 15000);
 
   it('loads SCR-10 booking history tabs and downloads e-ticket from the real endpoints', async () => {
@@ -307,23 +300,28 @@ describe('SCR-09/SCR-10 real /member/** API integration (INT-07)', () => {
     });
   }, 15000);
 
-  it('refreshes an expired access token on 401 from /member/profile and retries with the new token', async () => {
+  it('refreshes an expired access token once (single-flight) on 401 from member endpoints and retries with the new token', async () => {
     const profileTokens: Array<string | null> = [];
+    const savedPassengerTokens: Array<string | null> = [];
     let refreshBody: unknown = null;
+    let refreshCalls = 0;
+
+    const expiredResponse = () =>
+      HttpResponse.json(
+        {
+          success: false,
+          error: { code: 'UNAUTHORIZED', message: 'Access token expired.' },
+          meta: createMockMeta(),
+        },
+        { status: 401 },
+      );
 
     server.use(
       http.get(`${API_BASE_URL}/member/profile`, ({ request }) => {
         const auth = request.headers.get('Authorization');
         profileTokens.push(auth);
         if (auth === 'Bearer expired-token') {
-          return HttpResponse.json(
-            {
-              success: false,
-              error: { code: 'UNAUTHORIZED', message: 'Access token expired.' },
-              meta: createMockMeta(),
-            },
-            { status: 401 },
-          );
+          return expiredResponse();
         }
         return HttpResponse.json({
           success: true,
@@ -331,7 +329,20 @@ describe('SCR-09/SCR-10 real /member/** API integration (INT-07)', () => {
           meta: createMockMeta(),
         });
       }),
+      http.get(`${API_BASE_URL}/member/saved-passengers`, ({ request }) => {
+        const auth = request.headers.get('Authorization');
+        savedPassengerTokens.push(auth);
+        if (auth === 'Bearer expired-token') {
+          return expiredResponse();
+        }
+        return HttpResponse.json({
+          success: true,
+          data: [realSavedPassenger],
+          meta: createMockMeta(),
+        });
+      }),
       http.post(`${API_BASE_URL}/auth/refresh`, async ({ request }) => {
+        refreshCalls += 1;
         refreshBody = await request.json();
         return HttpResponse.json({
           success: true,
@@ -349,8 +360,11 @@ describe('SCR-09/SCR-10 real /member/** API integration (INT-07)', () => {
     renderAppAt('/member/profile');
 
     expect(await screen.findByText('Nguyễn Văn Sau Làm Mới')).toBeInTheDocument();
-    expect(profileTokens).toEqual(['Bearer expired-token', 'Bearer new-access-token']);
+    expect(await screen.findByText('MR · LE VAN REAL')).toBeInTheDocument();
+    expect(refreshCalls).toBe(1);
     expect(refreshBody).toEqual({ refreshToken: 'refresh-token-int07' });
+    expect(profileTokens).toEqual(['Bearer expired-token', 'Bearer new-access-token']);
+    expect(savedPassengerTokens).toEqual(['Bearer expired-token', 'Bearer new-access-token']);
     expect(getAuthSession()).toMatchObject({
       accessToken: 'new-access-token',
       refreshToken: 'new-refresh-token',

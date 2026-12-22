@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select } from '@/components/ui/select';
 import { formatDisplayDate, type SavedPassenger } from '@/features/member';
 import { validatePassengerAgeForSegments, type PassengerType } from '@/lib/passengerRules';
+import { getPassengerIdentityKeys } from '../passengerIdentity';
 
 export interface SavedPassengerQuickSelectProps {
   id: string;
   passengerType: PassengerType;
   segmentDepartureDates: string[];
   savedPassengers: SavedPassenger[];
-  isLoading?: boolean;
+  usedPassengerKeys?: ReadonlySet<string>;
   onSelect: (passenger: SavedPassenger) => void;
 }
 
@@ -18,11 +19,10 @@ export function SavedPassengerQuickSelect({
   passengerType,
   segmentDepartureDates,
   savedPassengers,
-  isLoading = false,
+  usedPassengerKeys,
   onSelect,
 }: SavedPassengerQuickSelectProps) {
   const { t } = useTranslation('booking');
-  const [selectedId, setSelectedId] = useState('');
 
   const matchingPassengers = useMemo(
     () =>
@@ -39,24 +39,18 @@ export function SavedPassengerQuickSelect({
       matchingPassengers.map((passenger) => ({
         value: String(passenger.id),
         label: `${passenger.title} · ${passenger.fullNameIata} · ${formatDisplayDate(passenger.dob)}`,
+        disabled: usedPassengerKeys
+          ? getPassengerIdentityKeys(passenger).some((key) => usedPassengerKeys.has(key))
+          : false,
       })),
-    [matchingPassengers],
+    [matchingPassengers, usedPassengerKeys],
   );
 
-  const selectedValue = useMemo(
-    () =>
-      selectedId && matchingPassengers.some((passenger) => String(passenger.id) === selectedId)
-        ? selectedId
-        : '',
-    [matchingPassengers, selectedId],
-  );
-
-  if (!isLoading && options.length === 0) {
+  if (options.length === 0) {
     return null;
   }
 
   const handleValueChange = (value: string) => {
-    setSelectedId(value);
     const passenger = matchingPassengers.find((item) => String(item.id) === value);
     if (passenger) {
       onSelect(passenger);
@@ -67,15 +61,10 @@ export function SavedPassengerQuickSelect({
     <Select
       id={id}
       label={t('passengerForm.passengers.quickSelectLabel')}
-      placeholder={
-        isLoading
-          ? t('passengerForm.passengers.quickSelectLoading')
-          : t('passengerForm.passengers.quickSelectPlaceholder')
-      }
-      value={selectedValue}
+      placeholder={t('passengerForm.passengers.quickSelectPlaceholder')}
+      value=""
       onValueChange={handleValueChange}
       options={options}
-      disabled={isLoading || options.length === 0}
       className="sm:col-span-2 lg:col-span-6"
     />
   );
