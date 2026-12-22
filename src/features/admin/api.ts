@@ -21,20 +21,27 @@ export const adminVoucherQueryKeys = {
 export class AdminVoucherApiError extends Error {
   readonly status: number | null;
   readonly code: string | undefined;
+  readonly serverMessage: string | undefined;
 
-  constructor(message: string, status: number | null, code?: string) {
+  constructor(message: string, status: number | null, code?: string, serverMessage?: string) {
     super(message);
     this.name = 'AdminVoucherApiError';
     this.status = status;
     this.code = code;
+    this.serverMessage = serverMessage;
   }
 }
 
 function toAdminVoucherApiError(error: unknown, status: number | null): AdminVoucherApiError {
   if (error && typeof error === 'object') {
     const candidate = error as { error?: { code?: string; message?: string } };
-    const message = candidate.error?.message?.trim() || 'Admin voucher API request failed';
-    return new AdminVoucherApiError(message, status, candidate.error?.code);
+    const serverMessage = candidate.error?.message?.trim() || undefined;
+    return new AdminVoucherApiError(
+      serverMessage ?? 'Admin voucher API request failed',
+      status,
+      candidate.error?.code,
+      serverMessage,
+    );
   }
   return new AdminVoucherApiError('Admin voucher API request failed', status);
 }
@@ -60,7 +67,7 @@ export async function fetchAdminVouchers(
   if (data?.success && data.data) {
     return data.data;
   }
-  throw toAdminVoucherApiError(error, response.status);
+  throw toAdminVoucherApiError(error ?? data, response.status);
 }
 
 export async function createAdminVoucher(payload: CreateVoucherRequest): Promise<AdminVoucherItem> {
@@ -71,7 +78,7 @@ export async function createAdminVoucher(payload: CreateVoucherRequest): Promise
   if (data?.success && data.data) {
     return data.data;
   }
-  throw toAdminVoucherApiError(error, response.status);
+  throw toAdminVoucherApiError(error ?? data, response.status);
 }
 
 export async function updateAdminVoucher(
@@ -86,5 +93,5 @@ export async function updateAdminVoucher(
   if (data?.success && data.data) {
     return data.data;
   }
-  throw toAdminVoucherApiError(error, response.status);
+  throw toAdminVoucherApiError(error ?? data, response.status);
 }

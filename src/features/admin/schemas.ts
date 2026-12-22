@@ -43,7 +43,15 @@ function parseDateValue(value: string): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-export function createVoucherFormSchema(t: TFunction<'admin'>) {
+export interface VoucherFormSchemaOptions {
+  minUsageLimit?: number;
+}
+
+export function createVoucherFormSchema(
+  t: TFunction<'admin'>,
+  options: VoucherFormSchemaOptions = {},
+) {
+  const minUsageLimit = Math.max(1, Math.floor(options.minUsageLimit ?? 1));
   return z
     .object({
       code: z.string(),
@@ -69,6 +77,12 @@ export function createVoucherFormSchema(t: TFunction<'admin'>) {
           code: z.ZodIssueCode.custom,
           path: ['code'],
           message: t('vouchers.validation.codeMaxLength', { max: VOUCHER_CODE_MAX_LENGTH }),
+        });
+      } else if (/\s/.test(code)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['code'],
+          message: t('vouchers.validation.codeNoSpaces'),
         });
       }
 
@@ -135,6 +149,12 @@ export function createVoucherFormSchema(t: TFunction<'admin'>) {
             path: ['usageLimit'],
             message: t('vouchers.validation.usageLimitInvalid'),
           });
+        } else if (usageLimit < minUsageLimit) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['usageLimit'],
+            message: t('vouchers.validation.usageLimitBelowUsed', { used: minUsageLimit }),
+          });
         }
       }
 
@@ -193,13 +213,13 @@ export function toDateTimeLocalValue(iso: string): string {
   )}:${padTwo(date.getMinutes())}`;
 }
 
-/** Formats an ISO timestamp as `HH:mm DD/MM/YYYY` in the admin's local timezone. */
+/** Formats an ISO timestamp as `HH:mm · DD/MM/YYYY` in the admin's local timezone. */
 export function formatVoucherDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return iso;
   }
-  return `${padTwo(date.getHours())}:${padTwo(date.getMinutes())} ${padTwo(
+  return `${padTwo(date.getHours())}:${padTwo(date.getMinutes())} · ${padTwo(
     date.getDate(),
   )}/${padTwo(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
@@ -235,9 +255,12 @@ export function toCreateVoucherPayload(values: VoucherFormValues): CreateVoucher
   };
 }
 
-export function toUpdateVoucherPayload(values: VoucherFormValues): UpdateVoucherRequest {
+export function toUpdateVoucherPayload(
+  values: VoucherFormValues,
+  originalVoucher?: AdminVoucherItem,
+): UpdateVoucherRequest {
   const payload = toCreateVoucherPayload(values);
-  return {
+  const updatePayload: UpdateVoucherRequest = {
     discountType: payload.discountType,
     discountValue: payload.discountValue,
     minOrderValue: payload.minOrderValue,
@@ -247,4 +270,18 @@ export function toUpdateVoucherPayload(values: VoucherFormValues): UpdateVoucher
     endDate: payload.endDate,
     isActive: payload.isActive,
   };
+
+  if (!originalVoucher) {
+    return updatePayload;
+  }
+
+  // Preserve original second-precision ISO timestamps when the minute-level
+  // datetime-local inputs were not changed by the admin.
+  if (values.startDate === toDateTimeLocalValue(originalVoucher.startDate)) {
+    updatePayload.startDate = originalVoucher.startDate;
+  }
+  if (values.endDate === toDateTimeLocalValue(originalVoucher.endDate)) {
+    updatePayload.endDate = originalVoucher.endDate;
+  }
+  return updatePayload;
 }

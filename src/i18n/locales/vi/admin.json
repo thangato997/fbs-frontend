@@ -13,12 +13,18 @@
       "statusActive": "Đang hoạt động",
       "statusInactive": "Tạm khóa"
     },
-    "totalCount": "Tổng {{total}} voucher",
+    "totalCount_one": "Tổng {{count}} voucher",
+    "totalCount_other": "Tổng {{count}} voucher",
     "tableAriaLabel": "Danh sách mã giảm giá",
     "loadError": "Không thể tải danh sách voucher.",
     "retry": "Thử lại",
     "emptyTitle": "Chưa có mã giảm giá",
     "emptyDescription": "Tạo voucher đầu tiên để khách hàng có thể áp dụng khi thanh toán.",
+    "emptyDescriptionReadOnly": "Hiện chưa có mã giảm giá nào trong hệ thống.",
+    "noResultsTitle": "Không tìm thấy voucher phù hợp",
+    "noResultsDescription": "Thử điều chỉnh từ khóa tìm kiếm hoặc bộ lọc trạng thái.",
+    "clearFilters": "Xóa bộ lọc",
+    "pageOutOfRange": "Trang này không còn dữ liệu. Vui lòng quay lại trang trước.",
     "columns": {
       "code": "Mã voucher",
       "discountType": "Loại giảm",
@@ -56,7 +62,8 @@
       "error": "Không thể cập nhật trạng thái voucher {{code}}."
     },
     "pagination": {
-      "summary": "Trang {{page}} / {{totalPages}} • {{total}} voucher",
+      "summary_one": "Trang {{page}} / {{totalPages}} • {{count}} voucher",
+      "summary_other": "Trang {{page}} / {{totalPages}} • {{count}} voucher",
       "previous": "Trang trước",
       "next": "Trang sau"
     },
@@ -80,6 +87,7 @@
       "maxDiscountHelper": "Mức giảm tối đa cho voucher giảm theo phần trăm.",
       "usageLimitLabel": "Giới hạn lượt sử dụng",
       "usageLimitPlaceholder": "VD: 100",
+      "usageLimitUsedHelper": "Đã sử dụng {{used}} lượt.",
       "startDateLabel": "Ngày bắt đầu",
       "endDateLabel": "Ngày kết thúc",
       "activeLabel": "Kích hoạt voucher",
@@ -100,6 +108,7 @@
     "validation": {
       "codeRequired": "Vui lòng nhập mã voucher.",
       "codeMaxLength": "Mã voucher tối đa {{max}} ký tự.",
+      "codeNoSpaces": "Mã voucher không được chứa khoảng trắng.",
       "discountValueRequired": "Vui lòng nhập giá trị giảm.",
       "discountValueMin": "Giá trị giảm phải lớn hơn hoặc bằng 1.",
       "percentMax": "Voucher giảm theo phần trăm không được vượt quá 100%.",
@@ -107,6 +116,7 @@
       "maxDiscountInvalid": "Giảm tối đa phải lớn hơn hoặc bằng 0.",
       "usageLimitRequired": "Vui lòng nhập giới hạn lượt sử dụng.",
       "usageLimitInvalid": "Giới hạn lượt sử dụng phải là số nguyên lớn hơn hoặc bằng 1.",
+      "usageLimitBelowUsed": "Giới hạn lượt sử dụng phải lớn hơn hoặc bằng số lượt đã dùng ({{used}}).",
       "startDateRequired": "Vui lòng chọn ngày bắt đầu.",
       "startDateInvalid": "Ngày bắt đầu không hợp lệ.",
       "endDateRequired": "Vui lòng chọn ngày kết thúc.",

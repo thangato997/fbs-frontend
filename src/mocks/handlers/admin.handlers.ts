@@ -20,29 +20,32 @@ const mockAuditEntry: components['schemas']['AuditTimelineEntry'] = {
   ipAddress: '103.1.2.3',
 };
 
-const INITIAL_ADMIN_VOUCHERS: components['schemas']['AdminVoucherItem'][] = [
-  {
-    id: 1,
-    code: 'SANVE300',
-    discountType: 'FIXED',
-    discountValue: 300000,
-    minOrderValue: 1500000,
-    maxDiscount: 500000,
-    usageLimit: 100,
-    usedCount: 25,
-    startDate: '2026-12-01T00:00:00Z',
-    endDate: '2026-12-31T23:59:59Z',
-    isActive: true,
-  },
-];
+const DAY_MS = 86_400_000;
 
-let mockAdminVouchers: components['schemas']['AdminVoucherItem'][] = INITIAL_ADMIN_VOUCHERS.map(
-  (voucher) => ({ ...voucher }),
-);
+function createInitialAdminVouchers(): components['schemas']['AdminVoucherItem'][] {
+  const now = Date.now();
+  return [
+    {
+      id: 1,
+      code: 'SANVE300',
+      discountType: 'FIXED',
+      discountValue: 300000,
+      minOrderValue: 1500000,
+      maxDiscount: 500000,
+      usageLimit: 100,
+      usedCount: 25,
+      startDate: new Date(now - 30 * DAY_MS).toISOString(),
+      endDate: new Date(now + 90 * DAY_MS).toISOString(),
+      isActive: true,
+    },
+  ];
+}
+
+let mockAdminVouchers: components['schemas']['AdminVoucherItem'][] = createInitialAdminVouchers();
 let nextAdminVoucherId = 2;
 
 export function resetAdminVoucherMockState(): void {
-  mockAdminVouchers = INITIAL_ADMIN_VOUCHERS.map((voucher) => ({ ...voucher }));
+  mockAdminVouchers = createInitialAdminVouchers();
   nextAdminVoucherId = 2;
 }
 
@@ -587,7 +590,7 @@ export const adminVouchersHandlers: HttpHandler[] = [
 
   openapiHttp.post('/admin/vouchers', async ({ request, response }) => {
     const body = await request.json();
-    const code = body.code.trim();
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
     const minOrderValue = body.minOrderValue ?? 0;
     const maxDiscount = body.maxDiscount ?? null;
     const validationError = validateMockVoucherInput({

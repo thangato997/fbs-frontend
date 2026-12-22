@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -10,10 +10,14 @@ import { API_BASE_URL, createApiClient } from '@/api/client';
 import { createAppQueryClient } from '@/api/queryClient';
 import { AppRoutes } from '@/App';
 import i18n from '@/i18n';
-import { resetAdminVoucherMockState } from '@/mocks/handlers/admin.handlers';
+import {
+  evaluateMockVoucher,
+  findMockVoucherByCode,
+  resetAdminVoucherMockState,
+} from '@/mocks/handlers/admin.handlers';
 import { createMockMeta } from '@/mocks/http';
 import { getHandlers } from '@/mocks/index';
-import type { CreateVoucherRequest } from './types';
+import type { AdminVoucherItem, CreateVoucherRequest } from './types';
 
 const server = setupServer();
 
@@ -94,6 +98,34 @@ async function createVoucherViaApi(
   });
   expect(res.response.status).toBe(201);
   return res.data!.data;
+}
+
+async function fillCreateVoucherForm(
+  actor: ReturnType<typeof userEvent.setup>,
+  dialog: HTMLElement,
+  overrides: {
+    code?: string;
+    discountValue?: string;
+    usageLimit?: string;
+    startDate?: string;
+    endDate?: string;
+  } = {},
+) {
+  await actor.type(within(dialog).getByLabelText('Mã voucher'), overrides.code ?? 'TEST100');
+  await actor.type(
+    within(dialog).getByLabelText('Giá trị giảm (₫)'),
+    overrides.discountValue ?? '100000',
+  );
+  await actor.type(
+    within(dialog).getByLabelText('Giới hạn lượt sử dụng'),
+    overrides.usageLimit ?? '10',
+  );
+  fireEvent.change(within(dialog).getByLabelText('Ngày bắt đầu'), {
+    target: { value: overrides.startDate ?? relativeLocalDateTime(-1) },
+  });
+  fireEvent.change(within(dialog).getByLabelText('Ngày kết thúc'), {
+    target: { value: overrides.endDate ?? relativeLocalDateTime(30) },
+  });
 }
 
 beforeAll(() => {
@@ -296,6 +328,22 @@ describe('ADM-09 Admin vouchers page (FE-28)', () => {
     });
     expect(invalidDates.response.status).toBe(400);
     expect(invalidDates.error?.error.code).toBe('VALIDATION_FAILED');
+
+    const malformed = await fetch(`${API_BASE_URL}/admin/vouchers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        discountType: 'FIXED',
+        discountValue: 100000,
+        usageLimit: 10,
+        ...validDates,
+      }),
+    });
+    expect(malformed.status).toBe(400);
+    const malformedBody = (await malformed.json()) as {
+      error: { code: string };
+    };
+    expect(malformedBody.error.code).toBe('VALIDATION_FAILED');
   });
 
   it('validates PERCENT <= 100 and endDate > startDate on the client before submitting', async () => {
@@ -420,6 +468,20 @@ describe('ADM-09 Admin vouchers page (FE-28)', () => {
       expect(screen.queryByText('SANVE300')).not.toBeInTheDocument();
       expect(screen.queryByText('TEST100')).not.toBeInTheDocument();
     });
+    expect(screen.getByText('SUMMER50')).toBeInTheDocument();
+
+    const searchInput = screen.getByLabelText('Tìm theo mã voucher');
+    fireEvent.change(searchInput, { target: { value: '' } });
+    expect(await screen.findByText('SANVE300')).toBeInTheDocument();
+
+    await actor.type(searchInput, 'khongtontai');
+    await actor.click(screen.getByRole('button', { name: 'Tìm kiếm' }));
+    expect(await screen.findByText('Không tìm thấy voucher phù hợp')).toBeInTheDocument();
+    expect(screen.queryByText('Chưa có mã giảm giá')).not.toBeInTheDocument();
+
+    await actor.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
+    expect(await screen.findByText('SANVE300')).toBeInTheDocument();
+    expect(screen.getByText('TEST100')).toBeInTheDocument();
     expect(screen.getByText('SUMMER50')).toBeInTheDocument();
   });
 
@@ -548,5 +610,288 @@ describe('ADM-09 Admin vouchers page (FE-28)', () => {
       'aria-checked',
       'true',
     );
+  });
+
+  it('seeds SANVE300 relative to the current time so the checkout mock never expires with wall clock', () => {
+    const voucher = findMockVoucherByCode('SANVE300');
+    expect(voucher).toBeDefined();
+    const now = Date.now();
+    expect(new Date(voucher!.startDate).getTime()).toBeLessThan(now);
+    expect(new Date(voucher!.endDate).getTime()).toBeGreaterThan(now);
+    const evaluation = evaluateMockVoucher('SANVE300', 2_000_000);
+    expect(evaluation.ok).toBe(true);
+  });
+
+  it('shows the backend serverMessage when POST returns a malformed 200 error payload', async () => {
+    const actor = userEvent.setup();
+    seedSession('OPS_ADMIN');
+    server.use(
+      http.post(`${API_BASE_URL}/admin/vouchers`, () =>
+        HttpResponse.json({
+          success: false,
+          error: { code: 'VALIDATION_FAILED', message: 'Backend từ chối dữ liệu' },
+          meta: createMockMeta(),
+        }),
+      ),
+    );
+
+    renderAppAt('/admin/promotions');
+    await screen.findByText('SANVE300');
+    await actor.click(screen.getByRole('button', { name: 'Tạo voucher' }));
+    const dialog = await screen.findByRole('dialog');
+    await fillCreateVoucherForm(actor, dialog);
+    await actor.click(within(dialog).getByRole('button', { name: 'Tạo voucher' }));
+
+    expect(await within(dialog).findByText('Backend từ chối dữ liệu')).toBeInTheDocument();
+  });
+
+  it('blocks editing usageLimit below usedCount and shows the used-count helper', async () => {
+    const actor = userEvent.setup();
+    seedSession('OPS_ADMIN');
+    renderAppAt('/admin/promotions');
+
+    const row = (await screen.findByText('SANVE300')).closest('tr')!;
+    await actor.click(within(row).getByRole('button', { name: 'Chỉnh sửa voucher SANVE300' }));
+    const dialog = await screen.findByRole('dialog');
+    const usageInput = within(dialog).getByLabelText('Giới hạn lượt sử dụng');
+    expect(usageInput).toHaveAttribute('min', '25');
+    expect(within(dialog).getByText('Đã sử dụng 25 lượt.')).toBeInTheDocument();
+
+    await actor.clear(usageInput);
+    await actor.type(usageInput, '10');
+    await actor.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
+
+    expect(
+      await within(dialog).findByText(
+        'Giới hạn lượt sử dụng phải lớn hơn hoặc bằng số lượt đã dùng (25).',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('clears the percent validation error after switching discount type to FIXED', async () => {
+    const actor = userEvent.setup();
+    seedSession('OPS_ADMIN');
+    renderAppAt('/admin/promotions');
+    await screen.findByText('SANVE300');
+
+    await actor.click(screen.getByRole('button', { name: 'Tạo voucher' }));
+    const dialog = await screen.findByRole('dialog');
+    await actor.type(within(dialog).getByLabelText('Mã voucher'), 'SWITCH1');
+    await actor.click(within(dialog).getByRole('combobox', { name: 'Loại giảm' }));
+    await actor.click(await screen.findByRole('option', { name: 'Phần trăm' }));
+    await actor.type(within(dialog).getByLabelText('Giá trị giảm (%)'), '150');
+    await actor.type(within(dialog).getByLabelText('Giới hạn lượt sử dụng'), '10');
+    fireEvent.change(within(dialog).getByLabelText('Ngày bắt đầu'), {
+      target: { value: relativeLocalDateTime(-1) },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Ngày kết thúc'), {
+      target: { value: relativeLocalDateTime(30) },
+    });
+
+    await actor.click(within(dialog).getByRole('button', { name: 'Tạo voucher' }));
+    expect(
+      await within(dialog).findByText('Voucher giảm theo phần trăm không được vượt quá 100%.'),
+    ).toBeInTheDocument();
+
+    await actor.click(within(dialog).getByRole('combobox', { name: 'Loại giảm' }));
+    await actor.click(await screen.findByRole('option', { name: 'Số tiền cố định' }));
+
+    await waitFor(() => {
+      expect(
+        within(dialog).queryByText('Voucher giảm theo phần trăm không được vượt quá 100%.'),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('allows SUPER_ADMIN to manage vouchers', async () => {
+    const actor = userEvent.setup();
+    seedSession('SUPER_ADMIN');
+    renderAppAt('/admin/promotions');
+
+    expect(await screen.findByRole('button', { name: 'Tạo voucher' })).toBeInTheDocument();
+    const row = (await screen.findByText('SANVE300')).closest('tr')!;
+    expect(
+      within(row).getByRole('button', { name: 'Chỉnh sửa voucher SANVE300' }),
+    ).toBeInTheDocument();
+    await actor.click(within(row).getByRole('switch', { name: 'Tạm khóa voucher SANVE300' }));
+
+    expect(await screen.findByText('Đã tạm khóa voucher SANVE300')).toBeInTheDocument();
+  });
+
+  it('redirects unauthenticated guests from /admin/promotions to /login', async () => {
+    renderAppAt('/admin/promotions');
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/login'),
+    );
+  });
+
+  it('shows read-only empty copy for CS_STAFF when no vouchers exist', async () => {
+    seedSession('CS_STAFF');
+    server.use(
+      http.get(`${API_BASE_URL}/admin/vouchers`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            items: [],
+            pagination: { page: 0, size: 20, totalElements: 0, totalPages: 0 },
+          },
+          meta: createMockMeta(),
+        }),
+      ),
+    );
+
+    renderAppAt('/admin/promotions');
+    expect(await screen.findByText('Chưa có mã giảm giá')).toBeInTheDocument();
+    expect(screen.getByText('Hiện chưa có mã giảm giá nào trong hệ thống.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Tạo voucher đầu tiên để khách hàng có thể áp dụng khi thanh toán.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('auto-clamps to the last valid page after deactivating the only item on the last filtered page', async () => {
+    const actor = userEvent.setup();
+    seedSession('OPS_ADMIN');
+    let deactivatedLast = false;
+
+    const makeVoucher = (id: number, code: string): AdminVoucherItem => ({
+      id,
+      code,
+      discountType: 'FIXED',
+      discountValue: 100000,
+      minOrderValue: 0,
+      maxDiscount: null,
+      usageLimit: 10,
+      usedCount: 0,
+      startDate: new Date(Date.now() - 86_400_000).toISOString(),
+      endDate: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      isActive: id !== 21 || !deactivatedLast,
+    });
+
+    server.use(
+      http.get(`${API_BASE_URL}/admin/vouchers`, ({ request }) => {
+        const url = new URL(request.url);
+        const page = Number(url.searchParams.get('page') ?? '0');
+        const isActive = url.searchParams.get('isActive');
+        const activeCount = deactivatedLast ? 20 : 21;
+        const all = Array.from({ length: activeCount }, (_, index) =>
+          makeVoucher(index + 1, `ACT-${index + 1}`),
+        );
+        const filtered = isActive === 'false' ? [] : all;
+        const size = 20;
+        const totalElements = filtered.length;
+        const totalPages = totalElements === 0 ? 0 : Math.ceil(totalElements / size);
+        return HttpResponse.json({
+          success: true,
+          data: {
+            items: filtered.slice(page * size, page * size + size),
+            pagination: { page, size, totalElements, totalPages },
+          },
+          meta: createMockMeta(),
+        });
+      }),
+      http.patch(`${API_BASE_URL}/admin/vouchers/:id`, async ({ params, request }) => {
+        const id = Number(params.id);
+        const body = (await request.json()) as { isActive?: boolean };
+        if (id === 21 && body.isActive === false) {
+          deactivatedLast = true;
+        }
+        return HttpResponse.json({
+          success: true,
+          data: makeVoucher(id, `ACT-${id}`),
+          meta: createMockMeta(),
+        });
+      }),
+    );
+
+    renderAppAt('/admin/promotions');
+    expect(await screen.findByText('ACT-1')).toBeInTheDocument();
+    await actor.click(screen.getByRole('combobox', { name: 'Trạng thái' }));
+    await actor.click(await screen.findByRole('option', { name: 'Đang hoạt động' }));
+    await waitFor(() => expect(screen.getByText('Trang 1 / 2 • 21 voucher')).toBeInTheDocument());
+
+    await actor.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(await screen.findByText('ACT-21')).toBeInTheDocument();
+    const lastRow = screen.getByText('ACT-21').closest('tr')!;
+    await actor.click(within(lastRow).getByRole('switch', { name: 'Tạm khóa voucher ACT-21' }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('ACT-21')).not.toBeInTheDocument();
+      expect(screen.getByText('ACT-1')).toBeInTheDocument();
+      expect(screen.getByText('Trang 1 / 1 • 20 voucher')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Chưa có mã giảm giá')).not.toBeInTheDocument();
+  });
+
+  it('keeps each row switch disabled independently while concurrent toggles are in flight', async () => {
+    const actor = userEvent.setup();
+    seedSession('OPS_ADMIN');
+    const baseVoucher = {
+      discountType: 'FIXED' as const,
+      discountValue: 100000,
+      minOrderValue: 0,
+      maxDiscount: null,
+      usageLimit: 10,
+      usedCount: 0,
+      startDate: new Date(Date.now() - 86_400_000).toISOString(),
+      endDate: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      isActive: true,
+    };
+    const vouchers: AdminVoucherItem[] = [
+      { ...baseVoucher, id: 101, code: 'VOUCHER-A' },
+      { ...baseVoucher, id: 102, code: 'VOUCHER-B' },
+    ];
+    const releases = new Map<number, () => void>();
+
+    server.use(
+      http.get(`${API_BASE_URL}/admin/vouchers`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            items: vouchers,
+            pagination: { page: 0, size: 20, totalElements: 2, totalPages: 1 },
+          },
+          meta: createMockMeta(),
+        }),
+      ),
+      http.patch(`${API_BASE_URL}/admin/vouchers/:id`, async ({ params, request }) => {
+        const id = Number(params.id);
+        const body = (await request.json()) as { isActive?: boolean };
+        await new Promise<void>((resolve) => {
+          releases.set(id, resolve);
+        });
+        const index = vouchers.findIndex((voucher) => voucher.id === id);
+        vouchers[index] = { ...vouchers[index]!, isActive: body.isActive ?? true };
+        return HttpResponse.json({
+          success: true,
+          data: vouchers[index],
+          meta: createMockMeta(),
+        });
+      }),
+    );
+
+    renderAppAt('/admin/promotions');
+    const rowA = (await screen.findByText('VOUCHER-A')).closest('tr')!;
+    const rowB = screen.getByText('VOUCHER-B').closest('tr')!;
+    const switchA = within(rowA).getByRole('switch', { name: 'Tạm khóa voucher VOUCHER-A' });
+    const switchB = within(rowB).getByRole('switch', { name: 'Tạm khóa voucher VOUCHER-B' });
+
+    await actor.click(switchA);
+    await waitFor(() => expect(switchA).toBeDisabled());
+    await actor.click(switchB);
+    await waitFor(() => expect(switchB).toBeDisabled());
+    expect(switchA).toBeDisabled();
+    await waitFor(() => expect(releases.size).toBe(2));
+
+    await act(async () => {
+      releases.get(101)?.();
+      releases.get(102)?.();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('switch', { name: 'Kích hoạt voucher VOUCHER-A' })).toBeEnabled();
+      expect(screen.getByRole('switch', { name: 'Kích hoạt voucher VOUCHER-B' })).toBeEnabled();
+    });
   });
 });

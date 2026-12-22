@@ -13,12 +13,18 @@
       "statusActive": "Active",
       "statusInactive": "Locked"
     },
-    "totalCount": "{{total}} vouchers",
+    "totalCount_one": "{{count}} voucher",
+    "totalCount_other": "{{count}} vouchers",
     "tableAriaLabel": "Voucher list",
     "loadError": "Unable to load the voucher list.",
     "retry": "Retry",
     "emptyTitle": "No vouchers yet",
     "emptyDescription": "Create your first voucher so customers can apply it at checkout.",
+    "emptyDescriptionReadOnly": "There are no vouchers in the system yet.",
+    "noResultsTitle": "No matching vouchers found",
+    "noResultsDescription": "Try adjusting the search keyword or status filter.",
+    "clearFilters": "Clear filters",
+    "pageOutOfRange": "This page has no data left. Please go back to the previous page.",
     "columns": {
       "code": "Voucher code",
       "discountType": "Discount type",
@@ -56,7 +62,8 @@
       "error": "Unable to update voucher {{code}} status."
     },
     "pagination": {
-      "summary": "Page {{page}} / {{totalPages}} • {{total}} vouchers",
+      "summary_one": "Page {{page}} / {{totalPages}} • {{count}} voucher",
+      "summary_other": "Page {{page}} / {{totalPages}} • {{count}} vouchers",
       "previous": "Previous",
       "next": "Next"
     },
@@ -80,6 +87,7 @@
       "maxDiscountHelper": "Maximum discount cap for percentage vouchers.",
       "usageLimitLabel": "Usage limit",
       "usageLimitPlaceholder": "e.g. 100",
+      "usageLimitUsedHelper": "{{used}} uses so far.",
       "startDateLabel": "Start date",
       "endDateLabel": "End date",
       "activeLabel": "Activate voucher",
@@ -100,6 +108,7 @@
     "validation": {
       "codeRequired": "Please enter a voucher code.",
       "codeMaxLength": "Voucher code must be at most {{max}} characters.",
+      "codeNoSpaces": "Voucher code must not contain spaces.",
       "discountValueRequired": "Please enter a discount value.",
       "discountValueMin": "Discount value must be greater than or equal to 1.",
       "percentMax": "Percentage discount cannot exceed 100%.",
@@ -107,6 +116,7 @@
       "maxDiscountInvalid": "Max discount must be greater than or equal to 0.",
       "usageLimitRequired": "Please enter a usage limit.",
       "usageLimitInvalid": "Usage limit must be an integer greater than or equal to 1.",
+      "usageLimitBelowUsed": "Usage limit must be greater than or equal to the used count ({{used}}).",
       "startDateRequired": "Please select a start date.",
       "startDateInvalid": "Start date is invalid.",
       "endDateRequired": "Please select an end date.",

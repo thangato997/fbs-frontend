@@ -36,8 +36,9 @@ export function VoucherFormModal({
   submitError,
 }: VoucherFormModalProps) {
   const { t } = useTranslation('admin');
-  const schema = useMemo(() => createVoucherFormSchema(t), [t]);
   const isEdit = mode === 'edit' && voucher !== null;
+  const minUsageLimit = isEdit && voucher ? Math.max(1, voucher.usedCount) : 1;
+  const schema = useMemo(() => createVoucherFormSchema(t, { minUsageLimit }), [t, minUsageLimit]);
 
   const discountTypeOptions = useMemo(
     () =>
@@ -53,6 +54,7 @@ export function VoucherFormModal({
     register,
     handleSubmit,
     reset,
+    trigger,
     formState: { errors },
   } = useForm<VoucherFormValues>({
     resolver: zodResolver(schema),
@@ -141,7 +143,12 @@ export function VoucherFormModal({
                 id="voucher-discount-type"
                 label={t('vouchers.form.discountTypeLabel')}
                 value={field.value}
-                onValueChange={field.onChange}
+                onValueChange={(nextValue) => {
+                  field.onChange(nextValue);
+                  if (errors.discountValue) {
+                    void trigger('discountValue');
+                  }
+                }}
                 options={discountTypeOptions}
                 error={fieldState.error?.message}
               />
@@ -191,10 +198,15 @@ export function VoucherFormModal({
         <Input
           id="voucher-usage-limit"
           type="number"
-          min={1}
+          min={minUsageLimit}
           step={1}
           label={t('vouchers.form.usageLimitLabel')}
           placeholder={t('vouchers.form.usageLimitPlaceholder')}
+          helperText={
+            isEdit && voucher
+              ? t('vouchers.form.usageLimitUsedHelper', { used: voucher.usedCount })
+              : undefined
+          }
           error={errors.usageLimit?.message}
           {...register('usageLimit')}
         />

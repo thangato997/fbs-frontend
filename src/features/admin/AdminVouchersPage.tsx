@@ -1,9 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthSessionStore } from '@/api/authSession';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,8 +10,6 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Toast, type ToastVariant } from '@/components/ui/toast';
 import { hasRequiredRole, OPS_ADMIN_ROLES } from '@/features/auth';
-import { formatVnd } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import {
   AdminVoucherApiError,
   adminVoucherQueryKeys,
@@ -23,8 +20,8 @@ import {
   type AdminVoucherListParams,
 } from './api';
 import { VoucherFormModal } from './components/VoucherFormModal';
+import { VoucherTable } from './components/VoucherTable';
 import {
-  formatVoucherDateTime,
   toCreateVoucherPayload,
   toUpdateVoucherPayload,
   VOUCHER_PAGE_SIZE,
@@ -62,6 +59,7 @@ export function AdminVouchersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [page, setPage] = useState(0);
+  const [pendingToggleIds, setPendingToggleIds] = useState<ReadonlySet<number>>(() => new Set());
   const [modalState, setModalState] = useState<ModalState>(CLOSED_MODAL);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -87,12 +85,29 @@ export function AdminVouchersPage() {
 
   const vouchersQuery = useQuery({
     queryKey: adminVoucherQueryKeys.list(queryParams),
-    queryFn: () => fetchAdminVouchers(queryParams),
+    queryFn: async () => {
+      const result = await fetchAdminVouchers(queryParams);
+      const requestedPage = queryParams.page ?? 0;
+      if (
+        result.pagination.totalElements > 0 &&
+        result.pagination.totalPages > 0 &&
+        requestedPage >= result.pagination.totalPages
+      ) {
+        return fetchAdminVouchers({
+          ...queryParams,
+          page: Math.max(0, result.pagination.totalPages - 1),
+        });
+      }
+      return result;
+    },
     placeholderData: keepPreviousData,
   });
 
   const items = vouchersQuery.data?.items ?? [];
   const pagination = vouchersQuery.data?.pagination;
+  const hasActiveFilters = Boolean(searchTerm) || statusFilter !== 'all';
+  const maxPage = pagination && pagination.totalPages > 0 ? pagination.totalPages - 1 : 0;
+  const displayedPage = pagination ? Math.min(pagination.page, maxPage) : page;
 
   const saveMutation = useMutation({
     mutationFn: (variables: SaveVoucherVariables) =>
@@ -101,6 +116,9 @@ export function AdminVouchersPage() {
         : updateAdminVoucher(variables.id, variables.payload),
     onSuccess: (saved, variables) => {
       void queryClient.invalidateQueries({ queryKey: adminVoucherQueryKeys.all });
+      if (variables.mode === 'create') {
+        setPage(0);
+      }
       setSubmitError(null);
       setModalState(CLOSED_MODAL);
       setToast(
@@ -120,12 +138,8 @@ export function AdminVouchersPage() {
     onError: (error) => {
       if (isDuplicateVoucherCodeError(error)) {
         setSubmitError(t('vouchers.form.duplicateCode'));
-      } else if (
-        error instanceof AdminVoucherApiError &&
-        error.message &&
-        error.message !== 'Admin voucher API request failed'
-      ) {
-        setSubmitError(error.message);
+      } else if (error instanceof AdminVoucherApiError && error.serverMessage) {
+        setSubmitError(error.serverMessage);
       } else {
         setSubmitError(t('vouchers.form.saveError'));
       }
@@ -135,11 +149,11 @@ export function AdminVouchersPage() {
   const toggleMutation = useMutation({
     mutationFn: ({ voucher, nextActive }: { voucher: AdminVoucherItem; nextActive: boolean }) =>
       updateAdminVoucher(voucher.id, { isActive: nextActive }),
+    onMutate: ({ voucher }) => {
+      setPendingToggleIds((previous) => new Set(previous).add(voucher.id));
+    },
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: adminVoucherQueryKeys.all });
-      if (statusFilter !== 'all') {
-        setPage(0);
-      }
       setToast({
         variant: 'success',
         title: updated.isActive
@@ -154,6 +168,13 @@ export function AdminVouchersPage() {
       setToast({
         variant: 'error',
         title: t('vouchers.toggle.error', { code: variables.voucher.code }),
+      });
+    },
+    onSettled: (_data, _error, variables) => {
+      setPendingToggleIds((previous) => {
+        const next = new Set(previous);
+        next.delete(variables.voucher.id);
+        return next;
       });
     },
   });
@@ -172,18 +193,39 @@ export function AdminVouchersPage() {
     setPage(0);
   };
 
+  const handleSearchChange = (value: string) => {
+    setSearchInput(value);
+    if (value === '' && searchTerm !== '') {
+      setSearchTerm('');
+      setPage(0);
+    }
+  };
+
   const handleStatusChange = (value: string) => {
     setStatusFilter(value === 'active' || value === 'inactive' ? value : 'all');
     setPage(0);
   };
 
+  const handleClearFilters = () => {
+    setSearchInput('');
+    setSearchTerm('');
+    setStatusFilter('all');
+    setPage(0);
+  };
+
   const openCreateModal = () => {
+    if (!canManage) {
+      return;
+    }
     setSubmitError(null);
     saveMutation.reset();
     setModalState({ open: true, mode: 'create', voucher: null });
   };
 
   const openEditModal = (voucher: AdminVoucherItem) => {
+    if (!canManage) {
+      return;
+    }
     setSubmitError(null);
     saveMutation.reset();
     setModalState({ open: true, mode: 'edit', voucher });
@@ -203,6 +245,9 @@ export function AdminVouchersPage() {
   };
 
   const handleSave = (values: VoucherFormValues) => {
+    if (!canManage) {
+      return;
+    }
     setSubmitError(null);
     if (modalState.mode === 'create' || !modalState.voucher) {
       saveMutation.mutate({ mode: 'create', payload: toCreateVoucherPayload(values) });
@@ -211,8 +256,30 @@ export function AdminVouchersPage() {
     saveMutation.mutate({
       mode: 'edit',
       id: modalState.voucher.id,
-      payload: toUpdateVoucherPayload(values),
+      payload: toUpdateVoucherPayload(values, modalState.voucher),
     });
+  };
+
+  const handleToggle = (voucher: AdminVoucherItem) => {
+    if (!canManage || pendingToggleIds.has(voucher.id)) {
+      return;
+    }
+    toggleMutation.mutate({ voucher, nextActive: !voucher.isActive });
+  };
+
+  const handlePreviousPage = () => {
+    setPage(Math.max(0, displayedPage - 1));
+  };
+
+  const handleNextPage = () => {
+    setPage(Math.min(displayedPage + 1, maxPage));
+  };
+
+  const handleGoToLastAvailablePage = () => {
+    setPage(maxPage);
+    if (page === maxPage) {
+      void vouchersQuery.refetch();
+    }
   };
 
   return (
@@ -253,7 +320,7 @@ export function AdminVouchersPage() {
               label={t('vouchers.filters.searchLabel')}
               placeholder={t('vouchers.filters.searchPlaceholder')}
               value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              onChange={(event) => handleSearchChange(event.target.value)}
             />
           </div>
           <Button type="submit" variant="outline" className="shrink-0">
@@ -273,7 +340,7 @@ export function AdminVouchersPage() {
         <div className="flex items-center justify-between gap-2">
           <p className="text-small text-text-muted">
             {t('vouchers.totalCount', {
-              total: pagination?.totalElements ?? items.length,
+              count: pagination?.totalElements ?? items.length,
             })}
           </p>
         </div>
@@ -299,261 +366,93 @@ export function AdminVouchersPage() {
               {t('vouchers.retry')}
             </Button>
           </div>
-        ) : items.length === 0 ? (
-          <div className="flex flex-col items-center gap-1 rounded-md border border-dashed border-border-default bg-surface-subtle px-4 py-8 text-center">
-            <p className="text-body font-semibold text-text-primary">{t('vouchers.emptyTitle')}</p>
-            <p className="text-small text-text-muted">{t('vouchers.emptyDescription')}</p>
+        ) : items.length > 0 ? (
+          <VoucherTable
+            items={items}
+            canManage={canManage}
+            pendingToggleIds={pendingToggleIds}
+            isFetching={vouchersQuery.isFetching}
+            onEdit={openEditModal}
+            onToggle={handleToggle}
+          />
+        ) : pagination && pagination.totalElements > 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-border-default bg-surface-subtle px-4 py-8 text-center">
+            <p className="text-body font-semibold text-text-primary">
+              {t('vouchers.pageOutOfRange')}
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={handleGoToLastAvailablePage}>
+              <ChevronLeft className="size-4" aria-hidden="true" />
+              {t('vouchers.pagination.previous')}
+            </Button>
+          </div>
+        ) : hasActiveFilters ? (
+          <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-border-default bg-surface-subtle px-4 py-8 text-center">
+            <p className="text-body font-semibold text-text-primary">
+              {t('vouchers.noResultsTitle')}
+            </p>
+            <p className="text-small text-text-muted">{t('vouchers.noResultsDescription')}</p>
+            <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
+              {t('vouchers.clearFilters')}
+            </Button>
           </div>
         ) : (
-          <>
-            <div
-              role="region"
-              aria-label={t('vouchers.tableAriaLabel')}
-              className="overflow-x-auto rounded-md border border-border-default"
-              aria-busy={vouchersQuery.isFetching || undefined}
-            >
-              <table className="w-full min-w-[1080px] border-collapse text-left">
-                <thead>
-                  <tr className="bg-surface-subtle text-micro font-bold uppercase leading-[14px] text-text-muted">
-                    <th scope="col" className="px-3 py-2.5">
-                      {t('vouchers.columns.code')}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {t('vouchers.columns.discountType')}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {t('vouchers.columns.discountValue')}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {t('vouchers.columns.maxDiscount')}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {t('vouchers.columns.minOrderValue')}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {t('vouchers.columns.usage')}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {t('vouchers.columns.validity')}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {t('vouchers.columns.status')}
-                    </th>
-                    {canManage ? (
-                      <th scope="col" className="px-3 py-2.5">
-                        {t('vouchers.columns.actions')}
-                      </th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((voucher) => {
-                    const usageExhausted = voucher.usedCount >= voucher.usageLimit;
-                    const usagePercent =
-                      voucher.usageLimit > 0
-                        ? Math.min(100, Math.round((voucher.usedCount / voucher.usageLimit) * 100))
-                        : 0;
-                    const togglePending =
-                      toggleMutation.isPending &&
-                      toggleMutation.variables?.voucher.id === voucher.id;
-
-                    return (
-                      <tr key={voucher.id} className="border-t border-border-default align-top">
-                        <td className="px-3 py-3">
-                          <span className="font-mono text-body font-bold text-text-primary">
-                            {voucher.code}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3">
-                          <Badge variant="secondary">
-                            {t(`vouchers.discountTypes.${voucher.discountType}`)}
-                          </Badge>
-                        </td>
-                        <td className="px-3 py-3 text-body font-semibold text-text-primary">
-                          {voucher.discountType === 'PERCENT'
-                            ? `${voucher.discountValue}%`
-                            : formatVnd(voucher.discountValue)}
-                        </td>
-                        <td className="px-3 py-3 text-body text-text-secondary">
-                          {voucher.maxDiscount == null
-                            ? t('vouchers.notApplicable')
-                            : formatVnd(voucher.maxDiscount)}
-                        </td>
-                        <td className="px-3 py-3 text-body text-text-secondary">
-                          {formatVnd(voucher.minOrderValue)}
-                        </td>
-                        <td className="px-3 py-3">
-                          <div className="flex flex-col gap-1">
-                            <div className="flex items-center justify-between gap-2 text-small">
-                              <span className="font-semibold text-text-primary">
-                                {t('vouchers.usageProgress', {
-                                  used: voucher.usedCount,
-                                  limit: voucher.usageLimit,
-                                })}
-                              </span>
-                              <span className="text-text-muted">
-                                {t('vouchers.usagePercent', { percent: usagePercent })}
-                              </span>
-                            </div>
-                            <div
-                              role="progressbar"
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={usagePercent}
-                              aria-label={t('vouchers.usageAriaLabel', {
-                                code: voucher.code,
-                                used: voucher.usedCount,
-                                limit: voucher.usageLimit,
-                              })}
-                              className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-subtle"
-                            >
-                              <div
-                                className={cn(
-                                  'h-full rounded-full',
-                                  usageExhausted ? 'bg-semantic-danger' : 'bg-brand-primary',
-                                )}
-                                style={{ width: `${usagePercent}%` }}
-                              />
-                            </div>
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-3 text-small text-text-secondary">
-                          {formatVoucherDateTime(voucher.startDate)} –{' '}
-                          {formatVoucherDateTime(voucher.endDate)}
-                        </td>
-                        <td className="px-3 py-3">
-                          <Badge
-                            variant={voucher.isActive ? 'success' : 'outline'}
-                            className={
-                              !voucher.isActive
-                                ? 'border-border-default bg-surface-subtle text-text-muted'
-                                : undefined
-                            }
-                          >
-                            {voucher.isActive
-                              ? t('vouchers.status.active')
-                              : t('vouchers.status.inactive')}
-                          </Badge>
-                        </td>
-                        {canManage ? (
-                          <td className="px-3 py-3">
-                            <div className="flex items-center gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => openEditModal(voucher)}
-                                aria-label={t('vouchers.actions.editAriaLabel', {
-                                  code: voucher.code,
-                                })}
-                              >
-                                <Pencil className="size-3.5" aria-hidden="true" />
-                                {t('vouchers.actions.edit')}
-                              </Button>
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={voucher.isActive}
-                                aria-label={
-                                  voucher.isActive
-                                    ? t('vouchers.toggle.deactivateAriaLabel', {
-                                        code: voucher.code,
-                                      })
-                                    : t('vouchers.toggle.activateAriaLabel', {
-                                        code: voucher.code,
-                                      })
-                                }
-                                title={
-                                  voucher.isActive
-                                    ? t('vouchers.toggle.deactivateAriaLabel', {
-                                        code: voucher.code,
-                                      })
-                                    : t('vouchers.toggle.activateAriaLabel', {
-                                        code: voucher.code,
-                                      })
-                                }
-                                disabled={togglePending}
-                                onClick={() =>
-                                  toggleMutation.mutate({
-                                    voucher,
-                                    nextActive: !voucher.isActive,
-                                  })
-                                }
-                                className={cn(
-                                  'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
-                                  voucher.isActive
-                                    ? 'border-brand-primary bg-brand-primary'
-                                    : 'border-border-default bg-surface-subtle',
-                                )}
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(
-                                    'inline-block size-4 rounded-full bg-surface shadow-sm transition-transform',
-                                    voucher.isActive ? 'translate-x-[22px]' : 'translate-x-[3px]',
-                                  )}
-                                />
-                              </button>
-                            </div>
-                          </td>
-                        ) : null}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {pagination ? (
-              <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
-                <p className="text-small text-text-muted">
-                  {t('vouchers.pagination.summary', {
-                    page: pagination.page + 1,
-                    totalPages: Math.max(1, pagination.totalPages),
-                    total: pagination.totalElements,
-                  })}
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 0 || vouchersQuery.isFetching}
-                    onClick={() => setPage((current) => Math.max(0, current - 1))}
-                  >
-                    <ChevronLeft className="size-4" aria-hidden="true" />
-                    {t('vouchers.pagination.previous')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={
-                      pagination.totalPages === 0 ||
-                      page >= pagination.totalPages - 1 ||
-                      vouchersQuery.isFetching
-                    }
-                    onClick={() => setPage((current) => current + 1)}
-                  >
-                    {t('vouchers.pagination.next')}
-                    <ChevronRight className="size-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-          </>
+          <div className="flex flex-col items-center gap-1 rounded-md border border-dashed border-border-default bg-surface-subtle px-4 py-8 text-center">
+            <p className="text-body font-semibold text-text-primary">{t('vouchers.emptyTitle')}</p>
+            <p className="text-small text-text-muted">
+              {canManage ? t('vouchers.emptyDescription') : t('vouchers.emptyDescriptionReadOnly')}
+            </p>
+          </div>
         )}
+
+        {!vouchersQuery.isLoading &&
+        !vouchersQuery.isError &&
+        pagination &&
+        pagination.totalElements > 0 ? (
+          <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
+            <p className="text-small text-text-muted">
+              {t('vouchers.pagination.summary', {
+                page: displayedPage + 1,
+                totalPages: Math.max(1, pagination.totalPages),
+                count: pagination.totalElements,
+              })}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={displayedPage <= 0 || vouchersQuery.isFetching}
+                onClick={handlePreviousPage}
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+                {t('vouchers.pagination.previous')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={displayedPage >= maxPage || vouchersQuery.isFetching}
+                onClick={handleNextPage}
+              >
+                {t('vouchers.pagination.next')}
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </Card>
 
-      <VoucherFormModal
-        open={modalState.open}
-        mode={modalState.mode}
-        voucher={modalState.voucher}
-        onOpenChange={handleModalOpenChange}
-        onSubmit={handleSave}
-        isSubmitting={saveMutation.isPending}
-        submitError={submitError}
-      />
+      {canManage ? (
+        <VoucherFormModal
+          open={modalState.open}
+          mode={modalState.mode}
+          voucher={modalState.voucher}
+          onOpenChange={handleModalOpenChange}
+          onSubmit={handleSave}
+          isSubmitting={saveMutation.isPending}
+          submitError={submitError}
+        />
+      ) : null}
 
       {toast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-end px-4">
