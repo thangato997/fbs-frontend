@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -6,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, type BlockerFunction } from 'react-router';
 import { useAuthSessionStore } from '@/api/authSession';
 import { Badge } from '@/components/ui/badge';
+import { fetchSavedPassengers, memberQueryKeys } from '@/features/member';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { advanceBookingWizard } from './bookingWizard';
 import { ContactInfoCard } from './components/ContactInfoCard';
@@ -138,12 +140,19 @@ export function PassengerInfoPage() {
     register,
     handleSubmit,
     trigger,
+    setValue,
     subscribe,
     formState: { errors, isDirty },
   } = useForm<PassengerInfoFormValues>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
     defaultValues: initialValues,
+  });
+
+  const savedPassengersQuery = useQuery({
+    queryKey: memberQueryKeys.savedPassengers(authUser?.id ?? null),
+    queryFn: fetchSavedPassengers,
+    enabled: Boolean(authUser),
   });
 
   const watchedPassengers = useWatch({
@@ -278,6 +287,11 @@ export function PassengerInfoPage() {
             aria-label={t('passengerForm.passengers.sectionTitle')}
             className="flex flex-col gap-4"
           >
+            {authUser && savedPassengersQuery.isError ? (
+              <p role="alert" className="text-small text-semantic-danger-foreground">
+                {t('passengerForm.passengers.quickSelectLoadError')}
+              </p>
+            ) : null}
             {initialValues.passengers.map((passenger, index) => (
               <PassengerCard
                 key={passenger.tempId}
@@ -285,9 +299,13 @@ export function PassengerInfoPage() {
                 type={passenger.type}
                 control={control}
                 trigger={trigger}
+                setValue={setValue}
                 allPassengers={watchedPassengers ?? initialValues.passengers}
                 isInternational={isInternational}
                 showSaveToProfile={Boolean(authUser)}
+                segmentDepartureDates={segmentDepartureDates}
+                savedPassengers={authUser ? savedPassengersQuery.data : undefined}
+                savedPassengersLoading={Boolean(authUser) && savedPassengersQuery.isLoading}
               />
             ))}
           </section>

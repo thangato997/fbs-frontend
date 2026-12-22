@@ -39,7 +39,11 @@
       "adultOption": "Adult {{index}}",
       "adultOptionNamed": "{{name}} (Adult {{index}})",
       "saveToProfileLabel": "Save to saved passengers",
-      "infBadge": "Max 1 INF / 1 ADT (BR-02)"
+      "infBadge": "Max 1 INF / 1 ADT (BR-02)",
+      "quickSelectLabel": "Quick select from saved passengers",
+      "quickSelectPlaceholder": "Select a saved passenger",
+      "quickSelectLoading": "Loading saved passengers...",
+      "quickSelectLoadError": "Unable to load saved passengers. You can still enter details manually."
     },
     "passengerTypes": {
       "ADT": {

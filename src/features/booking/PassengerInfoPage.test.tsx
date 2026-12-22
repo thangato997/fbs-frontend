@@ -1,9 +1,15 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { clearAuthSession } from '@/api/authSession';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { clearAuthSession, setAuthSession } from '@/api/authSession';
+import { API_BASE_URL } from '@/api/client';
+import { createAppQueryClient } from '@/api/queryClient';
 import i18n from '@/i18n';
+import { createMockMeta } from '@/mocks/http';
 import {
   BOOKING_STORAGE_KEY,
   type BookingRepriceData,
@@ -11,6 +17,8 @@ import {
   useBookingStore,
 } from '@/stores/useBookingStore';
 import { PassengerInfoPage } from './PassengerInfoPage';
+
+const server = setupServer();
 
 function makeItinerary(isInternational: boolean): BookingRepriceData {
   return {
@@ -78,9 +86,10 @@ function seedValidInternationalDraft(overrides?: {
   passportExpiry?: string;
   lastName?: string;
   firstName?: string;
+  counts?: { adult: number; child: number; infant: number };
 }) {
   const store = useBookingStore.getState();
-  store.setSearchCriteria(makeSearchCriteria());
+  store.setSearchCriteria(makeSearchCriteria(overrides?.counts));
   store.setRepriceResult(makeItinerary(true));
   store.setContact({
     fullName: 'Nguyễn Văn An',
@@ -123,14 +132,101 @@ function renderPassengerPage() {
     { initialEntries: ['/booking/passengers'] },
   );
 
-  return render(<RouterProvider router={router} />);
+  return render(
+    <QueryClientProvider client={createAppQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
 }
 
+function seedMemberSession() {
+  setAuthSession({
+    accessToken: 'access-token-int07',
+    refreshToken: 'refresh-token-int07',
+    user: {
+      id: 1001,
+      email: 'an.nguyen@email.com',
+      phone: '0909888684',
+      fullName: 'Nguyễn Văn An',
+      role: 'MEMBER',
+      status: 'ACTIVE',
+      loyaltyTier: 'Hạng Vàng',
+      loyaltyPoints: 2450,
+    },
+  });
+}
+
+const savedPassengersFixture = [
+  {
+    id: 501,
+    title: 'MR',
+    lastName: 'NGUYEN',
+    firstName: 'VAN AN',
+    fullNameIata: 'NGUYEN VAN AN',
+    passengerType: 'ADT',
+    gender: 'MALE',
+    dob: '1995-08-15',
+    nationality: 'VN',
+    documentType: 'PASSPORT',
+    documentNumber: 'C9812345',
+    passportExpiry: '2031-05-20',
+    isPassportValid6Months: true,
+    loyaltyCardNumber: 'VN90123456',
+  },
+  {
+    id: 503,
+    title: 'MSTR',
+    lastName: 'NGUYEN',
+    firstName: 'GIA BAO',
+    fullNameIata: 'NGUYEN GIA BAO',
+    passengerType: 'CHD',
+    gender: 'MALE',
+    dob: '2020-03-10',
+    nationality: 'VN',
+    documentType: 'BIRTH_CERT',
+    documentNumber: null,
+    passportExpiry: '2029-03-10',
+    isPassportValid6Months: true,
+    loyaltyCardNumber: null,
+  },
+  {
+    // Adult at booking time, but still 11 years old on the 2026-08-10 departure.
+    id: 505,
+    title: 'MR',
+    lastName: 'NGUYEN',
+    firstName: 'TRE NHAT',
+    fullNameIata: 'NGUYEN TRE NHAT',
+    passengerType: 'ADT',
+    gender: 'MALE',
+    dob: '2014-09-01',
+    nationality: 'VN',
+    documentType: 'PASSPORT',
+    documentNumber: 'E1234567',
+    passportExpiry: '2031-05-20',
+    isPassportValid6Months: true,
+    loyaltyCardNumber: null,
+  },
+];
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: 'error' });
+});
+
 beforeEach(async () => {
+  window.localStorage.clear();
   sessionStorage.clear();
   useBookingStore.getState().resetBooking();
   clearAuthSession();
   await i18n.changeLanguage('vi');
+});
+
+afterEach(() => {
+  server.resetHandlers();
+  clearAuthSession();
+});
+
+afterAll(() => {
+  server.close();
 });
 
 describe('SCR-04 PassengerInfoPage (FE-11)', () => {
@@ -275,5 +371,139 @@ describe('SCR-04 PassengerInfoPage (FE-11)', () => {
     expect(await screen.findByText('Rời khỏi trang này?')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Rời khỏi trang' }));
     expect(await screen.findByText('Flights Destination')).toBeInTheDocument();
+  });
+});
+
+describe('SCR-04 quick select from saved passengers (INT-07)', () => {
+  it('hides the quick-select dropdown and does not call /member/saved-passengers for guests', async () => {
+    let savedPassengerRequests = 0;
+    server.use(
+      http.get(`${API_BASE_URL}/member/saved-passengers`, () => {
+        savedPassengerRequests += 1;
+        return HttpResponse.json({
+          success: true,
+          data: savedPassengersFixture,
+          meta: createMockMeta(),
+        });
+      }),
+    );
+    renderPassengerPage();
+
+    expect(screen.queryByLabelText('Chọn nhanh từ hành khách đã lưu')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(savedPassengerRequests).toBe(0);
+    });
+  });
+
+  it('fetches saved passengers with Bearer auth and auto-fills the full IATA passenger form from the dropdown (AC #1)', async () => {
+    const actor = userEvent.setup();
+    let authorizationHeader: string | null = null;
+    let acceptLanguageHeader: string | null = null;
+    server.use(
+      http.get(`${API_BASE_URL}/member/saved-passengers`, ({ request }) => {
+        authorizationHeader = request.headers.get('Authorization');
+        acceptLanguageHeader = request.headers.get('Accept-Language');
+        return HttpResponse.json({
+          success: true,
+          data: savedPassengersFixture,
+          meta: createMockMeta(),
+        });
+      }),
+    );
+    seedMemberSession();
+    seedValidInternationalDraft();
+
+    renderPassengerPage();
+
+    const quickSelect = await screen.findByRole('combobox', {
+      name: 'Chọn nhanh từ hành khách đã lưu',
+    });
+    expect(authorizationHeader).toBe('Bearer access-token-int07');
+    expect(acceptLanguageHeader).toBe('vi');
+
+    await actor.click(quickSelect);
+    expect(
+      screen.getByRole('option', { name: 'MR · NGUYEN VAN AN · 15/08/1995' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'MSTR · NGUYEN GIA BAO · 10/03/2020' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'MR · NGUYEN TRE NHAT · 01/09/2014' }),
+    ).not.toBeInTheDocument();
+
+    await actor.click(screen.getByRole('option', { name: 'MR · NGUYEN VAN AN · 15/08/1995' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Họ (Last Name) *')).toHaveValue('NGUYEN');
+    });
+    expect(screen.getByLabelText('Tên đệm & Tên (First & Middle) *')).toHaveValue('VAN AN');
+    expect(screen.getByLabelText('Số hộ chiếu *')).toHaveValue('C9812345');
+    expect(screen.getByLabelText('Ngày sinh *')).toHaveTextContent('15/08/1995');
+    expect(screen.getByLabelText('Hạn hộ chiếu *')).toHaveTextContent('20/05/2031');
+    expect(
+      screen
+        .getAllByRole('combobox')
+        .find((element) =>
+          ['MR', 'MS', 'MRS', 'MSTR', 'MISS'].includes(element.textContent?.trim() ?? ''),
+        ),
+    ).toHaveTextContent('MR');
+
+    await actor.click(screen.getByRole('button', { name: 'Tiếp tục chọn dịch vụ bổ trợ' }));
+
+    expect(await screen.findByText('Checkout Destination')).toBeInTheDocument();
+    expect(useBookingStore.getState().passengers[0]).toMatchObject({
+      tempId: 'pax_1',
+      type: 'ADT',
+      title: 'MR',
+      lastName: 'NGUYEN',
+      firstName: 'VAN AN',
+      dob: '1995-08-15',
+      nationality: 'VN',
+      documentNumber: 'C9812345',
+      passportExpiry: '2031-05-20',
+    });
+  });
+
+  it('filters saved passengers by age group on the departure date for CHD slots', async () => {
+    const actor = userEvent.setup();
+    server.use(
+      http.get(`${API_BASE_URL}/member/saved-passengers`, () =>
+        HttpResponse.json({
+          success: true,
+          data: savedPassengersFixture,
+          meta: createMockMeta(),
+        }),
+      ),
+    );
+    seedMemberSession();
+    seedValidInternationalDraft({ counts: { adult: 1, child: 1, infant: 0 } });
+
+    renderPassengerPage();
+
+    const quickSelects = await screen.findAllByRole('combobox', {
+      name: 'Chọn nhanh từ hành khách đã lưu',
+    });
+    expect(quickSelects).toHaveLength(2);
+
+    await actor.click(quickSelects[1]!);
+    expect(
+      screen.getByRole('option', { name: 'MR · NGUYEN TRE NHAT · 01/09/2014' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: 'MSTR · NGUYEN GIA BAO · 10/03/2020' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'MR · NGUYEN VAN AN · 15/08/1995' }),
+    ).not.toBeInTheDocument();
+
+    await actor.click(screen.getByRole('option', { name: 'MR · NGUYEN TRE NHAT · 01/09/2014' }));
+
+    await waitFor(() => {
+      expect(document.getElementById('passenger-1-last-name')).toHaveValue('NGUYEN');
+    });
+    expect(document.getElementById('passenger-1-first-name')).toHaveValue('TRE NHAT');
+    expect(document.getElementById('passenger-1-title')).toHaveTextContent('MSTR');
+    expect(screen.queryByText(/Ngày sinh không khớp với nhóm tuổi Trẻ em/)).not.toBeInTheDocument();
   });
 });
