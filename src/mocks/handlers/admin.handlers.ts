@@ -20,19 +20,144 @@ const mockAuditEntry: components['schemas']['AuditTimelineEntry'] = {
   ipAddress: '103.1.2.3',
 };
 
-const mockAdminVoucher: components['schemas']['AdminVoucherItem'] = {
-  id: 1,
-  code: 'SANVE300',
-  discountType: 'FIXED',
-  discountValue: 300000,
-  minOrderValue: 1500000,
-  maxDiscount: 500000,
-  usageLimit: 100,
-  usedCount: 25,
-  startDate: '2026-12-01T00:00:00Z',
-  endDate: '2026-12-31T23:59:59Z',
-  isActive: true,
-};
+const DAY_MS = 86_400_000;
+
+function createInitialAdminVouchers(): components['schemas']['AdminVoucherItem'][] {
+  const now = Date.now();
+  return [
+    {
+      id: 1,
+      code: 'SANVE300',
+      discountType: 'FIXED',
+      discountValue: 300000,
+      minOrderValue: 1500000,
+      maxDiscount: 500000,
+      usageLimit: 100,
+      usedCount: 25,
+      startDate: new Date(now - 30 * DAY_MS).toISOString(),
+      endDate: new Date(now + 90 * DAY_MS).toISOString(),
+      isActive: true,
+    },
+  ];
+}
+
+let mockAdminVouchers: components['schemas']['AdminVoucherItem'][] = createInitialAdminVouchers();
+let nextAdminVoucherId = 2;
+
+export function resetAdminVoucherMockState(): void {
+  mockAdminVouchers = createInitialAdminVouchers();
+  nextAdminVoucherId = 2;
+}
+
+export function findMockVoucherByCode(
+  code: string,
+): components['schemas']['AdminVoucherItem'] | undefined {
+  const normalized = code.trim().toLowerCase();
+  return mockAdminVouchers.find((voucher) => voucher.code.toLowerCase() === normalized);
+}
+
+export type MockVoucherEvaluation =
+  | {
+      ok: true;
+      voucher: components['schemas']['AdminVoucherItem'];
+      discountAmount: number;
+      finalAmount: number;
+    }
+  | { ok: false; message: string };
+
+export function evaluateMockVoucher(
+  promoCode: string,
+  orderAmount: number,
+  now: Date = new Date(),
+): MockVoucherEvaluation {
+  const voucher = findMockVoucherByCode(promoCode);
+  if (!voucher) {
+    return { ok: false, message: 'Mã giảm giá không tồn tại.' };
+  }
+  if (!voucher.isActive) {
+    return { ok: false, message: 'Mã giảm giá đã bị tạm khóa.' };
+  }
+
+  const nowMs = now.getTime();
+  const startMs = new Date(voucher.startDate).getTime();
+  const endMs = new Date(voucher.endDate).getTime();
+  if (Number.isFinite(startMs) && nowMs < startMs) {
+    return { ok: false, message: 'Mã giảm giá chưa đến thời gian áp dụng.' };
+  }
+  if (Number.isFinite(endMs) && nowMs > endMs) {
+    return { ok: false, message: 'Mã giảm giá đã hết hạn.' };
+  }
+  if (voucher.usedCount >= voucher.usageLimit) {
+    return { ok: false, message: 'Mã giảm giá đã hết lượt sử dụng.' };
+  }
+
+  const safeOrderAmount = Number.isFinite(orderAmount) ? Math.max(0, orderAmount) : 0;
+  if (safeOrderAmount < voucher.minOrderValue) {
+    return { ok: false, message: 'Giá trị đơn hàng chưa đạt mức tối thiểu để áp dụng mã.' };
+  }
+
+  let discountAmount =
+    voucher.discountType === 'FIXED'
+      ? voucher.discountValue
+      : Math.round((safeOrderAmount * voucher.discountValue) / 100);
+  if (voucher.discountType === 'PERCENT' && voucher.maxDiscount != null) {
+    discountAmount = Math.min(discountAmount, voucher.maxDiscount);
+  }
+  discountAmount = Math.max(0, Math.min(Math.round(discountAmount), safeOrderAmount));
+
+  return {
+    ok: true,
+    voucher,
+    discountAmount,
+    finalAmount: safeOrderAmount - discountAmount,
+  };
+}
+
+function validateMockVoucherInput(input: {
+  code: string;
+  discountType: components['schemas']['AdminVoucherItem']['discountType'];
+  discountValue: number;
+  minOrderValue: number;
+  maxDiscount: number | null;
+  usageLimit: number;
+  startDate: string;
+  endDate: string;
+}): string | null {
+  const code = input.code.trim();
+  if (!code) {
+    return 'Mã voucher không được để trống.';
+  }
+  if (code.length > 40) {
+    return 'Mã voucher tối đa 40 ký tự.';
+  }
+  if (!Number.isFinite(input.discountValue) || input.discountValue < 1) {
+    return 'Giá trị giảm phải lớn hơn hoặc bằng 1.';
+  }
+  if (input.discountType === 'PERCENT' && input.discountValue > 100) {
+    return 'Voucher giảm theo phần trăm không được vượt quá 100%.';
+  }
+  if (!Number.isFinite(input.minOrderValue) || input.minOrderValue < 0) {
+    return 'Giá trị đơn tối thiểu phải lớn hơn hoặc bằng 0.';
+  }
+  if (
+    input.maxDiscount !== null &&
+    (!Number.isFinite(input.maxDiscount) || input.maxDiscount < 0)
+  ) {
+    return 'Giảm tối đa phải lớn hơn hoặc bằng 0.';
+  }
+  if (!Number.isInteger(input.usageLimit) || input.usageLimit < 1) {
+    return 'Giới hạn lượt sử dụng phải là số nguyên lớn hơn hoặc bằng 1.';
+  }
+  const start = new Date(input.startDate).getTime();
+  const end = new Date(input.endDate).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    return 'Thời gian hiệu lực không hợp lệ.';
+  }
+  if (end <= start) {
+    return 'Ngày kết thúc phải sau ngày bắt đầu.';
+  }
+  return null;
+}
 
 const mockAdminFlight: components['schemas']['AdminFlightItem'] = {
   id: 10214,
@@ -426,56 +551,161 @@ export const adminOpsHandlers: HttpHandler[] = [
 ];
 
 export const adminVouchersHandlers: HttpHandler[] = [
-  openapiHttp.get('/admin/vouchers', ({ response }) =>
-    response(200).json({
+  openapiHttp.get('/admin/vouchers', ({ request, response }) => {
+    const url = new URL(request.url);
+    const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
+    const isActiveParam = url.searchParams.get('isActive');
+    const rawPage = Number(url.searchParams.get('page') ?? '0');
+    const rawSize = Number(url.searchParams.get('size') ?? '20');
+    const size = Number.isFinite(rawSize) && rawSize > 0 ? Math.floor(rawSize) : 20;
+    const page = Number.isFinite(rawPage) && rawPage >= 0 ? Math.floor(rawPage) : 0;
+
+    let filtered = [...mockAdminVouchers];
+    if (search) {
+      filtered = filtered.filter((voucher) => voucher.code.toLowerCase().includes(search));
+    }
+    if (isActiveParam === 'true' || isActiveParam === 'false') {
+      const isActive = isActiveParam === 'true';
+      filtered = filtered.filter((voucher) => voucher.isActive === isActive);
+    }
+
+    const totalElements = filtered.length;
+    const totalPages = totalElements === 0 ? 0 : Math.ceil(totalElements / size);
+    const start = page * size;
+
+    return response(200).json({
       success: true,
       data: {
-        items: [mockAdminVoucher],
-        pagination: mockPageMeta,
+        items: filtered.slice(start, start + size),
+        pagination: {
+          page,
+          size,
+          totalElements,
+          totalPages,
+        },
       },
       meta: createMockMeta(),
-    }),
-  ),
+    });
+  }),
 
   openapiHttp.post('/admin/vouchers', async ({ request, response }) => {
     const body = await request.json();
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    const minOrderValue = body.minOrderValue ?? 0;
+    const maxDiscount = body.maxDiscount ?? null;
+    const validationError = validateMockVoucherInput({
+      code,
+      discountType: body.discountType,
+      discountValue: body.discountValue,
+      minOrderValue,
+      maxDiscount,
+      usageLimit: body.usageLimit,
+      startDate: body.startDate,
+      endDate: body.endDate,
+    });
+    if (validationError) {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: validationError,
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    if (findMockVoucherByCode(code)) {
+      return response(409).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Mã voucher đã tồn tại.',
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    const created: components['schemas']['AdminVoucherItem'] = {
+      id: nextAdminVoucherId,
+      code,
+      discountType: body.discountType,
+      discountValue: body.discountValue,
+      minOrderValue,
+      maxDiscount,
+      usageLimit: body.usageLimit,
+      usedCount: 0,
+      startDate: body.startDate,
+      endDate: body.endDate,
+      isActive: body.isActive ?? true,
+    };
+    nextAdminVoucherId += 1;
+    mockAdminVouchers = [created, ...mockAdminVouchers];
+
     return response(201).json({
       success: true,
-      data: {
-        ...mockAdminVoucher,
-        id: 2,
-        code: body.code,
-        discountType: body.discountType,
-        discountValue: body.discountValue,
-        minOrderValue: body.minOrderValue ?? 0,
-        maxDiscount: body.maxDiscount ?? null,
-        usageLimit: body.usageLimit,
-        usedCount: 0,
-        startDate: body.startDate,
-        endDate: body.endDate,
-        isActive: body.isActive ?? true,
-      },
+      data: created,
       meta: createMockMeta(),
     });
   }),
 
   openapiHttp.patch('/admin/vouchers/{id}', async ({ params, request, response }) => {
     const body = await request.json();
+    const id = Number(params.id);
+    const index = mockAdminVouchers.findIndex((voucher) => voucher.id === id);
+
+    if (index === -1) {
+      return response(404).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Không tìm thấy voucher.',
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    const current = mockAdminVouchers[index]!;
+    const updated: components['schemas']['AdminVoucherItem'] = {
+      ...current,
+      discountType: body.discountType ?? current.discountType,
+      discountValue: body.discountValue ?? current.discountValue,
+      minOrderValue: body.minOrderValue ?? current.minOrderValue,
+      maxDiscount: body.maxDiscount === undefined ? current.maxDiscount : body.maxDiscount,
+      usageLimit: body.usageLimit ?? current.usageLimit,
+      startDate: body.startDate ?? current.startDate,
+      endDate: body.endDate ?? current.endDate,
+      isActive: body.isActive ?? current.isActive,
+    };
+    const validationError = validateMockVoucherInput({
+      code: updated.code,
+      discountType: updated.discountType,
+      discountValue: updated.discountValue,
+      minOrderValue: updated.minOrderValue,
+      maxDiscount: updated.maxDiscount ?? null,
+      usageLimit: updated.usageLimit,
+      startDate: updated.startDate,
+      endDate: updated.endDate,
+    });
+    if (validationError) {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: validationError,
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    mockAdminVouchers = [
+      ...mockAdminVouchers.slice(0, index),
+      updated,
+      ...mockAdminVouchers.slice(index + 1),
+    ];
+
     return response(200).json({
       success: true,
-      data: {
-        ...mockAdminVoucher,
-        id: Number(params.id) || 1,
-        discountType: body.discountType ?? mockAdminVoucher.discountType,
-        discountValue: body.discountValue ?? mockAdminVoucher.discountValue,
-        minOrderValue: body.minOrderValue ?? mockAdminVoucher.minOrderValue,
-        maxDiscount:
-          body.maxDiscount === undefined ? mockAdminVoucher.maxDiscount : body.maxDiscount,
-        usageLimit: body.usageLimit ?? mockAdminVoucher.usageLimit,
-        startDate: body.startDate ?? mockAdminVoucher.startDate,
-        endDate: body.endDate ?? mockAdminVoucher.endDate,
-        isActive: body.isActive ?? mockAdminVoucher.isActive,
-      },
+      data: updated,
       meta: createMockMeta(),
     });
   }),
