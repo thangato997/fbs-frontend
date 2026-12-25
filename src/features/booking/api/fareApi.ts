@@ -44,11 +44,7 @@ export async function postRepriceItinerary(payload: RepriceRequest): Promise<Rep
 
   if (response.status === 409 && error) {
     const conflict = error as unknown as RepriceConflictResponse;
-    throw new RepriceApiError(
-      conflict.error?.message ?? 'Reprice conflict',
-      409,
-      conflict,
-    );
+    throw new RepriceApiError(conflict.error?.message ?? 'Reprice conflict', 409, conflict);
   }
 
   if (error || !data?.data) {

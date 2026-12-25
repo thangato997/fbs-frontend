@@ -17,7 +17,7 @@ export interface RepriceConflictModalProps {
   conflictCode: 'PRICE_CHANGED' | 'OUT_OF_SEATS' | null;
   message?: string;
   repriceChange?: RepricePriceChangePayload | null;
-  onAcceptNewPrice: (newToken: string, newAmount: number) => void;
+  onAcceptNewPrice: (repriceChange: RepricePriceChangePayload) => void;
   onChooseAnotherFlight: () => void;
 }
 
@@ -30,23 +30,21 @@ export function RepriceConflictModal({
   onAcceptNewPrice,
   onChooseAnotherFlight,
 }: RepriceConflictModalProps) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation('booking');
 
   if (!conflictCode) return null;
 
   const isPriceChanged = conflictCode === 'PRICE_CHANGED' && Boolean(repriceChange);
+  const outOfSeatsMessage =
+    message && message.trim() !== t('fareFamily.outOfSeatsDesc').trim() ? message : null;
 
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title={
-        isPriceChanged ? t('fareFamily.repriceChangedTitle') : t('fareFamily.outOfSeatsTitle')
-      }
+      title={isPriceChanged ? t('fareFamily.repriceChangedTitle') : t('fareFamily.outOfSeatsTitle')}
       description={
-        isPriceChanged
-          ? t('fareFamily.repriceChangedDesc')
-          : (message ?? t('fareFamily.outOfSeatsDesc'))
+        isPriceChanged ? t('fareFamily.repriceChangedDesc') : t('fareFamily.outOfSeatsDesc')
       }
       footer={
         isPriceChanged && repriceChange ? (
@@ -61,13 +59,7 @@ export function RepriceConflictModal({
             >
               {t('fareFamily.chooseAnotherFlight')}
             </Button>
-            <Button
-              type="button"
-              variant="accent"
-              onClick={() =>
-                onAcceptNewPrice(repriceChange.newRepriceToken, repriceChange.newTotalAmount)
-              }
-            >
+            <Button type="button" variant="accent" onClick={() => onAcceptNewPrice(repriceChange)}>
               {t('fareFamily.acceptNewPrice')}
             </Button>
           </>
@@ -124,12 +116,12 @@ export function RepriceConflictModal({
             </span>
           </div>
         </div>
-      ) : (
+      ) : outOfSeatsMessage ? (
         <div className="flex items-start gap-3 rounded-md border border-semantic-danger/40 bg-surface-subtle p-4">
           <XCircle className="mt-0.5 size-5 shrink-0 text-semantic-danger" aria-hidden="true" />
-          <p className="text-body text-text-primary">{message ?? t('fareFamily.outOfSeatsDesc')}</p>
+          <p className="text-body text-text-primary">{outOfSeatsMessage}</p>
         </div>
-      )}
+      ) : null}
     </Modal>
   );
 }

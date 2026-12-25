@@ -229,11 +229,17 @@ export const flightHandlers: HttpHandler[] = [
     const body = (await request.json().catch(() => ({}))) as {
       selectedSegments?: Array<{ fareClassId?: number; quotedTotalAmount?: number }>;
     };
-    const fareClassId = body.selectedSegments?.[0]?.fareClassId;
-    const quotedTotalAmount = body.selectedSegments?.[0]?.quotedTotalAmount ?? 2090000;
+    const selectedSegments = body.selectedSegments ?? [];
+    const fareClassIds = new Set(selectedSegments.map((segment) => segment.fareClassId));
+    const quotedTotalAmount =
+      selectedSegments.reduce(
+        (total, segment) =>
+          total + (typeof segment.quotedTotalAmount === 'number' ? segment.quotedTotalAmount : 0),
+        0,
+      ) || 2090000;
 
     // Scenario 409: PRICE_CHANGED (header x-mock-scenario: PRICE_CHANGED hoặc fareClassId = 9001)
-    if (scenarioHeader === 'PRICE_CHANGED' || fareClassId === 9001) {
+    if (scenarioHeader === 'PRICE_CHANGED' || fareClassIds.has(9001)) {
       const newTotalAmount = quotedTotalAmount + 200000;
       return response(409).json({
         success: false,
@@ -253,7 +259,7 @@ export const flightHandlers: HttpHandler[] = [
     }
 
     // Scenario 409: OUT_OF_SEATS (header x-mock-scenario: OUT_OF_SEATS hoặc fareClassId = 9002)
-    if (scenarioHeader === 'OUT_OF_SEATS' || fareClassId === 9002) {
+    if (scenarioHeader === 'OUT_OF_SEATS' || fareClassIds.has(9002)) {
       return response(409).json({
         success: false,
         error: {

@@ -2,6 +2,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearAuthSession, setAuthSession, setBookingAccessToken } from '@/api/authSession';
 import { createApiClient } from '@/api/client';
+import type { components } from '@/api/generated/schema';
 import { getHandlers, parseDisabledMockGroups } from './index';
 
 const server = setupServer();
@@ -352,5 +353,39 @@ describe('openapi-msw handlers & VITE_USE_MOCK / VITE_MOCK_DISABLED_GROUPS (FE-0
       'GET /api/v1/member/saved-passengers',
       'GET /api/v1/member/bookings',
     ]);
+  });
+
+  it('trả mock 409 PRICE_CHANGED / OUT_OF_SEATS cho /public/flights/reprice', async () => {
+    server.use(...getHandlers({ useMock: true }));
+    const client = createApiClient();
+
+    const priceChanged = await client.POST('/public/flights/reprice', {
+      body: {
+        selectedSegments: [
+          { flightId: 10214, fareClassId: 9001, quotedTotalAmount: 1045000 },
+          { flightId: 10215, fareClassId: 9001, quotedTotalAmount: 1045000 },
+        ],
+        passengers: { adult: 1, child: 0, infant: 0 },
+      },
+    });
+    expect(priceChanged.response.status).toBe(409);
+    const priceChangeBody = priceChanged.error as
+      components['schemas']['RepriceConflictResponse'] | undefined;
+    expect(priceChangeBody?.error.code).toBe('PRICE_CHANGED');
+    expect(priceChangeBody?.error.repriceChange?.oldTotalAmount).toBe(2090000);
+    expect(priceChangeBody?.error.repriceChange?.newTotalAmount).toBe(2290000);
+    expect(priceChangeBody?.error.repriceChange?.priceDifference).toBe(200000);
+    expect(priceChangeBody?.error.repriceChange?.newRepriceToken).toBe('rp_mock_409');
+
+    const outOfSeats = await client.POST('/public/flights/reprice', {
+      body: {
+        selectedSegments: [{ flightId: 10214, fareClassId: 9002, quotedTotalAmount: 2090000 }],
+        passengers: { adult: 1, child: 0, infant: 0 },
+      },
+    });
+    expect(outOfSeats.response.status).toBe(409);
+    const outOfSeatsBody = outOfSeats.error as
+      components['schemas']['RepriceConflictResponse'] | undefined;
+    expect(outOfSeatsBody?.error.code).toBe('OUT_OF_SEATS');
   });
 });
