@@ -16,12 +16,8 @@ import {
   MEMBER_ROLES,
   ProtectedRoute,
 } from '@/features/auth';
-import { PassengerInfoPage } from '@/features/booking';
-import {
-  MemberBookingsPage,
-  MemberLayout,
-  MemberProfilePage,
-} from '@/features/member';
+import { BookingResultPage, PassengerInfoPage } from '@/features/booking';
+import { MemberBookingsPage, MemberLayout, MemberProfilePage } from '@/features/member';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -146,6 +142,8 @@ export function AppRoutes() {
             />
           }
         />
+        <Route path="/booking/result" element={<BookingResultPage />} />
+        <Route path="/booking/result/:pnrCode" element={<BookingResultPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
