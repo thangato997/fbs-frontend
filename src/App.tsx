@@ -137,6 +137,7 @@ export function AppRoutes() {
                 />
               }
             />
+            <Route path="promotions" element={<AdminVouchersPage />} />
             <Route element={<ProtectedRoute allowedRoles={OPS_ADMIN_ROLES} />}>
               <Route
                 path="flights"
@@ -147,7 +148,6 @@ export function AppRoutes() {
                   />
                 }
               />
-              <Route path="promotions" element={<AdminVouchersPage />} />
               <Route
                 path="reports"
                 element={
