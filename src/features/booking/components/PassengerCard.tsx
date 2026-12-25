@@ -1,15 +1,22 @@
 import type { TFunction } from 'i18next';
 import { useMemo } from 'react';
-import { Controller, type Control, type UseFormTrigger } from 'react-hook-form';
+import {
+  Controller,
+  type Control,
+  type UseFormSetValue,
+  type UseFormTrigger,
+} from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import type { SavedPassenger } from '@/features/member';
 import { normalizeIataName } from '@/lib/format';
 import type { PassengerType } from '@/lib/passengerRules';
 import { getNationalityOptions } from '../nationalities';
+import { getPassengerIdentityKeys } from '../passengerIdentity';
 import {
   getPassengerTitleOptions,
   normalizeDocumentNumber,
@@ -17,17 +24,45 @@ import {
   type PassengerFormValues,
   type PassengerInfoFormValues,
 } from '../schemas';
+import { SavedPassengerQuickSelect } from './SavedPassengerQuickSelect';
 
 type PassengerField = keyof PassengerFormValues;
+
+const EMPTY_SAVED_PASSENGERS: SavedPassenger[] = [];
 
 export interface PassengerCardProps {
   index: number;
   type: PassengerType;
   control: Control<PassengerInfoFormValues>;
   trigger: UseFormTrigger<PassengerInfoFormValues>;
+  setValue: UseFormSetValue<PassengerInfoFormValues>;
   allPassengers: PassengerFormValues[];
   isInternational: boolean;
   showSaveToProfile: boolean;
+  showQuickSelect: boolean;
+  segmentDepartureDates: string[];
+  savedPassengers?: SavedPassenger[];
+}
+
+function resolveTitleForSlot(
+  savedPassenger: SavedPassenger,
+  type: PassengerType,
+): PassengerFormValues['title'] {
+  const allowedTitles = getPassengerTitleOptions(type);
+  if (allowedTitles.includes(savedPassenger.title)) {
+    return savedPassenger.title;
+  }
+
+  const isFemale =
+    savedPassenger.gender === 'FEMALE' ||
+    savedPassenger.title === 'MISS' ||
+    savedPassenger.title === 'MS' ||
+    savedPassenger.title === 'MRS';
+
+  if (type === 'ADT') {
+    return isFemale ? 'MS' : 'MR';
+  }
+  return isFemale ? 'MISS' : 'MSTR';
 }
 
 function passengerFieldName<F extends PassengerField>(index: number, field: F) {
@@ -57,18 +92,40 @@ export function PassengerCard({
   type,
   control,
   trigger,
+  setValue,
   allPassengers,
   isInternational,
   showSaveToProfile,
+  showQuickSelect,
+  segmentDepartureDates,
+  savedPassengers,
 }: PassengerCardProps) {
   const { t, i18n } = useTranslation('booking');
   const locale = i18n.language?.toLowerCase().startsWith('en') ? 'en' : 'vi';
-  const nationalityOptions = useMemo(() => getNationalityOptions(locale), [locale]);
+  const resolvedSavedPassengers = savedPassengers ?? EMPTY_SAVED_PASSENGERS;
+  const nationalityOptions = useMemo(() => {
+    const extraCodes = [
+      ...allPassengers.map((passenger) => passenger.nationality),
+      ...resolvedSavedPassengers.map((passenger) => passenger.nationality),
+    ];
+    return getNationalityOptions(locale, extraCodes);
+  }, [locale, allPassengers, resolvedSavedPassengers]);
   const titleOptions = useMemo(
     () => getPassengerTitleOptions(type).map((value) => ({ value, label: value })),
     [type],
   );
   const typeLabel = getTypeLabel(t, type);
+
+  const usedPassengerKeys = useMemo(() => {
+    const keys = new Set<string>();
+    allPassengers.forEach((passenger, passengerIndex) => {
+      if (passengerIndex === index) return;
+      for (const key of getPassengerIdentityKeys(passenger)) {
+        keys.add(key);
+      }
+    });
+    return keys;
+  }, [allPassengers, index]);
 
   const accompanyingAdultOptions = useMemo(() => {
     const adults = allPassengers.filter((passenger) => passenger.type === 'ADT');
@@ -98,6 +155,36 @@ export function PassengerCard({
     });
   }, [allPassengers, index, t]);
 
+  const handleSelectSavedPassenger = (savedPassenger: SavedPassenger) => {
+    const title = resolveTitleForSlot(savedPassenger, type);
+    const documentNumber =
+      isInternational && savedPassenger.documentType !== 'PASSPORT'
+        ? ''
+        : normalizeDocumentNumber(savedPassenger.documentNumber ?? '');
+
+    const updates: Array<[PassengerField, string]> = [
+      ['title', title],
+      ['lastName', normalizeIataName(savedPassenger.lastName)],
+      ['firstName', normalizeIataName(savedPassenger.firstName)],
+      ['dob', savedPassenger.dob],
+      ['nationality', savedPassenger.nationality.trim().toUpperCase()],
+      ['documentNumber', documentNumber],
+      ['passportExpiry', savedPassenger.passportExpiry ?? ''],
+    ];
+
+    for (const [field, value] of updates) {
+      setValue(passengerFieldName(index, field), value, {
+        shouldDirty: true,
+        shouldTouch: true,
+      });
+    }
+    setValue(passengerFieldName(index, 'saveToProfile'), false, {
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+    void trigger(updates.map(([field]) => passengerFieldName(index, field)));
+  };
+
   return (
     <Card className="gap-3 p-4 md:p-5">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
@@ -113,6 +200,17 @@ export function PassengerCard({
       </CardHeader>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        {showQuickSelect ? (
+          <SavedPassengerQuickSelect
+            id={`passenger-${index}-saved-passenger`}
+            passengerType={type}
+            segmentDepartureDates={segmentDepartureDates}
+            savedPassengers={resolvedSavedPassengers}
+            usedPassengerKeys={usedPassengerKeys}
+            onSelect={handleSelectSavedPassenger}
+          />
+        ) : null}
+
         {/* Title */}
         <Controller
           control={control}

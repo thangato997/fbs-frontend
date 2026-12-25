@@ -1,5 +1,7 @@
 import type { HttpHandler } from 'msw';
+import { formatVnd } from '@/lib/format';
 import { createMockMeta, mockFlightSegmentSummary, mockPriceBreakdown, openapiHttp } from '../http';
+import { evaluateMockVoucher } from './admin.handlers';
 
 export const bookingCoreHandlers: HttpHandler[] = [
   openapiHttp.post('/public/bookings', async ({ request, response }) => {
@@ -152,17 +154,29 @@ export const bookingExtrasHandlers: HttpHandler[] = [
 
   openapiHttp.post('/public/vouchers/validate', async ({ request, response }) => {
     const body = await request.json();
-    const discountAmount = 300000;
+    const evaluation = evaluateMockVoucher(body.promoCode ?? '', Number(body.orderAmount));
+
+    if (!evaluation.ok) {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VOUCHER_INVALID',
+          message: evaluation.message,
+        },
+        meta: createMockMeta(),
+      });
+    }
+
     return response(200).json({
       success: true,
       data: {
         valid: true,
-        promoCode: body.promoCode,
-        discountType: 'FIXED',
-        discountValue: discountAmount,
-        discountAmount,
-        finalAmount: Math.max(0, body.orderAmount - discountAmount),
-        message: `${body.promoCode} — Đã áp dụng giảm 300.000đ`,
+        promoCode: evaluation.voucher.code,
+        discountType: evaluation.voucher.discountType,
+        discountValue: evaluation.voucher.discountValue,
+        discountAmount: evaluation.discountAmount,
+        finalAmount: evaluation.finalAmount,
+        message: `${evaluation.voucher.code} — Đã áp dụng giảm ${formatVnd(evaluation.discountAmount)}`,
       },
       meta: createMockMeta(),
     });
@@ -170,14 +184,41 @@ export const bookingExtrasHandlers: HttpHandler[] = [
 
   openapiHttp.patch('/public/bookings/{pnrCode}/voucher', async ({ request, response }) => {
     const body = await request.json();
-    const hasVoucher = Boolean(body.promoCode?.trim());
+    const promoCode = body.promoCode?.trim();
+    const baseGrandTotal = 2565000;
+
+    if (!promoCode) {
+      return response(200).json({
+        success: true,
+        data: {
+          ...mockPriceBreakdown,
+          promoCode: null,
+          discountAmount: 0,
+          grandTotal: baseGrandTotal,
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    const evaluation = evaluateMockVoucher(promoCode, baseGrandTotal);
+    if (!evaluation.ok) {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VOUCHER_INVALID',
+          message: evaluation.message,
+        },
+        meta: createMockMeta(),
+      });
+    }
+
     return response(200).json({
       success: true,
       data: {
         ...mockPriceBreakdown,
-        promoCode: hasVoucher ? body.promoCode : null,
-        discountAmount: hasVoucher ? 300000 : 0,
-        grandTotal: hasVoucher ? 2265000 : 2565000,
+        promoCode: evaluation.voucher.code,
+        discountAmount: evaluation.discountAmount,
+        grandTotal: evaluation.finalAmount,
       },
       meta: createMockMeta(),
     });

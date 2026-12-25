@@ -2,6 +2,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearAuthSession, setAuthSession, setBookingAccessToken } from '@/api/authSession';
 import { createApiClient } from '@/api/client';
+import type { components } from '@/api/generated/schema';
 import { getHandlers, parseDisabledMockGroups } from './index';
 
 const server = setupServer();
@@ -294,5 +295,97 @@ describe('openapi-msw handlers & VITE_USE_MOCK / VITE_MOCK_DISABLED_GROUPS (FE-0
       'POST /api/v1/auth/refresh',
       'POST /api/v1/auth/logout',
     ]);
+  });
+
+  it('disables only member (INT-07): /member/** bypasses MSW while flight mocks stay enabled', async () => {
+    const bypassedBackendHits: string[] = [];
+
+    const { http: rawHttp, HttpResponse: RawHttpResponse } = await import('msw');
+    server.use(
+      ...getHandlers({ useMock: true, disabledGroups: 'member' }),
+      rawHttp.all('*', ({ request }) => {
+        bypassedBackendHits.push(`${request.method} ${new URL(request.url).pathname}`);
+        return RawHttpResponse.json(
+          {
+            success: false,
+            error: { code: 'UNAUTHORIZED', message: 'Handled by real backend' },
+            meta: { timestamp: '2026-12-10T09:30:00Z', requestId: 'req_real_be' },
+          },
+          { status: 401 },
+        );
+      }),
+    );
+
+    setAuthSession({
+      accessToken: 'jwt_member',
+      refreshToken: null,
+      user: {
+        id: 1001,
+        email: 'an.nguyen@email.com',
+        fullName: 'Nguyen Van An',
+        role: 'MEMBER',
+        status: 'ACTIVE',
+        loyaltyPoints: 0,
+      },
+    });
+    const client = createApiClient();
+
+    // Flight mock remains active when only member is disabled
+    const airportsRes = await client.GET('/public/airports', {
+      params: { query: { q: 'SGN' } },
+    });
+    expect(airportsRes.data?.data[0]?.codeIata).toBe('SGN');
+
+    // Member endpoints bypass MSW and reach the real backend catch-all
+    const profileRes = await client.GET('/member/profile');
+    expect(profileRes.response.status).toBe(401);
+
+    const savedRes = await client.GET('/member/saved-passengers');
+    expect(savedRes.response.status).toBe(401);
+
+    const bookingsRes = await client.GET('/member/bookings', {
+      params: { query: { tab: 'UPCOMING', page: 0, size: 10 } },
+    });
+    expect(bookingsRes.response.status).toBe(401);
+
+    expect(bypassedBackendHits).toEqual([
+      'GET /api/v1/member/profile',
+      'GET /api/v1/member/saved-passengers',
+      'GET /api/v1/member/bookings',
+    ]);
+  });
+
+  it('trả mock 409 PRICE_CHANGED / OUT_OF_SEATS cho /public/flights/reprice', async () => {
+    server.use(...getHandlers({ useMock: true }));
+    const client = createApiClient();
+
+    const priceChanged = await client.POST('/public/flights/reprice', {
+      body: {
+        selectedSegments: [
+          { flightId: 10214, fareClassId: 9001, quotedTotalAmount: 1045000 },
+          { flightId: 10215, fareClassId: 9001, quotedTotalAmount: 1045000 },
+        ],
+        passengers: { adult: 1, child: 0, infant: 0 },
+      },
+    });
+    expect(priceChanged.response.status).toBe(409);
+    const priceChangeBody = priceChanged.error as
+      components['schemas']['RepriceConflictResponse'] | undefined;
+    expect(priceChangeBody?.error.code).toBe('PRICE_CHANGED');
+    expect(priceChangeBody?.error.repriceChange?.oldTotalAmount).toBe(2090000);
+    expect(priceChangeBody?.error.repriceChange?.newTotalAmount).toBe(2290000);
+    expect(priceChangeBody?.error.repriceChange?.priceDifference).toBe(200000);
+    expect(priceChangeBody?.error.repriceChange?.newRepriceToken).toBe('rp_mock_409');
+
+    const outOfSeats = await client.POST('/public/flights/reprice', {
+      body: {
+        selectedSegments: [{ flightId: 10214, fareClassId: 9002, quotedTotalAmount: 2090000 }],
+        passengers: { adult: 1, child: 0, infant: 0 },
+      },
+    });
+    expect(outOfSeats.response.status).toBe(409);
+    const outOfSeatsBody = outOfSeats.error as
+      components['schemas']['RepriceConflictResponse'] | undefined;
+    expect(outOfSeatsBody?.error.code).toBe('OUT_OF_SEATS');
   });
 });

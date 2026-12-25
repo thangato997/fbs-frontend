@@ -8,3 +8,24 @@ export {
   type BookingWizardStepDefinition,
 } from './bookingWizard';
 export { PassengerInfoPage } from './PassengerInfoPage';
+export {
+  FareFamilyCard,
+  type FareFamilyCardProps,
+} from './components/FareFamilyCard';
+export {
+  FareFamilyDrawer,
+  type AcceptedPriceChangePayload,
+  type FareFamilyDrawerProps,
+  type FareFamilyLegSelection,
+  type FareFamilyProceedPayload,
+} from './components/FareFamilyDrawer';
+export {
+  FareRulesModal,
+  type FareRulesModalProps,
+  type FareRulesTarget,
+} from './components/FareRulesModal';
+export {
+  RepriceConflictModal,
+  type RepriceConflictModalProps,
+  type RepricePriceChangePayload,
+} from './components/RepriceConflictModal';
