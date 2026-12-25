@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -6,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, type BlockerFunction } from 'react-router';
 import { useAuthSessionStore } from '@/api/authSession';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { fetchSavedPassengers, memberQueryKeys } from '@/features/member';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { advanceBookingWizard } from './bookingWizard';
 import { ContactInfoCard } from './components/ContactInfoCard';
@@ -69,7 +72,9 @@ function countInitialPassengers(
 export function PassengerInfoPage() {
   const { t } = useTranslation('booking');
   const navigate = useNavigate();
+  const accessToken = useAuthSessionStore((state) => state.accessToken);
   const authUser = useAuthSessionStore((state) => state.user);
+  const isAuthenticated = Boolean(accessToken && authUser);
   const searchCriteria = useBookingStore((state) => state.searchCriteria);
   const itinerary = useBookingStore((state) => state.itinerary);
 
@@ -138,12 +143,19 @@ export function PassengerInfoPage() {
     register,
     handleSubmit,
     trigger,
+    setValue,
     subscribe,
     formState: { errors, isDirty },
   } = useForm<PassengerInfoFormValues>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
     defaultValues: initialValues,
+  });
+
+  const savedPassengersQuery = useQuery({
+    queryKey: memberQueryKeys.savedPassengers(authUser?.id ?? null),
+    queryFn: fetchSavedPassengers,
+    enabled: isAuthenticated,
   });
 
   const watchedPassengers = useWatch({
@@ -278,6 +290,21 @@ export function PassengerInfoPage() {
             aria-label={t('passengerForm.passengers.sectionTitle')}
             className="flex flex-col gap-4"
           >
+            {isAuthenticated && savedPassengersQuery.isError ? (
+              <div className="flex flex-col items-start gap-2 rounded-md border border-semantic-danger/40 bg-semantic-danger/10 px-3 py-2">
+                <p role="alert" className="text-small font-medium text-semantic-danger-foreground">
+                  {t('passengerForm.passengers.quickSelectLoadError')}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void savedPassengersQuery.refetch()}
+                >
+                  {t('passengerForm.passengers.quickSelectRetry')}
+                </Button>
+              </div>
+            ) : null}
             {initialValues.passengers.map((passenger, index) => (
               <PassengerCard
                 key={passenger.tempId}
@@ -285,9 +312,17 @@ export function PassengerInfoPage() {
                 type={passenger.type}
                 control={control}
                 trigger={trigger}
+                setValue={setValue}
                 allPassengers={watchedPassengers ?? initialValues.passengers}
                 isInternational={isInternational}
-                showSaveToProfile={Boolean(authUser)}
+                showSaveToProfile={isAuthenticated}
+                showQuickSelect={isAuthenticated}
+                segmentDepartureDates={segmentDepartureDates}
+                savedPassengers={
+                  isAuthenticated && savedPassengersQuery.isSuccess
+                    ? savedPassengersQuery.data
+                    : undefined
+                }
               />
             ))}
           </section>

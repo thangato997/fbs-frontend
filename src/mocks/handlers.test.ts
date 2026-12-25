@@ -295,4 +295,62 @@ describe('openapi-msw handlers & VITE_USE_MOCK / VITE_MOCK_DISABLED_GROUPS (FE-0
       'POST /api/v1/auth/logout',
     ]);
   });
+
+  it('disables only member (INT-07): /member/** bypasses MSW while flight mocks stay enabled', async () => {
+    const bypassedBackendHits: string[] = [];
+
+    const { http: rawHttp, HttpResponse: RawHttpResponse } = await import('msw');
+    server.use(
+      ...getHandlers({ useMock: true, disabledGroups: 'member' }),
+      rawHttp.all('*', ({ request }) => {
+        bypassedBackendHits.push(`${request.method} ${new URL(request.url).pathname}`);
+        return RawHttpResponse.json(
+          {
+            success: false,
+            error: { code: 'UNAUTHORIZED', message: 'Handled by real backend' },
+            meta: { timestamp: '2026-12-10T09:30:00Z', requestId: 'req_real_be' },
+          },
+          { status: 401 },
+        );
+      }),
+    );
+
+    setAuthSession({
+      accessToken: 'jwt_member',
+      refreshToken: null,
+      user: {
+        id: 1001,
+        email: 'an.nguyen@email.com',
+        fullName: 'Nguyen Van An',
+        role: 'MEMBER',
+        status: 'ACTIVE',
+        loyaltyPoints: 0,
+      },
+    });
+    const client = createApiClient();
+
+    // Flight mock remains active when only member is disabled
+    const airportsRes = await client.GET('/public/airports', {
+      params: { query: { q: 'SGN' } },
+    });
+    expect(airportsRes.data?.data[0]?.codeIata).toBe('SGN');
+
+    // Member endpoints bypass MSW and reach the real backend catch-all
+    const profileRes = await client.GET('/member/profile');
+    expect(profileRes.response.status).toBe(401);
+
+    const savedRes = await client.GET('/member/saved-passengers');
+    expect(savedRes.response.status).toBe(401);
+
+    const bookingsRes = await client.GET('/member/bookings', {
+      params: { query: { tab: 'UPCOMING', page: 0, size: 10 } },
+    });
+    expect(bookingsRes.response.status).toBe(401);
+
+    expect(bypassedBackendHits).toEqual([
+      'GET /api/v1/member/profile',
+      'GET /api/v1/member/saved-passengers',
+      'GET /api/v1/member/bookings',
+    ]);
+  });
 });
