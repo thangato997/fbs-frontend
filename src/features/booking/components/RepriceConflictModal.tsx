@@ -111,7 +111,7 @@ export function RepriceConflictModal({
               {t('fareFamily.priceDifference')}
             </span>
             <span className="text-body font-bold text-brand-primary">
-              {repriceChange.priceDifference >= 0 ? '+' : ''}
+              {repriceChange.priceDifference > 0 ? '+' : ''}
               {formatVnd(repriceChange.priceDifference)}
             </span>
           </div>

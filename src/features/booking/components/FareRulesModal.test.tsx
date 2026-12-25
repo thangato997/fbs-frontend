@@ -142,4 +142,64 @@ describe('FE-08 FareRulesModal', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
+
+  it('fallback độc lập từng dòng hành lý khi chỉ có 1 note', async () => {
+    vi.spyOn(fareApi, 'fetchFlightFareRules').mockResolvedValue(
+      makeRules({
+        baggage: {
+          carryOnKg: 10,
+          carryOnNote: '1 kiện xách tay đặc biệt 10kg',
+          checkedBaggageKg: 23,
+        },
+        localizedSections: [],
+      }),
+    );
+
+    renderModal([{ flightId: 10214, fareClassId: 3001 }]);
+
+    expect(await screen.findByText('1 kiện xách tay đặc biệt 10kg')).toBeInTheDocument();
+    expect(screen.getByText('Hành lý ký gửi 23kg')).toBeInTheDocument();
+  });
+
+  it('hiển thị thêm minimumHoursBeforeDeparture khi exchange summaryText chưa đề cập', async () => {
+    vi.spyOn(fareApi, 'fetchFlightFareRules').mockResolvedValue(
+      makeRules({
+        exchangePolicy: {
+          allowed: true,
+          feeBeforeFlight: 360000,
+          minimumHoursBeforeDeparture: 3,
+          summaryText: 'Đổi vé chịu phí 360.000đ + chênh lệch giá vé.',
+        },
+        localizedSections: [],
+      }),
+    );
+
+    renderModal([{ flightId: 10214, fareClassId: 3001 }]);
+
+    expect(
+      await screen.findByText('Đổi vé chịu phí 360.000đ + chênh lệch giá vé.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Đổi vé trước khởi hành tối thiểu 3 giờ')).toBeInTheDocument();
+  });
+
+  it('không lặp minimumHoursBeforeDeparture khi exchange summaryText tiếng Việt đã chứa số giờ', async () => {
+    vi.spyOn(fareApi, 'fetchFlightFareRules').mockResolvedValue(
+      makeRules({
+        exchangePolicy: {
+          allowed: true,
+          feeBeforeFlight: 360000,
+          minimumHoursBeforeDeparture: 3,
+          summaryText: 'Đổi vé trước 3 giờ khởi hành, phí 360.000đ.',
+        },
+        localizedSections: [],
+      }),
+    );
+
+    renderModal([{ flightId: 10214, fareClassId: 3001 }]);
+
+    expect(
+      await screen.findByText('Đổi vé trước 3 giờ khởi hành, phí 360.000đ.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Đổi vé trước khởi hành tối thiểu 3 giờ')).not.toBeInTheDocument();
+  });
 });

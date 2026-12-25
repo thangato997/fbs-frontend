@@ -7,6 +7,11 @@ export type RepriceRequest = components['schemas']['RepriceRequest'];
 export type RepriceData = components['schemas']['RepriceData'];
 export type RepriceConflictResponse = components['schemas']['RepriceConflictResponse'];
 
+export interface RepriceResult {
+  data: RepriceData;
+  serverTimestamp?: string;
+}
+
 export class RepriceApiError extends Error {
   status: number;
   conflictBody?: RepriceConflictResponse;
@@ -37,7 +42,7 @@ export async function fetchFlightFareRules(
   return data.data;
 }
 
-export async function postRepriceItinerary(payload: RepriceRequest): Promise<RepriceData> {
+export async function postRepriceItinerary(payload: RepriceRequest): Promise<RepriceResult> {
   const { data, error, response } = await apiClient.POST('/public/flights/reprice', {
     body: payload,
   });
@@ -55,5 +60,8 @@ export async function postRepriceItinerary(payload: RepriceRequest): Promise<Rep
     );
   }
 
-  return data.data;
+  return {
+    data: data.data,
+    serverTimestamp: data.meta?.timestamp,
+  };
 }

@@ -9,6 +9,10 @@ export {
 } from './bookingWizard';
 export { PassengerInfoPage } from './PassengerInfoPage';
 export {
+  FareFamilyCard,
+  type FareFamilyCardProps,
+} from './components/FareFamilyCard';
+export {
   FareFamilyDrawer,
   type AcceptedPriceChangePayload,
   type FareFamilyDrawerProps,

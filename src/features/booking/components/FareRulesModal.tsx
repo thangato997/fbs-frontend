@@ -74,21 +74,23 @@ export function FareRulesModal({
           {data.map((rule, index) => {
             const target = targets[index];
 
-            const baggageLines = [rule.baggage.carryOnNote, rule.baggage.checkedBaggageNote].filter(
-              (line): line is string => Boolean(line?.trim()),
+            const carryOnLine =
+              rule.baggage.carryOnNote?.trim() ||
+              (typeof rule.baggage.carryOnKg === 'number'
+                ? t('fareFamily.carryOn', { kg: rule.baggage.carryOnKg })
+                : null);
+
+            const checkedLine =
+              rule.baggage.checkedBaggageNote?.trim() ||
+              (typeof rule.baggage.checkedBaggageKg === 'number'
+                ? rule.baggage.checkedBaggageKg > 0
+                  ? t('fareFamily.checkedBaggage', { kg: rule.baggage.checkedBaggageKg })
+                  : t('fareFamily.noCheckedBaggage')
+                : null);
+
+            const baggageLines = [carryOnLine, checkedLine].filter((line): line is string =>
+              Boolean(line),
             );
-            if (baggageLines.length === 0) {
-              if (typeof rule.baggage.carryOnKg === 'number') {
-                baggageLines.push(t('fareFamily.carryOn', { kg: rule.baggage.carryOnKg }));
-              }
-              if (typeof rule.baggage.checkedBaggageKg === 'number') {
-                baggageLines.push(
-                  rule.baggage.checkedBaggageKg > 0
-                    ? t('fareFamily.checkedBaggage', { kg: rule.baggage.checkedBaggageKg })
-                    : t('fareFamily.noCheckedBaggage'),
-                );
-              }
-            }
 
             const refundLines: string[] = [];
             if (rule.refundPolicy.summaryText?.trim()) {
@@ -117,8 +119,19 @@ export function FareRulesModal({
             }
 
             const exchangeLines: string[] = [];
-            if (rule.exchangePolicy.summaryText?.trim()) {
-              exchangeLines.push(rule.exchangePolicy.summaryText);
+            const exchangeSummary = rule.exchangePolicy.summaryText?.trim();
+            if (exchangeSummary) {
+              exchangeLines.push(exchangeSummary);
+              if (typeof rule.exchangePolicy.minimumHoursBeforeDeparture === 'number') {
+                const hours = rule.exchangePolicy.minimumHoursBeforeDeparture;
+                const mentionsHours = new RegExp(
+                  `(?<!\\d)${hours}\\s*(?:giờ|gio|h|hours?)(?![\\p{L}\\p{N}])`,
+                  'iu',
+                ).test(exchangeSummary);
+                if (!mentionsHours) {
+                  exchangeLines.push(t('fareFamily.exchangeMinimumHours', { hours }));
+                }
+              }
             } else if (rule.exchangePolicy.allowed === false) {
               exchangeLines.push(t('fareFamily.nonExchangeable'));
             } else if (rule.exchangePolicy.allowed === true) {

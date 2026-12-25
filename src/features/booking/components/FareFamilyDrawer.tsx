@@ -1,57 +1,32 @@
 import { useMutation } from '@tanstack/react-query';
-import {
-  AlertTriangle,
-  Armchair,
-  Briefcase,
-  Check,
-  Luggage,
-  RefreshCw,
-  RotateCcw,
-  X,
-} from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import type { components } from '@/api/generated/schema';
-import { Badge, Button, Drawer } from '@/components/ui';
+import { Button, Drawer } from '@/components/ui';
 import { formatVnd } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import {
   type FareFamilyOption,
   postRepriceItinerary,
   RepriceApiError,
-  type RepriceData,
   type RepriceRequest,
 } from '../api/fareApi';
+import {
+  type AcceptedPriceChangePayload,
+  buildLegSelectedSegments,
+  buildLegSelections,
+  calcTotalAllLegsAmount,
+  type FareFamilyLegSelection,
+  type FareFamilyProceedPayload,
+  type FlightItineraryCard,
+  hasEnoughSeats,
+  parsePriceChange,
+} from '../fareHelpers';
+import { FareFamilyCard } from './FareFamilyCard';
 import { FareRulesModal, type FareRulesTarget } from './FareRulesModal';
 import { RepriceConflictModal, type RepricePriceChangePayload } from './RepriceConflictModal';
 
-type FlightItineraryCard = components['schemas']['FlightItineraryCard'];
-
-export interface FareFamilyLegSelection {
-  itinerary: FlightItineraryCard;
-  selectedFare: FareFamilyOption;
-}
-
-export interface AcceptedPriceChangePayload extends RepricePriceChangePayload {
-  /** Timestamp của response 409 để tính clock offset theo BR-08. */
-  serverTimestamp?: string;
-}
-
-export type FareFamilyProceedPayload = {
-  itinerary: FlightItineraryCard;
-  selectedFare: FareFamilyOption;
-  /** Toàn bộ các leg đã được gửi trong lượt re-price (gồm cả leg hiện tại). */
-  legSelections: FareFamilyLegSelection[];
-} & (
-  | {
-      repriceData: RepriceData;
-      acceptedPriceChange?: never;
-    }
-  | {
-      acceptedPriceChange: AcceptedPriceChangePayload;
-      repriceData?: never;
-    }
-);
+export type { AcceptedPriceChangePayload, FareFamilyLegSelection, FareFamilyProceedPayload };
 
 export interface FareFamilyDrawerProps {
   open: boolean;
@@ -95,77 +70,24 @@ interface ConflictState {
   snapshot?: RepriceSnapshot;
 }
 
-function hasEnoughSeats(fare: FareFamilyOption, requiredSeats: number): boolean {
-  return fare.seatsAvailable > 0 && fare.seatsAvailable >= Math.max(1, requiredSeats);
+interface FareFamilyDrawerSessionProps extends Omit<FareFamilyDrawerProps, 'itinerary' | 'open'> {
+  itinerary: FlightItineraryCard;
+  selectionState: { itineraryId: string; fareClassId: number } | null;
+  onSelectFare: (itineraryId: string, fareClassId: number) => void;
 }
 
-/**
- * `FareFamilyOption` chỉ công bố tổng giá cho cả itinerary, không có giá từng physical segment.
- * Chia tổng tiền đã quote theo số segment để tổng `quotedTotalAmount` gửi lên bằng đúng giá hiển thị.
- */
-function splitQuotedTotal(total: number, partCount: number, index: number): number {
-  if (partCount <= 0) return 0;
-  const rounded = Math.round(total);
-  const base = Math.floor(rounded / partCount);
-  const remainder = rounded - base * partCount;
-  return base + (index < remainder ? 1 : 0);
-}
-
-function buildLegSelectedSegments(leg: FareFamilyLegSelection): RepriceRequest['selectedSegments'] {
-  const { itinerary, selectedFare } = leg;
-  const partCount = itinerary.segments.length;
-  if (partCount === 0) return [];
-
-  return itinerary.segments.map((segment, index) => ({
-    flightId: segment.flightId,
-    fareClassId: selectedFare.fareClassId,
-    quotedTotalAmount: splitQuotedTotal(selectedFare.totalAllInAllPassengers, partCount, index),
-  }));
-}
-
-function parsePriceChange(
-  rc: Partial<RepricePriceChangePayload> | null | undefined,
-): RepricePriceChangePayload | null {
-  if (!rc) return null;
-  if (
-    typeof rc.oldTotalAmount !== 'number' ||
-    typeof rc.newTotalAmount !== 'number' ||
-    typeof rc.newRepriceToken !== 'string' ||
-    !rc.newRepriceToken.trim() ||
-    !Number.isFinite(rc.oldTotalAmount) ||
-    !Number.isFinite(rc.newTotalAmount)
-  ) {
-    return null;
-  }
-
-  return {
-    oldTotalAmount: rc.oldTotalAmount,
-    newTotalAmount: rc.newTotalAmount,
-    priceDifference:
-      typeof rc.priceDifference === 'number' && Number.isFinite(rc.priceDifference)
-        ? rc.priceDifference
-        : rc.newTotalAmount - rc.oldTotalAmount,
-    newRepriceToken: rc.newRepriceToken,
-    expiresAt: typeof rc.expiresAt === 'string' ? rc.expiresAt : undefined,
-  };
-}
-
-export function FareFamilyDrawer({
-  open,
+function FareFamilyDrawerSession({
   onOpenChange,
   itinerary,
   passengers,
   additionalLegs,
   onProceedToBooking,
   onChooseAnotherFlight,
-}: FareFamilyDrawerProps) {
+  selectionState,
+  onSelectFare,
+}: FareFamilyDrawerSessionProps) {
   const { t } = useTranslation('booking');
   const { t: tCommon } = useTranslation('common');
-
-  const [selectionState, setSelectionState] = React.useState<{
-    itineraryId: string;
-    fareClassId: number;
-  } | null>(null);
 
   const [rulesTarget, setRulesTarget] = React.useState<{
     targets: FareRulesTarget[];
@@ -179,10 +101,18 @@ export function FareFamilyDrawer({
     code: null,
   });
 
+  const isActiveSessionRef = React.useRef(true);
+  React.useEffect(() => {
+    isActiveSessionRef.current = true;
+    return () => {
+      isActiveSessionRef.current = false;
+    };
+  }, []);
+
   const requiredSeats = passengers.adult + passengers.child;
 
   const selectedFare = React.useMemo(() => {
-    if (!itinerary || itinerary.fareFamilies.length === 0) return null;
+    if (itinerary.fareFamilies.length === 0) return null;
 
     if (selectionState && selectionState.itineraryId === itinerary.itineraryId) {
       const matched = itinerary.fareFamilies.find(
@@ -201,16 +131,18 @@ export function FareFamilyDrawer({
 
   const repriceMutation = useMutation({
     mutationFn: (variables: RepriceMutationVariables) => postRepriceItinerary(variables.payload),
-    onSuccess: (repriceData, variables) => {
-      if (!open) return;
-      if (itinerary?.itineraryId !== variables.snapshot.itinerary.itineraryId) return;
+    onSuccess: (result, variables) => {
+      if (!isActiveSessionRef.current) return;
       onOpenChange(false);
       onProceedToBooking({
         ...variables.snapshot,
-        repriceData,
+        repriceData: result.data,
+        serverTimestamp: result.serverTimestamp,
       });
     },
     onError: (error: unknown, variables: RepriceMutationVariables) => {
+      if (!isActiveSessionRef.current) return;
+
       if (error instanceof RepriceApiError && error.status === 409 && error.conflictBody?.error) {
         const body = error.conflictBody;
         const conflict = body.error;
@@ -257,21 +189,19 @@ export function FareFamilyDrawer({
     },
   });
 
-  if (!itinerary) return null;
-
   const totalPassengers = passengers.adult + passengers.child + passengers.infant;
   const routeLabel = `${itinerary.departure.airportCode} → ${itinerary.arrival.airportCode}`;
+  const previewLegSelections = selectedFare
+    ? buildLegSelections(itinerary, selectedFare, additionalLegs)
+    : [];
+  const hasMultipleLegs = previewLegSelections.length > 1;
+  const totalAllLegsAmount = calcTotalAllLegsAmount(previewLegSelections);
 
   const handleConfirmSelection = () => {
     if (!selectedFare || repriceMutation.isPending) return;
     if (!hasEnoughSeats(selectedFare, requiredSeats)) return;
 
-    const legSelections = [
-      ...(additionalLegs ?? []).filter(
-        (leg) => leg.itinerary.itineraryId !== itinerary.itineraryId,
-      ),
-      { itinerary, selectedFare },
-    ];
+    const legSelections = buildLegSelections(itinerary, selectedFare, additionalLegs);
     const selectedSegments = legSelections.flatMap(buildLegSelectedSegments);
     if (selectedSegments.length === 0) return;
 
@@ -313,7 +243,7 @@ export function FareFamilyDrawer({
   return (
     <>
       <Drawer
-        open={open}
+        open
         onOpenChange={handleDrawerOpenChange}
         title={t('fareFamily.drawerTitle')}
         description={t('fareFamily.drawerDescription', { route: routeLabel })}
@@ -323,11 +253,24 @@ export function FareFamilyDrawer({
             {selectedFare && (
               <div>
                 <p className="text-small text-text-muted">
-                  {t('fareFamily.totalAllPassengers', { count: totalPassengers })}
+                  {hasMultipleLegs
+                    ? t('fareFamily.totalAllLegsPassengers', {
+                        legs: previewLegSelections.length,
+                        count: totalPassengers,
+                      })
+                    : t('fareFamily.totalAllPassengers', { count: totalPassengers })}
                 </p>
                 <p className="text-h3 font-bold text-brand-primary">
-                  {formatVnd(selectedFare.totalAllInAllPassengers)}
+                  {formatVnd(totalAllLegsAmount)}
                 </p>
+                {hasMultipleLegs && (
+                  <p className="text-micro text-text-muted">
+                    {t('fareFamily.currentLegAmount', {
+                      route: routeLabel,
+                      amount: formatVnd(selectedFare.totalAllInAllPassengers),
+                    })}
+                  </p>
+                )}
               </div>
             )}
             <div className="flex items-center justify-end gap-2">
@@ -380,171 +323,29 @@ export function FareFamilyDrawer({
             itinerary.fareFamilies.length >= 4 && 'md:grid-cols-2 xl:grid-cols-4',
           )}
         >
-          {itinerary.fareFamilies.map((fare) => {
-            const isSelected = fare.fareClassId === selectedFare?.fareClassId;
-            const isSoldOut = fare.seatsAvailable <= 0;
-            const lacksSeats = !isSoldOut && !hasEnoughSeats(fare, requiredSeats);
-            const isUnavailable = isSoldOut || lacksSeats;
-
-            return (
-              <div
-                key={fare.fareClassId}
-                data-slot="fare-family-card"
-                className={cn(
-                  'flex flex-col justify-between rounded-lg border p-4 transition-all',
-                  isSelected
-                    ? 'border-2 border-brand-primary bg-brand-primary-light/30 shadow-sm'
-                    : 'border-border bg-surface hover:border-brand-primary/50',
-                  isUnavailable && 'opacity-60',
-                )}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-h3 font-bold text-brand-navy">{fare.fareFamilyName}</h3>
-                      <p className="text-small text-text-muted">{fare.cabinClass}</p>
-                    </div>
-                    {fare.isPopular && (
-                      <Badge variant="default" className="bg-brand-primary text-white">
-                        {t('fareFamily.popularBadge')}
-                      </Badge>
-                    )}
-                  </div>
-
-                  <div className="border-b border-border pb-3">
-                    <p className="text-h2 font-bold text-brand-primary">
-                      {formatVnd(fare.totalAllInPerAdult)}
-                    </p>
-                    <p className="text-small text-text-muted">{t('fareFamily.allInPerAdult')}</p>
-                    <p
-                      className={cn(
-                        'mt-1 text-small font-semibold',
-                        isUnavailable ? 'text-semantic-danger-foreground' : 'text-semantic-warning',
-                      )}
-                    >
-                      {isSoldOut
-                        ? t('fareFamily.soldOut')
-                        : lacksSeats
-                          ? t('fareFamily.notEnoughSeats', {
-                              count: fare.seatsAvailable,
-                              required: Math.max(1, requiredSeats),
-                            })
-                          : t('fareFamily.seatsLeft', { count: fare.seatsAvailable })}
-                    </p>
-                  </div>
-
-                  <ul className="space-y-2.5 text-small text-text-primary">
-                    <li className="flex items-start gap-2">
-                      <Briefcase className="mt-0.5 size-4 shrink-0 text-brand-primary" />
-                      <span>{t('fareFamily.carryOn', { kg: fare.carryOnKg })}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Luggage
-                        className={cn(
-                          'mt-0.5 size-4 shrink-0',
-                          fare.checkedBaggageKg > 0 ? 'text-semantic-success' : 'text-text-muted',
-                        )}
-                      />
-                      <span>
-                        {fare.checkedBaggageKg > 0
-                          ? t('fareFamily.checkedBaggage', { kg: fare.checkedBaggageKg })
-                          : t('fareFamily.noCheckedBaggage')}
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Armchair
-                        className={cn(
-                          'mt-0.5 size-4 shrink-0',
-                          fare.seatSelectionFree ? 'text-semantic-success' : 'text-text-muted',
-                        )}
-                      />
-                      <span>
-                        {fare.seatSelectionFree
-                          ? t('fareFamily.freeSeat')
-                          : t('fareFamily.paidSeat')}
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      {fare.refundable ? (
-                        <RotateCcw className="mt-0.5 size-4 shrink-0 text-semantic-success" />
-                      ) : (
-                        <X className="mt-0.5 size-4 shrink-0 text-semantic-danger" />
-                      )}
-                      <span>
-                        {fare.refundable
-                          ? t('fareFamily.refundableWithFee', {
-                              fee: formatVnd(fare.refundFee ?? 0),
-                            })
-                          : t('fareFamily.nonRefundable')}
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      {fare.exchangeable ? (
-                        <RefreshCw className="mt-0.5 size-4 shrink-0 text-semantic-success" />
-                      ) : (
-                        <X className="mt-0.5 size-4 shrink-0 text-semantic-danger" />
-                      )}
-                      <span>
-                        {fare.exchangeable
-                          ? (fare.exchangeFee ?? 0) > 0
-                            ? t('fareFamily.exchangeableWithFee', {
-                                fee: formatVnd(fare.exchangeFee ?? 0),
-                              })
-                            : t('fareFamily.exchangeableFree')
-                          : t('fareFamily.nonExchangeable')}
-                      </span>
-                    </li>
-                    {fare.highlights.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        {item.included ? (
-                          <Check className="mt-0.5 size-4 shrink-0 text-semantic-success" />
-                        ) : (
-                          <X className="mt-0.5 size-4 shrink-0 text-text-muted" />
-                        )}
-                        <span>{item.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-5 space-y-2 pt-3">
-                  <button
-                    type="button"
-                    disabled={repriceMutation.isPending}
-                    onClick={() =>
-                      setRulesTarget({
-                        targets: itinerary.segments.map((segment) => ({
-                          flightId: segment.flightId,
-                          fareClassId: fare.fareClassId,
-                          flightNumber: segment.flightNumber,
-                        })),
-                        fareFamilyName: fare.fareFamilyName,
-                      })
-                    }
-                    className="w-full text-center text-small font-semibold text-brand-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {t('fareFamily.viewFareRules')}
-                  </button>
-
-                  <Button
-                    type="button"
-                    variant={isSelected ? 'default' : 'outlineBlue'}
-                    disabled={isUnavailable || repriceMutation.isPending}
-                    onClick={() => {
-                      setRepriceError(null);
-                      setSelectionState({
-                        itineraryId: itinerary.itineraryId,
-                        fareClassId: fare.fareClassId,
-                      });
-                    }}
-                    className="w-full"
-                  >
-                    {isSelected ? t('fareFamily.selectedPackage') : t('fareFamily.selectPackage')}
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
+          {itinerary.fareFamilies.map((fare) => (
+            <FareFamilyCard
+              key={fare.fareClassId}
+              fare={fare}
+              isSelected={fare.fareClassId === selectedFare?.fareClassId}
+              requiredSeats={requiredSeats}
+              disabled={repriceMutation.isPending}
+              onSelect={() => {
+                setRepriceError(null);
+                onSelectFare(itinerary.itineraryId, fare.fareClassId);
+              }}
+              onViewRules={() =>
+                setRulesTarget({
+                  targets: itinerary.segments.map((segment) => ({
+                    flightId: segment.flightId,
+                    fareClassId: fare.fareClassId,
+                    flightNumber: segment.flightNumber,
+                  })),
+                  fareFamilyName: fare.fareFamilyName,
+                })
+              }
+            />
+          ))}
         </div>
       </Drawer>
 
@@ -567,5 +368,36 @@ export function FareFamilyDrawer({
         onChooseAnotherFlight={handleChooseAnotherFlight}
       />
     </>
+  );
+}
+
+export function FareFamilyDrawer({
+  open,
+  itinerary,
+  onOpenChange,
+  passengers,
+  additionalLegs,
+  onProceedToBooking,
+  onChooseAnotherFlight,
+}: FareFamilyDrawerProps) {
+  const [selectionState, setSelectionState] = React.useState<{
+    itineraryId: string;
+    fareClassId: number;
+  } | null>(null);
+
+  if (!open || !itinerary) return null;
+
+  return (
+    <FareFamilyDrawerSession
+      key={itinerary.itineraryId}
+      itinerary={itinerary}
+      onOpenChange={onOpenChange}
+      passengers={passengers}
+      additionalLegs={additionalLegs}
+      onProceedToBooking={onProceedToBooking}
+      onChooseAnotherFlight={onChooseAnotherFlight}
+      selectionState={selectionState}
+      onSelectFare={(itineraryId, fareClassId) => setSelectionState({ itineraryId, fareClassId })}
+    />
   );
 }

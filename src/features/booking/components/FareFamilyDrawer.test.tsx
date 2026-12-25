@@ -128,6 +128,13 @@ const makeRepriceData = (overrides: Partial<RepriceData> = {}): RepriceData => (
   ...overrides,
 });
 
+const makeRepriceResult = (
+  overrides: Partial<RepriceData> = {},
+  serverTimestamp = '2026-12-20T07:00:00Z',
+): fareApi.RepriceResult => ({
+  data: makeRepriceData(overrides),
+  serverTimestamp,
+});
 function makeConflictError(
   code: 'PRICE_CHANGED' | 'OUT_OF_SEATS',
   options: {
@@ -220,7 +227,7 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
     });
     const spy = vi
       .spyOn(fareApi, 'postRepriceItinerary')
-      .mockResolvedValueOnce(makeRepriceData({ repriceToken: 'rp_all_legs' }));
+      .mockResolvedValueOnce(makeRepriceResult({ repriceToken: 'rp_all_legs' }, '2026-12-20T07:05:00Z'));
     const onProceed = vi.fn();
 
     renderDrawer({
@@ -228,6 +235,11 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
       additionalLegs: [{ itinerary: outbound, selectedFare: outbound.fareFamilies[0]! }],
       onProceedToBooking: onProceed,
     });
+
+    // Footer phải hiển thị tổng giá của tất cả các chặng (1.690.000 + 2.090.000 = 3.780.000)
+    expect(screen.getByText('Tổng cộng 2 chặng · 1 khách')).toBeInTheDocument();
+    expect(screen.getByText('3.780.000 ₫')).toBeInTheDocument();
+    expect(screen.getByText('Chặng SGN → HAN: 2.090.000 ₫')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục nhập hành khách' }));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
@@ -242,12 +254,13 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
     await waitFor(() => expect(onProceed).toHaveBeenCalledTimes(1));
     const payload = onProceed.mock.calls[0]![0];
     expect(payload.repriceData.repriceToken).toBe('rp_all_legs');
+    expect(payload.serverTimestamp).toBe('2026-12-20T07:05:00Z');
     expect(payload.acceptedPriceChange).toBeUndefined();
     expect(payload.legSelections).toHaveLength(2);
   });
 
   it('khóa thao tác khi re-price pending và dùng snapshot ban đầu', async () => {
-    const pending = deferred<RepriceData>();
+    const pending = deferred<fareApi.RepriceResult>();
     const spy = vi
       .spyOn(fareApi, 'postRepriceItinerary')
       .mockImplementationOnce(() => pending.promise);
@@ -271,7 +284,7 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
 
     await act(async () => {
-      pending.resolve(makeRepriceData());
+      pending.resolve(makeRepriceResult());
       await pending.promise;
     });
 
@@ -280,7 +293,7 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
   });
 
   it('bỏ qua kết quả nếu drawer đã đóng từ parent khi request đang chạy', async () => {
-    const pending = deferred<RepriceData>();
+    const pending = deferred<fareApi.RepriceResult>();
     vi.spyOn(fareApi, 'postRepriceItinerary').mockImplementationOnce(() => pending.promise);
     const client = makeQueryClient();
     const onProceed = vi.fn();
@@ -302,7 +315,108 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
     );
 
     await act(async () => {
-      pending.resolve(makeRepriceData());
+      pending.resolve(makeRepriceResult());
+      await pending.promise;
+    });
+    expect(onProceed).not.toHaveBeenCalled();
+  });
+
+  it('bỏ qua lỗi 409 nếu drawer đã đóng hoặc đổi chuyến bay khi request đang chạy', async () => {
+    const pendingClosed = deferred<fareApi.RepriceResult>();
+    vi.spyOn(fareApi, 'postRepriceItinerary').mockImplementationOnce(() => pendingClosed.promise);
+    const client = makeQueryClient();
+    const onProceed = vi.fn();
+    const baseProps: FareFamilyDrawerProps = {
+      open: true,
+      onOpenChange: vi.fn(),
+      itinerary: makeItinerary({ itineraryId: 'itin_old' }),
+      passengers: { adult: 1, child: 0, infant: 0 },
+      onProceedToBooking: onProceed,
+    };
+
+    const view = renderWithQuery(<FareFamilyDrawer {...baseProps} />, client);
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục nhập hành khách' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Đang kiểm tra giá vé...' })).toBeDisabled(),
+    );
+
+    // Parent đóng drawer trước khi request cũ trả về 409
+    view.rerender(
+      <QueryClientProvider client={client}>
+        <FareFamilyDrawer {...baseProps} open={false} />
+      </QueryClientProvider>,
+    );
+
+    await act(async () => {
+      pendingClosed.reject(makeConflictError('PRICE_CHANGED'));
+      await pendingClosed.promise.catch(() => undefined);
+    });
+    expect(screen.queryByText('Giá vé vừa được cập nhật từ hãng hàng không')).not.toBeInTheDocument();
+    expect(onProceed).not.toHaveBeenCalled();
+
+    // Mở lại và đổi sang itinerary mới khi request cũ trả về OUT_OF_SEATS
+    const pendingSwitched = deferred<fareApi.RepriceResult>();
+    vi.spyOn(fareApi, 'postRepriceItinerary').mockImplementationOnce(() => pendingSwitched.promise);
+    view.rerender(
+      <QueryClientProvider client={client}>
+        <FareFamilyDrawer {...baseProps} open />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục nhập hành khách' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Đang kiểm tra giá vé...' })).toBeDisabled(),
+    );
+
+    view.rerender(
+      <QueryClientProvider client={client}>
+        <FareFamilyDrawer
+          {...baseProps}
+          open
+          itinerary={makeItinerary({ itineraryId: 'itin_new' })}
+        />
+      </QueryClientProvider>,
+    );
+
+    await act(async () => {
+      pendingSwitched.reject(makeConflictError('OUT_OF_SEATS'));
+      await pendingSwitched.promise.catch(() => undefined);
+    });
+    expect(screen.queryByText('Hạng vé đã hết chỗ')).not.toBeInTheDocument();
+    expect(onProceed).not.toHaveBeenCalled();
+  });
+
+  it('bỏ qua kết quả cũ nếu drawer đóng và mở lại cùng một itineraryId khi request đang chạy', async () => {
+    const pending = deferred<fareApi.RepriceResult>();
+    vi.spyOn(fareApi, 'postRepriceItinerary').mockImplementationOnce(() => pending.promise);
+    const client = makeQueryClient();
+    const onProceed = vi.fn();
+    const baseProps: FareFamilyDrawerProps = {
+      open: true,
+      onOpenChange: vi.fn(),
+      itinerary: makeItinerary({ itineraryId: 'itin_same' }),
+      passengers: { adult: 1, child: 0, infant: 0 },
+      onProceedToBooking: onProceed,
+    };
+
+    const view = renderWithQuery(<FareFamilyDrawer {...baseProps} />, client);
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục nhập hành khách' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Đang kiểm tra giá vé...' })).toBeDisabled(),
+    );
+
+    view.rerender(
+      <QueryClientProvider client={client}>
+        <FareFamilyDrawer {...baseProps} open={false} />
+      </QueryClientProvider>,
+    );
+    view.rerender(
+      <QueryClientProvider client={client}>
+        <FareFamilyDrawer {...baseProps} open />
+      </QueryClientProvider>,
+    );
+
+    await act(async () => {
+      pending.resolve(makeRepriceResult());
       await pending.promise;
     });
     expect(onProceed).not.toHaveBeenCalled();
@@ -312,7 +426,7 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
     const spy = vi
       .spyOn(fareApi, 'postRepriceItinerary')
       .mockRejectedValueOnce(new fareApi.RepriceApiError('Backend exploded', 500))
-      .mockResolvedValueOnce(makeRepriceData({ repriceToken: 'rp_retry_ok' }));
+      .mockResolvedValueOnce(makeRepriceResult({ repriceToken: 'rp_retry_ok' }));
     const onProceed = vi.fn();
     renderDrawer({ onProceedToBooking: onProceed });
 
@@ -424,5 +538,58 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
     });
 
     expect(screen.getByRole('button', { name: 'Tiếp tục nhập hành khách' })).toBeDisabled();
+  });
+
+  it('mở FareRulesModal từ nút trong FareFamilyDrawer và gọi API cho các segment', async () => {
+    const spy = vi.spyOn(fareApi, 'fetchFlightFareRules').mockResolvedValue({
+      flightId: 10214,
+      fareClassId: 3001,
+      classCode: 'ECO_LITE',
+      fareFamilyName: 'Eco Lite',
+      cabinClass: 'ECONOMY',
+      baggage: { carryOnKg: 7, checkedBaggageKg: 0 },
+      refundPolicy: { allowed: false },
+      exchangePolicy: { allowed: true, feeBeforeFlight: 450000 },
+      localizedSections: [],
+    });
+
+    renderDrawer();
+    const viewRulesButtons = screen.getAllByRole('button', { name: 'Xem điều kiện vé chi tiết' });
+    fireEvent.click(viewRulesButtons[0]!);
+
+    expect(await screen.findByText('Điều kiện giá vé — Eco Lite')).toBeInTheDocument();
+    expect(await screen.findByText('Hành lý xách tay 7kg')).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledWith(10214, 3001);
+  });
+
+  it('phân biệt rõ phí hoàn/đổi = 0, > 0, null và dùng màu đạt contrast WCAG cho seatsLeft', () => {
+    const itinerary = makeItinerary({
+      fareFamilies: [
+        makeFare(3001, 'Flex Free', {
+          seatsAvailable: 6,
+          refundable: true,
+          refundFee: 0,
+          exchangeable: true,
+          exchangeFee: 0,
+        }),
+        makeFare(3002, 'Null Fees', {
+          seatsAvailable: 6,
+          refundable: true,
+          refundFee: null,
+          exchangeable: true,
+          exchangeFee: null,
+        }),
+      ],
+    });
+    renderDrawer({ itinerary });
+
+    expect(screen.getByText('Miễn phí hoàn vé')).toBeInTheDocument();
+    expect(screen.getByText('Miễn phí đổi vé (thu chênh lệch)')).toBeInTheDocument();
+    expect(screen.getByText('Có thể hoàn vé')).toBeInTheDocument();
+    expect(screen.getByText('Có thể đổi vé')).toBeInTheDocument();
+    expect(screen.queryByText('Hoàn vé (phí 0 ₫)')).not.toBeInTheDocument();
+
+    const seatsLabels = screen.getAllByText('Còn 6 ghế');
+    expect(seatsLabels[0]).toHaveClass('text-semantic-warning-foreground');
   });
 });
