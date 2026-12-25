@@ -224,8 +224,53 @@ export const flightHandlers: HttpHandler[] = [
     });
   }),
 
-  openapiHttp.post('/public/flights/reprice', ({ response }) =>
-    response(200).json({
+  openapiHttp.post('/public/flights/reprice', async ({ request, response }) => {
+    const scenarioHeader = request.headers.get('x-mock-scenario');
+    const body = (await request.json().catch(() => ({}))) as {
+      selectedSegments?: Array<{ fareClassId?: number; quotedTotalAmount?: number }>;
+    };
+    const selectedSegments = body.selectedSegments ?? [];
+    const fareClassIds = new Set(selectedSegments.map((segment) => segment.fareClassId));
+    const quotedTotalAmount =
+      selectedSegments.reduce(
+        (total, segment) =>
+          total + (typeof segment.quotedTotalAmount === 'number' ? segment.quotedTotalAmount : 0),
+        0,
+      ) || 2090000;
+
+    // Scenario 409: PRICE_CHANGED (header x-mock-scenario: PRICE_CHANGED hoặc fareClassId = 9001)
+    if (scenarioHeader === 'PRICE_CHANGED' || fareClassIds.has(9001)) {
+      const newTotalAmount = quotedTotalAmount + 200000;
+      return response(409).json({
+        success: false,
+        error: {
+          code: 'PRICE_CHANGED',
+          message: 'Giá vé vừa được cập nhật từ hãng hàng không.',
+          repriceChange: {
+            oldTotalAmount: quotedTotalAmount,
+            newTotalAmount,
+            priceDifference: newTotalAmount - quotedTotalAmount,
+            newRepriceToken: 'rp_mock_409',
+            expiresAt: new Date(Date.now() + 600_000).toISOString(),
+          },
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    // Scenario 409: OUT_OF_SEATS (header x-mock-scenario: OUT_OF_SEATS hoặc fareClassId = 9002)
+    if (scenarioHeader === 'OUT_OF_SEATS' || fareClassIds.has(9002)) {
+      return response(409).json({
+        success: false,
+        error: {
+          code: 'OUT_OF_SEATS',
+          message: 'Hạng vé bạn chọn vừa hết chỗ trống.',
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    return response(200).json({
       success: true,
       data: {
         repriceToken: 'rp_xyz123',
@@ -264,6 +309,6 @@ export const flightHandlers: HttpHandler[] = [
         },
       },
       meta: createMockMeta(),
-    }),
-  ),
+    });
+  }),
 ];
