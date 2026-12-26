@@ -1,5 +1,5 @@
 export { HomePage } from './HomePage';
-export { SearchPlaceholderPage } from './SearchPlaceholderPage';
+export { SearchResultsPage } from './SearchResultsPage';
 export { AIRPORT_AUTOCOMPLETE_DEBOUNCE_MS } from './components/AirportAutocomplete';
 export { PassengerStepper } from './components/PassengerStepper';
 export {

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { useBookingStore } from '@/stores/useBookingStore';
+import { useBookingStore, type BookingSearchCriteria } from '@/stores/useBookingStore';
 import { AirportAutocomplete } from './AirportAutocomplete';
 import { PassengerStepper } from './PassengerStepper';
 import {
@@ -20,6 +20,14 @@ import {
   type SearchFormValues,
 } from '../searchParams';
 import { createSearchFormSchema, getLocalTodayIsoDate } from '../searchSchema';
+
+export interface SearchWidgetProps {
+  initialCriteria?: BookingSearchCriteria | null;
+  initialOriginLabel?: string;
+  initialDestinationLabel?: string;
+  onSubmitted?: (criteria: BookingSearchCriteria) => void;
+  className?: string;
+}
 
 const DEFAULT_VALUES: SearchFormValues = {
   tripType: 'ROUND_TRIP',
@@ -35,12 +43,53 @@ const DEFAULT_VALUES: SearchFormValues = {
   cabinClass: 'ECONOMY',
 };
 
-export function SearchWidget() {
+function buildInitialValues(
+  initialCriteria?: BookingSearchCriteria | null,
+  initialOriginLabel?: string,
+  initialDestinationLabel?: string,
+): SearchFormValues {
+  if (!initialCriteria) {
+    return DEFAULT_VALUES;
+  }
+
+  const outbound = initialCriteria.segments[0];
+  const inbound = initialCriteria.segments[1];
+  const originLabel = outbound ? initialOriginLabel || outbound.origin : '';
+  const destinationLabel = outbound ? initialDestinationLabel || outbound.destination : '';
+
+  return {
+    tripType: initialCriteria.tripType === 'ONE_WAY' ? 'ONE_WAY' : 'ROUND_TRIP',
+    origin: outbound ? { codeIata: outbound.origin, displayLabel: originLabel } : null,
+    originText: originLabel,
+    destination: outbound
+      ? { codeIata: outbound.destination, displayLabel: destinationLabel }
+      : null,
+    destinationText: destinationLabel,
+    departDate: outbound?.departDate ?? '',
+    returnDate: initialCriteria.tripType === 'ROUND_TRIP' ? (inbound?.departDate ?? '') : '',
+    adult: initialCriteria.passengers.adult ?? 1,
+    child: initialCriteria.passengers.child ?? 0,
+    infant: initialCriteria.passengers.infant ?? 0,
+    cabinClass: initialCriteria.cabinClass,
+  };
+}
+
+export function SearchWidget({
+  initialCriteria,
+  initialOriginLabel,
+  initialDestinationLabel,
+  onSubmitted,
+  className,
+}: SearchWidgetProps = {}) {
   const { t } = useTranslation('flight');
   const navigate = useNavigate();
   const todayIso = getLocalTodayIsoDate();
 
   const schema = useMemo(() => createSearchFormSchema(t, todayIso), [t, todayIso]);
+  const defaultValues = useMemo(
+    () => buildInitialValues(initialCriteria, initialOriginLabel, initialDestinationLabel),
+    [initialCriteria, initialOriginLabel, initialDestinationLabel],
+  );
 
   const {
     control,
@@ -52,7 +101,7 @@ export function SearchWidget() {
     formState: { errors, submitCount },
   } = useForm<SearchFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues,
     mode: 'onSubmit',
     reValidateMode: 'onChange',
   });
@@ -109,6 +158,7 @@ export function SearchWidget() {
     bookingStore.setSearchCriteria(criteria);
     const query = buildSearchQueryParams(criteria).toString();
     void navigate(`${SEARCH_PATH}?${query}`);
+    onSubmitted?.(criteria);
   };
 
   const cabinOptions = CABIN_CLASSES.map((value) => ({
@@ -124,7 +174,10 @@ export function SearchWidget() {
       noValidate
       onSubmit={handleSubmit(onSubmit)}
       aria-label={t('search.submit')}
-      className="rounded-2xl border border-border bg-surface p-4 shadow-floating sm:p-6"
+      className={cn(
+        'rounded-2xl border border-border bg-surface p-4 shadow-floating sm:p-6',
+        className,
+      )}
     >
       <div
         role="tablist"

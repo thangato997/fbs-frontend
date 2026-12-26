@@ -18,7 +18,7 @@ import {
   SUPER_ADMIN_ROLES,
 } from '@/features/auth';
 import { BookingResultPage, PassengerInfoPage } from '@/features/booking';
-import { HomePage, SearchPlaceholderPage } from '@/features/flight';
+import { HomePage, SearchResultsPage } from '@/features/flight';
 import { MemberBookingsPage, MemberLayout, MemberProfilePage } from '@/features/member';
 
 function PlaceholderPage({
@@ -91,7 +91,7 @@ export function AppRoutes() {
             <Route path="*" element={<Navigate to="/member/profile" replace />} />
           </Route>
         </Route>
-        <Route path="/search" element={<SearchPlaceholderPage />} />
+        <Route path="/search" element={<SearchResultsPage />} />
         <Route
           path="/flights"
           element={
