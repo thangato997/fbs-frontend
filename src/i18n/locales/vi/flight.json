@@ -82,5 +82,93 @@
   "searchPage": {
     "title": "Kết quả tìm chuyến bay",
     "description": "Danh sách chuyến bay phù hợp với tiêu chí tìm kiếm sẽ hiển thị tại đây."
+  },
+  "results": {
+    "compactBar": {
+      "editSearch": "Đổi tìm kiếm",
+      "closeEditSearch": "Đóng",
+      "departPrefix": "Đi: {{date}}",
+      "returnPrefix": "Về: {{date}}"
+    },
+    "roundTrip": {
+      "stepAriaLabel": "Các bước chọn chuyến khứ hồi",
+      "stepOutbound": "1. Chọn chặng đi",
+      "stepReturn": "2. Chọn chặng về",
+      "selectedOutboundBadge": "Chặng đi đã chọn",
+      "changeOutbound": "Đổi chặng đi",
+      "selectOutboundConfirm": "Chọn chặng đi & tiếp tục",
+      "outboundLegHeading": "Chọn chuyến bay chiều đi: {{origin}} → {{destination}}",
+      "returnLegHeading": "Chọn chuyến bay chiều về: {{origin}} → {{destination}}"
+    },
+    "filters": {
+      "title": "Bộ lọc nâng cao",
+      "reset": "Đặt lại",
+      "openMobile": "Bộ lọc",
+      "mobileDrawerTitle": "Bộ lọc chuyến bay",
+      "mobileDrawerDescription": "Kết hợp nhiều tiêu chí để thu hẹp danh sách chuyến bay phù hợp.",
+      "applyMobile": "Xem {{count}} chuyến bay",
+      "stopsTitle": "Số điểm dừng",
+      "stopLabels": {
+        "0": "Bay thẳng",
+        "1": "1 điểm dừng",
+        "2": "2+ điểm dừng"
+      },
+      "airlinesTitle": "Hãng hàng không",
+      "airlineCount": "{{count}} chuyến",
+      "departureTimeTitle": "Khung giờ cất cánh",
+      "arrivalTimeTitle": "Khung giờ hạ cánh",
+      "localTimeHint": "Theo giờ địa phương tại sân bay",
+      "timeSlots": {
+        "EARLY_MORNING": "Sáng sớm",
+        "MORNING": "Buổi sáng",
+        "AFTERNOON": "Buổi chiều",
+        "EVENING": "Buổi tối"
+      },
+      "priceRangeTitle": "Khoảng giá All-in",
+      "minPriceLabel": "Giá tối thiểu",
+      "maxPriceLabel": "Giá tối đa",
+      "noPriceRange": "Không có dữ liệu khoảng giá"
+    },
+    "sort": {
+      "label": "Sắp xếp:",
+      "options": {
+        "PRICE_ASC": "Giá thấp nhất",
+        "DURATION_ASC": "Bay nhanh nhất",
+        "DEPARTURE_ASC": "Cất cánh sớm nhất",
+        "DEPARTURE_DESC": "Cất cánh muộn nhất"
+      },
+      "allInBadge": "Giá đã gồm Thuế & Phí (All-in)",
+      "resultCount_one": "Tìm thấy {{count}} chuyến bay",
+      "resultCount_other": "Tìm thấy {{count}} chuyến bay"
+    },
+    "card": {
+      "allInSubtitle": "Đã gồm thuế & phí / khách",
+      "selectFlight": "Chọn chuyến bay",
+      "soldOut": "Hết chỗ",
+      "showDetails": "Xem chi tiết hành trình",
+      "hideDetails": "Ẩn chi tiết hành trình",
+      "direct": "Bay thẳng",
+      "dayBadge_one": "+{{count}} ngày",
+      "dayBadge_other": "+{{count}} ngày",
+      "terminal": "Nhà ga {{terminal}}",
+      "flightDuration": "Thời gian bay: {{duration}}",
+      "layoverLabel": "Quá cảnh tại {{airport}} ({{code}}) · {{duration}}",
+      "mctMet": "Đạt thời gian nối chuyến tối thiểu (MCT)",
+      "mctWarning": "Thời gian nối chuyến ngắn (dưới MCT)"
+    },
+    "states": {
+      "loadingLabel": "Đang tải danh sách chuyến bay...",
+      "emptyFilteredTitle": "Không tìm thấy chuyến bay phù hợp với bộ lọc",
+      "emptyFilteredDescription": "Hãy thử nới rộng khoảng giá hoặc xóa bớt một số tiêu chí lọc để xem thêm lựa chọn.",
+      "clearFilters": "Xóa bộ lọc",
+      "emptyTitle": "Chưa có chuyến bay cho hành trình này",
+      "emptyDescription": "Vui lòng thử đổi ngày bay hoặc chọn sân bay khác.",
+      "errorTitle": "Không thể tải kết quả tìm kiếm",
+      "errorDescription": "Đã xảy ra lỗi khi lấy dữ liệu chuyến bay. Vui lòng thử lại.",
+      "retry": "Thử lại",
+      "invalidTitle": "Thiếu hoặc sai thông tin tìm kiếm",
+      "invalidDescription": "Vui lòng nhập đầy đủ điểm đi, điểm đến, ngày bay và số lượng hành khách hợp lệ.",
+      "backHome": "Quay về trang chủ"
+    }
   }
 }

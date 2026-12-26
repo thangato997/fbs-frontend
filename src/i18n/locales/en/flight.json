@@ -82,5 +82,93 @@
   "searchPage": {
     "title": "Flight search results",
     "description": "Flights matching your search criteria will be displayed here."
+  },
+  "results": {
+    "compactBar": {
+      "editSearch": "Edit search",
+      "closeEditSearch": "Close",
+      "departPrefix": "Depart: {{date}}",
+      "returnPrefix": "Return: {{date}}"
+    },
+    "roundTrip": {
+      "stepAriaLabel": "Round-trip selection steps",
+      "stepOutbound": "1. Outbound flight",
+      "stepReturn": "2. Return flight",
+      "selectedOutboundBadge": "Selected outbound",
+      "changeOutbound": "Change outbound",
+      "selectOutboundConfirm": "Select outbound & continue",
+      "outboundLegHeading": "Choose outbound flight: {{origin}} → {{destination}}",
+      "returnLegHeading": "Choose return flight: {{origin}} → {{destination}}"
+    },
+    "filters": {
+      "title": "Filters",
+      "reset": "Reset",
+      "openMobile": "Filters",
+      "mobileDrawerTitle": "Filter flights",
+      "mobileDrawerDescription": "Combine criteria to narrow down matching flights.",
+      "applyMobile": "Show {{count}} flights",
+      "stopsTitle": "Stops",
+      "stopLabels": {
+        "0": "Non-stop",
+        "1": "1 stop",
+        "2": "2+ stops"
+      },
+      "airlinesTitle": "Airlines",
+      "airlineCount": "{{count}} flights",
+      "departureTimeTitle": "Departure time",
+      "arrivalTimeTitle": "Arrival time",
+      "localTimeHint": "In airport local time",
+      "timeSlots": {
+        "EARLY_MORNING": "Early morning",
+        "MORNING": "Morning",
+        "AFTERNOON": "Afternoon",
+        "EVENING": "Evening"
+      },
+      "priceRangeTitle": "All-in price range",
+      "minPriceLabel": "Minimum price",
+      "maxPriceLabel": "Maximum price",
+      "noPriceRange": "No price range available"
+    },
+    "sort": {
+      "label": "Sort by:",
+      "options": {
+        "PRICE_ASC": "Lowest price",
+        "DURATION_ASC": "Shortest duration",
+        "DEPARTURE_ASC": "Earliest departure",
+        "DEPARTURE_DESC": "Latest departure"
+      },
+      "allInBadge": "Taxes & fees included (All-in)",
+      "resultCount_one": "{{count}} flight found",
+      "resultCount_other": "{{count}} flights found"
+    },
+    "card": {
+      "allInSubtitle": "Taxes & fees incl. / passenger",
+      "selectFlight": "Select flight",
+      "soldOut": "Sold out",
+      "showDetails": "View flight details",
+      "hideDetails": "Hide flight details",
+      "direct": "Non-stop",
+      "dayBadge_one": "+{{count}} day",
+      "dayBadge_other": "+{{count}} days",
+      "terminal": "Terminal {{terminal}}",
+      "flightDuration": "Duration: {{duration}}",
+      "layoverLabel": "Layover in {{airport}} ({{code}}) · {{duration}}",
+      "mctMet": "Meets minimum connection time (MCT)",
+      "mctWarning": "Short connection (below MCT)"
+    },
+    "states": {
+      "loadingLabel": "Loading flights...",
+      "emptyFilteredTitle": "No flights match your filters",
+      "emptyFilteredDescription": "Try widening the price range or clearing some filters to see more options.",
+      "clearFilters": "Clear filters",
+      "emptyTitle": "No flights found for this route",
+      "emptyDescription": "Please try another date or choose different airports.",
+      "errorTitle": "Unable to load search results",
+      "errorDescription": "Something went wrong while fetching flights. Please try again.",
+      "retry": "Retry",
+      "invalidTitle": "Missing or invalid search criteria",
+      "invalidDescription": "Please enter valid origin, destination, dates and passenger counts.",
+      "backHome": "Back to home"
+    }
   }
 }

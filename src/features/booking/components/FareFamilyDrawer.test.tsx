@@ -592,4 +592,27 @@ describe('FE-08 FareFamilyDrawer & Re-pricing', () => {
     const seatsLabels = screen.getAllByText('Còn 6 ghế');
     expect(seatsLabels[0]).toHaveClass('text-semantic-warning-foreground');
   });
+
+  it('chế độ mode="select" gọi onSelectFare mà không gọi API re-price', () => {
+    const spy = vi.spyOn(fareApi, 'postRepriceItinerary');
+    const onSelectFare = vi.fn();
+    const onProceed = vi.fn();
+    const onOpenChange = vi.fn();
+
+    renderDrawer({
+      mode: 'select',
+      confirmLabel: 'Chọn chặng đi & tiếp tục',
+      onSelectFare,
+      onProceedToBooking: onProceed,
+      onOpenChange,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn chặng đi & tiếp tục' }));
+
+    expect(spy).not.toHaveBeenCalled();
+    expect(onProceed).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onSelectFare).toHaveBeenCalledTimes(1);
+    expect(onSelectFare.mock.calls[0]![0].selectedFare.fareClassId).toBe(3002);
+  });
 });

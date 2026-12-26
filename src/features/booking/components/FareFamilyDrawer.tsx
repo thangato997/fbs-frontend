@@ -44,6 +44,16 @@ export interface FareFamilyDrawerProps {
   additionalLegs?: FareFamilyLegSelection[];
   onProceedToBooking: (payload: FareFamilyProceedPayload) => void;
   /**
+   * Chế độ hoạt động:
+   * - `reprice` (mặc định): gọi API re-price rồi chuyển sang `SCR-04`.
+   * - `select`: chỉ chọn gói giá cho chặng đi (`ROUND_TRIP`) mà chưa gọi re-price.
+   */
+  mode?: 'reprice' | 'select';
+  /** Nhãn tùy chỉnh cho nút xác nhận ở footer (ví dụ khi chọn chặng đi khứ hồi). */
+  confirmLabel?: string;
+  /** Callback khi chọn xong gói giá ở chế độ `mode="select"`. */
+  onSelectFare?: (selection: FareFamilyLegSelection) => void;
+  /**
    * Callback riêng khi user bấm "Chọn chuyến khác" hoặc "Quay lại danh sách chuyến bay"
    * trong modal Re-pricing 409 — tách biệt với hành động đóng drawer thông thường.
    */
@@ -70,10 +80,14 @@ interface ConflictState {
   snapshot?: RepriceSnapshot;
 }
 
-interface FareFamilyDrawerSessionProps extends Omit<FareFamilyDrawerProps, 'itinerary' | 'open'> {
+interface FareFamilyDrawerSessionProps extends Omit<
+  FareFamilyDrawerProps,
+  'itinerary' | 'open' | 'onSelectFare'
+> {
   itinerary: FlightItineraryCard;
   selectionState: { itineraryId: string; fareClassId: number } | null;
-  onSelectFare: (itineraryId: string, fareClassId: number) => void;
+  onSelectFareOption: (itineraryId: string, fareClassId: number) => void;
+  onConfirmSelectFare?: (selection: FareFamilyLegSelection) => void;
 }
 
 function FareFamilyDrawerSession({
@@ -81,10 +95,13 @@ function FareFamilyDrawerSession({
   itinerary,
   passengers,
   additionalLegs,
+  mode = 'reprice',
+  confirmLabel,
   onProceedToBooking,
   onChooseAnotherFlight,
   selectionState,
-  onSelectFare,
+  onSelectFareOption,
+  onConfirmSelectFare,
 }: FareFamilyDrawerSessionProps) {
   const { t } = useTranslation('booking');
   const { t: tCommon } = useTranslation('common');
@@ -201,6 +218,12 @@ function FareFamilyDrawerSession({
     if (!selectedFare || repriceMutation.isPending) return;
     if (!hasEnoughSeats(selectedFare, requiredSeats)) return;
 
+    if (mode === 'select') {
+      onOpenChange(false);
+      onConfirmSelectFare?.({ itinerary, selectedFare });
+      return;
+    }
+
     const legSelections = buildLegSelections(itinerary, selectedFare, additionalLegs);
     const selectedSegments = legSelections.flatMap(buildLegSelectedSegments);
     if (selectedSegments.length === 0) return;
@@ -291,7 +314,7 @@ function FareFamilyDrawerSession({
               >
                 {repriceMutation.isPending
                   ? t('fareFamily.checkingPrice')
-                  : t('fareFamily.continueToPassengers')}
+                  : (confirmLabel ?? t('fareFamily.continueToPassengers'))}
               </Button>
             </div>
           </div>
@@ -332,7 +355,7 @@ function FareFamilyDrawerSession({
               disabled={repriceMutation.isPending}
               onSelect={() => {
                 setRepriceError(null);
-                onSelectFare(itinerary.itineraryId, fare.fareClassId);
+                onSelectFareOption(itinerary.itineraryId, fare.fareClassId);
               }}
               onViewRules={() =>
                 setRulesTarget({
@@ -377,6 +400,9 @@ export function FareFamilyDrawer({
   onOpenChange,
   passengers,
   additionalLegs,
+  mode,
+  confirmLabel,
+  onSelectFare,
   onProceedToBooking,
   onChooseAnotherFlight,
 }: FareFamilyDrawerProps) {
@@ -394,10 +420,15 @@ export function FareFamilyDrawer({
       onOpenChange={onOpenChange}
       passengers={passengers}
       additionalLegs={additionalLegs}
+      mode={mode}
+      confirmLabel={confirmLabel}
       onProceedToBooking={onProceedToBooking}
       onChooseAnotherFlight={onChooseAnotherFlight}
       selectionState={selectionState}
-      onSelectFare={(itineraryId, fareClassId) => setSelectionState({ itineraryId, fareClassId })}
+      onSelectFareOption={(itineraryId, fareClassId) =>
+        setSelectionState({ itineraryId, fareClassId })
+      }
+      onConfirmSelectFare={onSelectFare}
     />
   );
 }
