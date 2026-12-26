@@ -17,6 +17,7 @@ function matchesRoutePrefix(pathname: string, prefix: string): boolean {
 }
 
 function resolveStepperStepFromPath(pathname: string): BookingStepNumber | null {
+  if (matchesRoutePrefix(pathname, '/search')) return 1;
   if (matchesRoutePrefix(pathname, '/flights')) return 1;
   if (matchesRoutePrefix(pathname, '/booking/passengers')) return 2;
   if (matchesRoutePrefix(pathname, '/booking/addons')) return 3;

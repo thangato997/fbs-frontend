@@ -1,1 +1,76 @@
-{}
+{
+  "hero": {
+    "eyebrow": "Bay thông minh, giá minh bạch",
+    "subtitle": "Tìm và so sánh chuyến bay với giá All-in minh bạch từ các hãng hàng không trong nước và quốc tế.",
+    "highlights": {
+      "allIn": "Giá All-in trọn gói",
+      "noHidden": "Không phí ẩn",
+      "support": "Hỗ trợ 24/7"
+    }
+  },
+  "search": {
+    "tripTypeLabel": "Loại hành trình",
+    "tripTypes": {
+      "ONE_WAY": "Một chiều",
+      "ROUND_TRIP": "Khứ hồi"
+    },
+    "originLabel": "Điểm khởi hành",
+    "originPlaceholder": "Thành phố, sân bay hoặc mã IATA",
+    "destinationLabel": "Điểm đến",
+    "destinationPlaceholder": "Thành phố, sân bay hoặc mã IATA",
+    "swapAirports": "Hoán đổi điểm khởi hành và điểm đến",
+    "departDateLabel": "Ngày đi",
+    "returnDateLabel": "Ngày về",
+    "departDatePlaceholder": "Chọn ngày đi",
+    "returnDatePlaceholder": "Chọn ngày về",
+    "passengersLabel": "Hành khách",
+    "passengersSummary": "{{adult}} người lớn, {{child}} trẻ em, {{infant}} em bé",
+    "passengerTypes": {
+      "ADT": "Người lớn",
+      "CHD": "Trẻ em",
+      "INF": "Em bé"
+    },
+    "passengerHints": {
+      "ADT": "Từ 12 tuổi trở lên",
+      "CHD": "Từ 2 đến 11 tuổi",
+      "INF": "Dưới 2 tuổi"
+    },
+    "decreasePassenger": "Giảm {{type}}",
+    "increasePassenger": "Tăng {{type}}",
+    "infantRuleNote": "Mỗi em bé phải đi kèm 1 người lớn (tối đa 1 em bé/1 người lớn).",
+    "maxPassengersNote": "Tối đa 9 hành khách (không tính em bé): {{count}}/9",
+    "cabinClassLabel": "Hạng khoang",
+    "cabinClasses": {
+      "ECONOMY": "Phổ thông",
+      "PREMIUM_ECONOMY": "Phổ thông đặc biệt",
+      "BUSINESS": "Thương gia",
+      "FIRST": "Hạng nhất"
+    },
+    "submit": "Tìm chuyến bay",
+    "airport": {
+      "loading": "Đang tìm sân bay...",
+      "empty": "Không tìm thấy sân bay phù hợp.",
+      "error": "Không thể tải danh sách sân bay. Vui lòng thử lại.",
+      "retry": "Thử lại",
+      "listboxLabel": "Gợi ý sân bay"
+    },
+    "validation": {
+      "tripTypeRequired": "Vui lòng chọn loại hành trình.",
+      "originRequired": "Vui lòng chọn điểm khởi hành.",
+      "destinationRequired": "Vui lòng chọn điểm đến.",
+      "sameAirport": "Điểm đến không được trùng điểm khởi hành.",
+      "departDateRequired": "Vui lòng chọn ngày đi.",
+      "departDateInvalid": "Ngày khởi hành không hợp lệ.",
+      "returnDateRequired": "Vui lòng chọn ngày về.",
+      "returnBeforeDepart": "Ngày về phải lớn hơn hoặc bằng ngày đi.",
+      "adultRequired": "Cần ít nhất 1 người lớn.",
+      "infantExceedsAdult": "Mỗi em bé phải đi kèm 1 người lớn.",
+      "maxPassengersExceeded": "Tối đa 9 hành khách (không tính em bé).",
+      "cabinClassRequired": "Vui lòng chọn hạng khoang."
+    }
+  },
+  "searchPage": {
+    "title": "Kết quả tìm chuyến bay",
+    "description": "Danh sách chuyến bay phù hợp với tiêu chí tìm kiếm sẽ hiển thị tại đây."
+  }
+}

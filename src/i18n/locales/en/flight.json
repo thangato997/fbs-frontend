@@ -1,1 +1,76 @@
-{}
+{
+  "hero": {
+    "eyebrow": "Smart flying, transparent fares",
+    "subtitle": "Search and compare flights with transparent all-in fares from domestic and international airlines.",
+    "highlights": {
+      "allIn": "All-in fares",
+      "noHidden": "No hidden fees",
+      "support": "24/7 support"
+    }
+  },
+  "search": {
+    "tripTypeLabel": "Trip type",
+    "tripTypes": {
+      "ONE_WAY": "One way",
+      "ROUND_TRIP": "Round trip"
+    },
+    "originLabel": "From",
+    "originPlaceholder": "City, airport or IATA code",
+    "destinationLabel": "To",
+    "destinationPlaceholder": "City, airport or IATA code",
+    "swapAirports": "Swap origin and destination",
+    "departDateLabel": "Departure date",
+    "returnDateLabel": "Return date",
+    "departDatePlaceholder": "Select departure date",
+    "returnDatePlaceholder": "Select return date",
+    "passengersLabel": "Passengers",
+    "passengersSummary": "{{adult}} adults, {{child}} children, {{infant}} infants",
+    "passengerTypes": {
+      "ADT": "Adults",
+      "CHD": "Children",
+      "INF": "Infants"
+    },
+    "passengerHints": {
+      "ADT": "12 years and older",
+      "CHD": "2 to 11 years old",
+      "INF": "Under 2 years old"
+    },
+    "decreasePassenger": "Decrease {{type}}",
+    "increasePassenger": "Increase {{type}}",
+    "infantRuleNote": "Each infant must be accompanied by an adult (maximum 1 infant per adult).",
+    "maxPassengersNote": "Maximum 9 passengers (excluding infants): {{count}}/9",
+    "cabinClassLabel": "Cabin class",
+    "cabinClasses": {
+      "ECONOMY": "Economy",
+      "PREMIUM_ECONOMY": "Premium Economy",
+      "BUSINESS": "Business",
+      "FIRST": "First"
+    },
+    "submit": "Search flights",
+    "airport": {
+      "loading": "Searching airports...",
+      "empty": "No matching airports found.",
+      "error": "Unable to load airports. Please try again.",
+      "retry": "Retry",
+      "listboxLabel": "Airport suggestions"
+    },
+    "validation": {
+      "tripTypeRequired": "Please select a trip type.",
+      "originRequired": "Please select an origin.",
+      "destinationRequired": "Please select a destination.",
+      "sameAirport": "Destination must not be the same as origin.",
+      "departDateRequired": "Please select a departure date.",
+      "departDateInvalid": "Departure date is invalid.",
+      "returnDateRequired": "Please select a return date.",
+      "returnBeforeDepart": "Return date must be on or after the departure date.",
+      "adultRequired": "At least 1 adult is required.",
+      "infantExceedsAdult": "Each infant must be accompanied by an adult.",
+      "maxPassengersExceeded": "Maximum 9 passengers (excluding infants).",
+      "cabinClassRequired": "Please select a cabin class."
+    }
+  },
+  "searchPage": {
+    "title": "Flight search results",
+    "description": "Flights matching your search criteria will be displayed here."
+  }
+}

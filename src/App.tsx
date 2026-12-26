@@ -6,7 +6,6 @@ import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 're
 import { registerAuthSessionSync } from '@/api/authSession';
 import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { AdminLayout, AdminVouchersPage } from '@/features/admin';
 import {
@@ -19,28 +18,8 @@ import {
   SUPER_ADMIN_ROLES,
 } from '@/features/auth';
 import { BookingResultPage, PassengerInfoPage } from '@/features/booking';
+import { HomePage, SearchPlaceholderPage } from '@/features/flight';
 import { MemberBookingsPage, MemberLayout, MemberProfilePage } from '@/features/member';
-import { useAppStore } from '@/stores/useAppStore';
-
-function HomePage() {
-  const { t } = useTranslation();
-  const isInitialized = useAppStore((state) => state.isInitialized);
-
-  return (
-    <Card className="p-6 md:p-8">
-      {isInitialized ? (
-        <Badge variant="success">
-          <span className="h-2 w-2 rounded-full bg-semantic-success" aria-hidden="true" />
-          {t('app.statusReady')}
-        </Badge>
-      ) : null}
-      <h1 className="text-h1 font-bold tracking-tight text-text-primary">
-        {t('app.welcomeTitle')}
-      </h1>
-      <p className="text-body-lg text-text-secondary">{t('app.welcomeDescription')}</p>
-    </Card>
-  );
-}
 
 function PlaceholderPage({
   titleKey,
@@ -112,6 +91,7 @@ export function AppRoutes() {
             <Route path="*" element={<Navigate to="/member/profile" replace />} />
           </Route>
         </Route>
+        <Route path="/search" element={<SearchPlaceholderPage />} />
         <Route
           path="/flights"
           element={
