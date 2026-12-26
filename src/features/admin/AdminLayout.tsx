@@ -34,7 +34,11 @@ const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export interface AdminLayoutProps {
-  /** Optional override for the failed-orders badge count (e.g. unit tests). */
+  /**
+   * Optional override for the failed-orders badge count (e.g. unit tests).
+   * Passing this disables the `GET /admin/dashboard/summary` query, leaving
+   * the refunds and reconciliation sidebar badges at `0`.
+   */
   failedOrdersCount?: number;
 }
 
@@ -208,6 +212,7 @@ export function AdminLayout({ failedOrdersCount: failedOrdersCountProp }: AdminL
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileCloseButtonRef = useRef<HTMLButtonElement>(null);
   const mobileDialogRef = useRef<HTMLDivElement>(null);
+  const shouldRestoreFocusRef = useRef(false);
   const mobileMenuOpen = openPathname === pathname;
 
   const accessToken = useAuthSessionStore((state) => state.accessToken);
@@ -223,7 +228,13 @@ export function AdminLayout({ failedOrdersCount: failedOrdersCountProp }: AdminL
   });
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen) {
+      if (shouldRestoreFocusRef.current) {
+        shouldRestoreFocusRef.current = false;
+        mobileMenuButtonRef.current?.focus();
+      }
+      return;
+    }
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -231,8 +242,8 @@ export function AdminLayout({ failedOrdersCount: failedOrdersCountProp }: AdminL
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        shouldRestoreFocusRef.current = true;
         setOpenPathname(null);
-        mobileMenuButtonRef.current?.focus();
         return;
       }
 
@@ -289,10 +300,8 @@ export function AdminLayout({ failedOrdersCount: failedOrdersCountProp }: AdminL
   const currentLanguage = i18n.resolvedLanguage === 'en' ? 'en' : 'vi';
 
   const closeMobileMenu = (restoreFocus = false) => {
+    shouldRestoreFocusRef.current = restoreFocus;
     setOpenPathname(null);
-    if (restoreFocus) {
-      mobileMenuButtonRef.current?.focus();
-    }
   };
 
   const handleToggleLanguage = () => {
@@ -315,7 +324,10 @@ export function AdminLayout({ failedOrdersCount: failedOrdersCountProp }: AdminL
       </a>
 
       {/* Desktop fixed 240px Sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-60">
+      <aside
+        inert={mobileMenuOpen || undefined}
+        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-60"
+      >
         <AdminSidebarContent
           user={user}
           visibleItems={visibleItems}
@@ -359,9 +371,12 @@ export function AdminLayout({ failedOrdersCount: failedOrdersCountProp }: AdminL
       ) : null}
 
       {/* Main Content Area offset by 240px on desktop */}
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-border-default bg-surface px-4 md:px-6">
-          <div className="flex items-center gap-3">
+      <div
+        inert={mobileMenuOpen || undefined}
+        className="flex min-w-0 flex-1 flex-col lg:pl-60"
+      >
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-border-default bg-surface px-3 sm:gap-4 sm:px-4 md:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Button
               ref={mobileMenuButtonRef}
               type="button"
@@ -371,22 +386,22 @@ export function AdminLayout({ failedOrdersCount: failedOrdersCountProp }: AdminL
               aria-expanded={mobileMenuOpen}
               aria-controls="admin-mobile-sidebar"
               aria-label={mobileMenuOpen ? t('layout.closeSidebar') : t('layout.openSidebar')}
-              className="lg:hidden"
+              className="shrink-0 lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </Button>
             {failedOrdersCount > 0 ? (
               <Link
                 to="/admin/failed-orders"
-                className="inline-flex items-center gap-1.5 rounded-full bg-semantic-danger/10 px-3 py-1 text-caption font-semibold text-semantic-danger-foreground transition-colors hover:bg-semantic-danger/20"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-semantic-danger/10 px-3 py-1 text-caption font-semibold text-semantic-danger-foreground transition-colors hover:bg-semantic-danger/20"
               >
-                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('layout.failedOrdersBadge', { count: failedOrdersCount })}</span>
               </Link>
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Button
               type="button"
               variant="outline"

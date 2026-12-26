@@ -367,6 +367,7 @@ describe('AdminLayout & Admin RBAC Routes (FE-20)', () => {
 
       expect(menuButton).toHaveAttribute('aria-expanded', 'true');
       expect(document.body.style.overflow).toBe('hidden');
+      expect(screen.getByRole('complementary')).toHaveAttribute('inert');
       const dialog = screen.getByRole('dialog', { name: 'Menu điều hướng quản trị' });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(dialog).toHaveAttribute('id', 'admin-mobile-sidebar');
