@@ -1,13 +1,15 @@
 {
   "layout": {
     "brandTitle": "SanVé Admin",
-    "brandSubtitle": "Operations Portal",
+    "brandSubtitle": "Cổng vận hành",
     "sidebarAriaLabel": "Menu điều hướng quản trị",
     "openSidebar": "Mở menu quản trị",
     "closeSidebar": "Đóng menu quản trị",
     "backToSite": "Về trang khách",
     "logout": "Đăng xuất",
     "failedOrdersBadge": "{{count}} đơn lỗi",
+    "pendingRefundsBadge": "{{count}} yêu cầu chờ duyệt",
+    "reconciliationBadge": "{{count}} sai lệch đối soát",
     "roleBadge": {
       "CS_STAFF": "CSKH",
       "OPS_ADMIN": "Vận hành",

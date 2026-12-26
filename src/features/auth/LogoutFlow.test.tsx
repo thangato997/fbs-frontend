@@ -17,6 +17,7 @@ import { API_BASE_URL } from '@/api/client';
 import { createAppQueryClient } from '@/api/queryClient';
 import { AppRoutes } from '@/App';
 import i18n from '@/i18n';
+import { adminOpsHandlers } from '@/mocks/handlers/admin.handlers';
 import { memberHandlers, resetMemberMockState } from '@/mocks/handlers/member.handlers';
 
 const server = setupServer();
@@ -87,7 +88,7 @@ beforeEach(async () => {
   clearAuthSession();
   document.body.style.overflow = '';
   resetMemberMockState();
-  server.use(...memberHandlers);
+  server.use(...memberHandlers, ...adminOpsHandlers);
   await i18n.changeLanguage('vi');
 });
 
@@ -163,7 +164,8 @@ describe('Account dropdown, logout toast & protected-route redirect (INT-01-1)',
     await waitFor(() =>
       expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/login'),
     );
-    expect(within(header).getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute(
+    const loginHeader = screen.getByRole('banner');
+    expect(within(loginHeader).getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute(
       'href',
       '/login',
     );

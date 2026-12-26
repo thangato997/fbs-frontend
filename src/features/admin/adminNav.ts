@@ -20,6 +20,11 @@ import {
 
 export type AdminNavGroupKey = 'operations' | 'management' | 'system';
 
+export type AdminNavBadgeKey =
+  | 'exceptionQueueCount'
+  | 'pendingRefundExchangeCount'
+  | 'reconciliationDiscrepancyCount';
+
 export interface AdminNavItem {
   id: string;
   path: string;
@@ -28,7 +33,7 @@ export interface AdminNavItem {
   group: AdminNavGroupKey;
   allowedRoles: readonly UserRole[];
   end?: boolean;
-  showFailedBadge?: boolean;
+  badgeKey?: AdminNavBadgeKey;
 }
 
 export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
@@ -56,7 +61,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: AlertTriangle,
     group: 'operations',
     allowedRoles: ADMIN_ROLES,
-    showFailedBadge: true,
+    badgeKey: 'exceptionQueueCount',
   },
   {
     id: 'refunds',
@@ -65,6 +70,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: RotateCcw,
     group: 'operations',
     allowedRoles: ADMIN_ROLES,
+    badgeKey: 'pendingRefundExchangeCount',
   },
   {
     id: 'flights',
@@ -80,7 +86,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     labelKey: 'nav.items.promotions',
     icon: Tag,
     group: 'management',
-    allowedRoles: OPS_ADMIN_ROLES,
+    allowedRoles: ADMIN_ROLES,
   },
   {
     id: 'reports',
@@ -88,7 +94,8 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     labelKey: 'nav.items.reports',
     icon: BarChart3,
     group: 'management',
-    allowedRoles: OPS_ADMIN_ROLES,
+    allowedRoles: ADMIN_ROLES,
+    badgeKey: 'reconciliationDiscrepancyCount',
   },
   {
     id: 'users',

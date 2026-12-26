@@ -10,6 +10,7 @@ import { API_BASE_URL } from '@/api/client';
 import { createAppQueryClient } from '@/api/queryClient';
 import { AppRoutes } from '@/App';
 import i18n from '@/i18n';
+import { adminOpsHandlers } from '@/mocks/handlers/admin.handlers';
 import { memberHandlers, resetMemberMockState } from '@/mocks/handlers/member.handlers';
 import { LoginForm } from './components/LoginForm';
 import { hasRequiredRole, ADMIN_ROLES, MEMBER_ROLES } from './rbac';
@@ -24,7 +25,7 @@ beforeEach(async () => {
   window.localStorage.clear();
   clearAuthSession();
   resetMemberMockState();
-  server.use(...memberHandlers);
+  server.use(...memberHandlers, ...adminOpsHandlers);
   await i18n.changeLanguage('vi');
 });
 
@@ -130,7 +131,9 @@ describe('ProtectedRoute, RBAC & ForbiddenPage (INT-01)', () => {
       });
 
       const { unmount } = renderAppAt('/admin');
-      expect(screen.getByRole('heading', { level: 1, name: 'Trang quản trị' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Tổng quan vận hành' }),
+      ).toBeInTheDocument();
       unmount();
 
       renderAppAt('/member');

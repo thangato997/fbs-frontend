@@ -8,6 +8,8 @@
     "backToSite": "Back to site",
     "logout": "Sign out",
     "failedOrdersBadge": "{{count}} failed",
+    "pendingRefundsBadge": "{{count}} pending requests",
+    "reconciliationBadge": "{{count}} discrepancies",
     "roleBadge": {
       "CS_STAFF": "CS Staff",
       "OPS_ADMIN": "Operations",
