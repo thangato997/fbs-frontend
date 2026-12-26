@@ -1,4 +1,75 @@
 {
+  "layout": {
+    "brandTitle": "SanVé Admin",
+    "brandSubtitle": "Operations Portal",
+    "sidebarAriaLabel": "Menu điều hướng quản trị",
+    "openSidebar": "Mở menu quản trị",
+    "closeSidebar": "Đóng menu quản trị",
+    "backToSite": "Về trang khách",
+    "logout": "Đăng xuất",
+    "failedOrdersBadge": "{{count}} đơn lỗi",
+    "roleBadge": {
+      "CS_STAFF": "CSKH",
+      "OPS_ADMIN": "Vận hành",
+      "SUPER_ADMIN": "Quản trị tối cao"
+    }
+  },
+  "nav": {
+    "groups": {
+      "operations": "Chăm sóc & Đơn hàng",
+      "management": "Vận hành chuyến bay",
+      "system": "Hệ thống"
+    },
+    "items": {
+      "dashboard": "Tổng quan",
+      "bookings": "Đơn hàng",
+      "failedOrders": "Đơn lỗi xuất vé",
+      "refunds": "Duyệt hoàn tiền",
+      "flights": "Chuyến bay & Lịch bay",
+      "promotions": "Khuyến mãi & Voucher",
+      "reports": "Báo cáo doanh thu",
+      "users": "Người dùng & Phân quyền",
+      "auditLogs": "Nhật ký hệ thống"
+    }
+  },
+  "pages": {
+    "dashboard": {
+      "title": "Tổng quan vận hành",
+      "description": "Theo dõi chỉ số đặt vé, đơn lỗi cần xử lý và yêu cầu hoàn tiền trong ngày."
+    },
+    "bookings": {
+      "title": "Quản lý đơn hàng",
+      "description": "Tra cứu, xem chi tiết PNR và hỗ trợ khách hàng theo đơn đặt vé."
+    },
+    "failedOrders": {
+      "title": "Đơn lỗi xuất vé",
+      "description": "Danh sách đơn TICKETING_FAILED / LATE_PAYMENT cần xử lý trong SLA 30 phút."
+    },
+    "refunds": {
+      "title": "Duyệt hoàn tiền",
+      "description": "Tiếp nhận và xử lý các yêu cầu hoàn/hủy vé từ khách hàng."
+    },
+    "flights": {
+      "title": "Quản lý chuyến bay",
+      "description": "Cập nhật lịch bay, trạng thái chuyến bay (ON_TIME / DELAYED / CANCELLED) và thông báo IROPS."
+    },
+    "promotions": {
+      "title": "Khuyến mãi & Voucher",
+      "description": "Tạo và quản lý mã giảm giá, điều kiện áp dụng và giới hạn lượt sử dụng."
+    },
+    "reports": {
+      "title": "Báo cáo doanh thu",
+      "description": "Phân tích doanh thu, tỷ lệ chuyển đổi và hiệu suất theo chặng bay."
+    },
+    "users": {
+      "title": "Người dùng & Phân quyền",
+      "description": "Quản lý tài khoản nhân viên, khách hàng và phân quyền RBAC."
+    },
+    "auditLogs": {
+      "title": "Nhật ký hệ thống",
+      "description": "Truy vết lịch sử thao tác quản trị (Audit Logs)."
+    }
+  },
   "vouchers": {
     "title": "Quản lý mã giảm giá (ADM-09)",
     "description": "Tạo, chỉnh sửa, tạm khóa khẩn cấp và theo dõi lượt sử dụng voucher.",

@@ -1,4 +1,75 @@
 {
+  "layout": {
+    "brandTitle": "SanVé Admin",
+    "brandSubtitle": "Operations Portal",
+    "sidebarAriaLabel": "Admin navigation menu",
+    "openSidebar": "Open admin menu",
+    "closeSidebar": "Close admin menu",
+    "backToSite": "Back to site",
+    "logout": "Sign out",
+    "failedOrdersBadge": "{{count}} failed",
+    "roleBadge": {
+      "CS_STAFF": "CS Staff",
+      "OPS_ADMIN": "Operations",
+      "SUPER_ADMIN": "Super Admin"
+    }
+  },
+  "nav": {
+    "groups": {
+      "operations": "Customer Support & Orders",
+      "management": "Flight Operations",
+      "system": "System"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "bookings": "Orders",
+      "failedOrders": "Failed Tickets",
+      "refunds": "Refund Approvals",
+      "flights": "Flights & Schedules",
+      "promotions": "Promotions & Vouchers",
+      "reports": "Revenue Reports",
+      "users": "Users & Roles",
+      "auditLogs": "Audit Logs"
+    }
+  },
+  "pages": {
+    "dashboard": {
+      "title": "Operations Dashboard",
+      "description": "Monitor daily booking metrics, failed tickets, and pending refund requests."
+    },
+    "bookings": {
+      "title": "Order Management",
+      "description": "Search, inspect PNR details, and support customers with their bookings."
+    },
+    "failedOrders": {
+      "title": "Failed Ticketing Orders",
+      "description": "Queue of TICKETING_FAILED / LATE_PAYMENT bookings requiring action within the 30-minute SLA."
+    },
+    "refunds": {
+      "title": "Refund Approvals",
+      "description": "Review and process customer refund and cancellation requests."
+    },
+    "flights": {
+      "title": "Flight Management",
+      "description": "Manage flight schedules, operational status (ON_TIME / DELAYED / CANCELLED), and IROPS notices."
+    },
+    "promotions": {
+      "title": "Promotions & Vouchers",
+      "description": "Create and manage promo codes, eligibility rules, and usage limits."
+    },
+    "reports": {
+      "title": "Revenue Reports",
+      "description": "Analyze revenue, conversion rates, and route performance."
+    },
+    "users": {
+      "title": "Users & Roles",
+      "description": "Manage staff accounts, member profiles, and RBAC permissions."
+    },
+    "auditLogs": {
+      "title": "Audit Logs",
+      "description": "Inspect administrative action history across the platform."
+    }
+  },
   "vouchers": {
     "title": "Voucher management (ADM-09)",
     "description": "Create, edit, emergency-lock and monitor voucher usage.",
