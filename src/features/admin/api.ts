@@ -1,10 +1,29 @@
 import { apiClient } from '@/api/client';
 import type {
+  AdminDashboardSummaryData,
   AdminVoucherItem,
   AdminVouchersData,
   CreateVoucherRequest,
   UpdateVoucherRequest,
 } from './types';
+
+export const adminDashboardQueryKeys = {
+  all: ['admin', 'dashboard'] as const,
+  summary: (userId: number | null) => [...adminDashboardQueryKeys.all, 'summary', userId] as const,
+};
+
+export async function fetchAdminDashboardSummary(): Promise<AdminDashboardSummaryData> {
+  const { data, error, response } = await apiClient.GET('/admin/dashboard/summary');
+
+  if (data?.success && data.data) {
+    return data.data;
+  }
+  const message =
+    error && typeof error === 'object' && 'error' in error
+      ? (error as { error?: { message?: string } }).error?.message?.trim()
+      : undefined;
+  throw new Error(message || `Admin dashboard summary request failed (${response.status})`);
+}
 
 export interface AdminVoucherListParams {
   search?: string;
