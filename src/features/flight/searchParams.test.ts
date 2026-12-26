@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSearchCriteria,
   buildSearchQueryParams,
+  isValidIsoDate,
   parseSearchQueryParams,
   type SearchFormValues,
 } from './searchParams';
@@ -20,7 +21,22 @@ const baseValues: SearchFormValues = {
   cabinClass: 'BUSINESS',
 };
 
+const ONE_WAY_BASE =
+  'tripType=ONE_WAY&origin=SGN&destination=HAN&departDate=2026-12-28&adult=1&child=0&infant=0';
+const ROUND_TRIP_BASE =
+  'tripType=ROUND_TRIP&origin=SGN&destination=HAN&departDate=2026-12-28&adult=1&child=0&infant=0';
+
 describe('flight search params', () => {
+  it('validates real calendar ISO dates', () => {
+    expect(isValidIsoDate('2026-12-28')).toBe(true);
+    expect(isValidIsoDate('2028-02-29')).toBe(true);
+    expect(isValidIsoDate('2026-02-29')).toBe(false);
+    expect(isValidIsoDate('2026-02-31')).toBe(false);
+    expect(isValidIsoDate('2026-13-01')).toBe(false);
+    expect(isValidIsoDate('2026-2-1')).toBe(false);
+    expect(isValidIsoDate('invalid')).toBe(false);
+  });
+
   it('builds round-trip criteria with outbound and return segments', () => {
     const criteria = buildSearchCriteria(baseValues);
 
@@ -78,13 +94,93 @@ describe('flight search params', () => {
 
     const parsed = parseSearchQueryParams(
       new URLSearchParams(
-        'tripType=ONE_WAY&origin=sgn&destination=han&departDate=2026-12-28&cabinClass=UNKNOWN&adult=0',
+        'tripType=ONE_WAY&origin=sgn&destination=han&departDate=2026-12-28&cabinClass=UNKNOWN',
       ),
     );
     expect(parsed).toEqual({
       tripType: 'ONE_WAY',
       segments: [{ origin: 'SGN', destination: 'HAN', departDate: '2026-12-28' }],
       passengers: { adult: 1, child: 0, infant: 0 },
+      cabinClass: 'ECONOMY',
+    });
+  });
+
+  it('rejects ROUND_TRIP without a valid returnDate or with returnDate before departDate', () => {
+    expect(parseSearchQueryParams(new URLSearchParams(ROUND_TRIP_BASE))).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(`${ROUND_TRIP_BASE}&returnDate=invalid`)),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(`${ROUND_TRIP_BASE}&returnDate=2026-02-31`)),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(`${ROUND_TRIP_BASE}&returnDate=2026-12-27`)),
+    ).toBeNull();
+
+    const sameDay = parseSearchQueryParams(
+      new URLSearchParams(`${ROUND_TRIP_BASE}&returnDate=2026-12-28`),
+    );
+    expect(sameDay?.segments[1]).toEqual({
+      origin: 'HAN',
+      destination: 'SGN',
+      departDate: '2026-12-28',
+    });
+  });
+
+  it('rejects identical airports, invalid IATA codes and invalid calendar dates', () => {
+    expect(
+      parseSearchQueryParams(
+        new URLSearchParams(ONE_WAY_BASE.replace('destination=HAN', 'destination=SGN')),
+      ),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(ONE_WAY_BASE.replace('origin=SGN', 'origin=SG'))),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(
+        new URLSearchParams(ONE_WAY_BASE.replace('destination=HAN', 'destination=HAN1')),
+      ),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(
+        new URLSearchParams(ONE_WAY_BASE.replace('departDate=2026-12-28', 'departDate=2026-02-31')),
+      ),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(
+        new URLSearchParams(ONE_WAY_BASE.replace('departDate=2026-12-28', 'departDate=invalid')),
+      ),
+    ).toBeNull();
+  });
+
+  it('rejects malformed or BR-02 / BR-03 violating passenger counts', () => {
+    expect(
+      parseSearchQueryParams(new URLSearchParams(ONE_WAY_BASE.replace('adult=1', 'adult=2abc'))),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(ONE_WAY_BASE.replace('adult=1', 'adult=0'))),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(ONE_WAY_BASE.replace('adult=1', 'adult=10'))),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(ONE_WAY_BASE.replace('child=0', 'child=-1'))),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(ONE_WAY_BASE.replace('infant=0', 'infant=-1'))),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(ONE_WAY_BASE.replace('child=0', 'child=9'))),
+    ).toBeNull();
+    expect(
+      parseSearchQueryParams(new URLSearchParams(ONE_WAY_BASE.replace('infant=0', 'infant=2'))),
+    ).toBeNull();
+
+    const maxValid = ONE_WAY_BASE.replace('adult=1', 'adult=9').replace('infant=0', 'infant=9');
+    expect(parseSearchQueryParams(new URLSearchParams(maxValid))).toEqual({
+      tripType: 'ONE_WAY',
+      segments: [{ origin: 'SGN', destination: 'HAN', departDate: '2026-12-28' }],
+      passengers: { adult: 9, child: 0, infant: 9 },
       cabinClass: 'ECONOMY',
     });
   });

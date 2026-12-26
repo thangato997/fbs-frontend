@@ -24,7 +24,15 @@
     "departDatePlaceholder": "Chọn ngày đi",
     "returnDatePlaceholder": "Chọn ngày về",
     "passengersLabel": "Hành khách",
-    "passengersSummary": "{{adult}} người lớn, {{child}} trẻ em, {{infant}} em bé",
+    "passengersSummary": "{{adult}}, {{child}}, {{infant}}",
+    "passengerSummary": {
+      "adult_one": "{{count}} người lớn",
+      "adult_other": "{{count}} người lớn",
+      "child_one": "{{count}} trẻ em",
+      "child_other": "{{count}} trẻ em",
+      "infant_one": "{{count}} em bé",
+      "infant_other": "{{count}} em bé"
+    },
     "passengerTypes": {
       "ADT": "Người lớn",
       "CHD": "Trẻ em",
@@ -62,10 +70,12 @@
       "departDateRequired": "Vui lòng chọn ngày đi.",
       "departDateInvalid": "Ngày khởi hành không hợp lệ.",
       "returnDateRequired": "Vui lòng chọn ngày về.",
+      "returnDateInvalid": "Ngày về không hợp lệ.",
       "returnBeforeDepart": "Ngày về phải lớn hơn hoặc bằng ngày đi.",
       "adultRequired": "Cần ít nhất 1 người lớn.",
       "infantExceedsAdult": "Mỗi em bé phải đi kèm 1 người lớn.",
       "maxPassengersExceeded": "Tối đa 9 hành khách (không tính em bé).",
+      "invalidPassengerCount": "Số lượng hành khách không hợp lệ.",
       "cabinClassRequired": "Vui lòng chọn hạng khoang."
     }
   },

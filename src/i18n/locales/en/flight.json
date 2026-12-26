@@ -24,7 +24,15 @@
     "departDatePlaceholder": "Select departure date",
     "returnDatePlaceholder": "Select return date",
     "passengersLabel": "Passengers",
-    "passengersSummary": "{{adult}} adults, {{child}} children, {{infant}} infants",
+    "passengersSummary": "{{adult}}, {{child}}, {{infant}}",
+    "passengerSummary": {
+      "adult_one": "{{count}} adult",
+      "adult_other": "{{count}} adults",
+      "child_one": "{{count}} child",
+      "child_other": "{{count}} children",
+      "infant_one": "{{count}} infant",
+      "infant_other": "{{count}} infants"
+    },
     "passengerTypes": {
       "ADT": "Adults",
       "CHD": "Children",
@@ -62,10 +70,12 @@
       "departDateRequired": "Please select a departure date.",
       "departDateInvalid": "Departure date is invalid.",
       "returnDateRequired": "Please select a return date.",
+      "returnDateInvalid": "Return date is invalid.",
       "returnBeforeDepart": "Return date must be on or after the departure date.",
       "adultRequired": "At least 1 adult is required.",
       "infantExceedsAdult": "Each infant must be accompanied by an adult.",
       "maxPassengersExceeded": "Maximum 9 passengers (excluding infants).",
+      "invalidPassengerCount": "Invalid passenger count.",
       "cabinClassRequired": "Please select a cabin class."
     }
   },

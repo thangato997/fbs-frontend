@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { z } from 'zod';
-import type { SearchFormValues } from './searchParams';
+import { isValidIsoDate } from './searchParams';
 
 export const MAX_NON_INFANT_PASSENGERS = 9;
 
@@ -15,31 +15,36 @@ export function getLocalTodayIsoDate(now: Date = new Date()): string {
  * Creates the SCR-01 validation schema following FR-06, BR-02 and BR-03.
  */
 export function createSearchFormSchema(t: TFunction<'flight'>, todayIso: string) {
+  const airportSchema = z
+    .object({
+      codeIata: z.string().min(1),
+      displayLabel: z.string(),
+    })
+    .nullable();
+
   return z
     .object({
-      tripType: z.enum(['ONE_WAY', 'ROUND_TRIP']),
-      origin: z.custom<SearchFormValues['origin']>(
-        (value) =>
-          value === null ||
-          (typeof value === 'object' &&
-            value !== null &&
-            typeof (value as { codeIata?: unknown }).codeIata === 'string'),
-      ),
+      tripType: z.enum(['ONE_WAY', 'ROUND_TRIP'], {
+        errorMap: () => ({ message: t('search.validation.tripTypeRequired') }),
+      }),
+      origin: airportSchema,
       originText: z.string(),
-      destination: z.custom<SearchFormValues['destination']>(
-        (value) =>
-          value === null ||
-          (typeof value === 'object' &&
-            value !== null &&
-            typeof (value as { codeIata?: unknown }).codeIata === 'string'),
-      ),
+      destination: airportSchema,
       destinationText: z.string(),
       departDate: z.string(),
       returnDate: z.string(),
       adult: z.number().int(),
-      child: z.number().int(),
-      infant: z.number().int(),
-      cabinClass: z.enum(['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST']),
+      child: z
+        .number()
+        .int()
+        .min(0, { message: t('search.validation.invalidPassengerCount') }),
+      infant: z
+        .number()
+        .int()
+        .min(0, { message: t('search.validation.invalidPassengerCount') }),
+      cabinClass: z.enum(['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST'], {
+        errorMap: () => ({ message: t('search.validation.cabinClassRequired') }),
+      }),
     })
     .superRefine((values, ctx) => {
       if (!values.origin) {
@@ -64,13 +69,14 @@ export function createSearchFormSchema(t: TFunction<'flight'>, todayIso: string)
         });
       }
 
+      const departDateValid = isValidIsoDate(values.departDate);
       if (!values.departDate) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['departDate'],
           message: t('search.validation.departDateRequired'),
         });
-      } else if (values.departDate < todayIso) {
+      } else if (!departDateValid || values.departDate < todayIso) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['departDate'],
@@ -85,7 +91,13 @@ export function createSearchFormSchema(t: TFunction<'flight'>, todayIso: string)
             path: ['returnDate'],
             message: t('search.validation.returnDateRequired'),
           });
-        } else if (values.departDate && values.returnDate < values.departDate) {
+        } else if (!isValidIsoDate(values.returnDate)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['returnDate'],
+            message: t('search.validation.returnDateInvalid'),
+          });
+        } else if (departDateValid && values.returnDate < values.departDate) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ['returnDate'],

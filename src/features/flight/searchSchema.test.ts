@@ -64,6 +64,30 @@ describe('createSearchFormSchema (SCR-01)', () => {
     expect(getIssueMessages(makeValues({ departDate: '2026-12-27' })).departDate).toBeUndefined();
   });
 
+  it('rejects malformed or nonexistent ISO dates for departure and return', () => {
+    expect(getIssueMessages(makeValues({ departDate: 'invalid' })).departDate).toBe(
+      'Ngày khởi hành không hợp lệ.',
+    );
+    expect(getIssueMessages(makeValues({ departDate: '2026-02-31' })).departDate).toBe(
+      'Ngày khởi hành không hợp lệ.',
+    );
+    expect(getIssueMessages(makeValues({ returnDate: 'invalid' })).returnDate).toBe(
+      'Ngày về không hợp lệ.',
+    );
+    expect(getIssueMessages(makeValues({ returnDate: '2026-02-31' })).returnDate).toBe(
+      'Ngày về không hợp lệ.',
+    );
+  });
+
+  it('rejects negative child and infant counts', () => {
+    expect(getIssueMessages(makeValues({ child: -1 })).child).toBe(
+      'Số lượng hành khách không hợp lệ.',
+    );
+    expect(getIssueMessages(makeValues({ infant: -1 })).infant).toBe(
+      'Số lượng hành khách không hợp lệ.',
+    );
+  });
+
   it('rejects return dates before departure and requires them for round trips', () => {
     expect(getIssueMessages(makeValues({ returnDate: '2026-12-27' })).returnDate).toBe(
       'Ngày về phải lớn hơn hoặc bằng ngày đi.',

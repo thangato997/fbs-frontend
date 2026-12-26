@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { MAX_NON_INFANT_PASSENGERS } from '../searchSchema';
 
+/* eslint-disable jsx-a11y/role-supports-aria-props -- aria-invalid is a global ARIA state used to expose the form error on the popover trigger */
+
 export interface PassengerCounts {
   adult: number;
   child: number;
@@ -42,6 +44,11 @@ export function PassengerStepper({
   const { t } = useTranslation('flight');
   const errorId = `${id}-error`;
   const nonInfantCount = value.adult + value.child;
+  const passengerSummary = t('search.passengersSummary', {
+    adult: t('search.passengerSummary.adult', { count: value.adult }),
+    child: t('search.passengerSummary.child', { count: value.child }),
+    infant: t('search.passengerSummary.infant', { count: value.infant }),
+  });
 
   const update = (key: PassengerKey, delta: number) => {
     const next: PassengerCounts = { ...value, [key]: value[key] + delta };
@@ -95,6 +102,7 @@ export function PassengerStepper({
             id={id}
             type="button"
             aria-labelledby={`${id}-label ${id}-value`}
+            aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? errorId : undefined}
             data-slot="passenger-stepper-trigger"
             className={cn(
@@ -107,11 +115,7 @@ export function PassengerStepper({
             <span className="flex min-w-0 items-center gap-2">
               <Users className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
               <span id={`${id}-value`} className="truncate">
-                {t('search.passengersSummary', {
-                  adult: value.adult,
-                  child: value.child,
-                  infant: value.infant,
-                })}
+                {passengerSummary}
               </span>
             </span>
             <ChevronDown className="size-4 shrink-0 text-text-muted" aria-hidden="true" />

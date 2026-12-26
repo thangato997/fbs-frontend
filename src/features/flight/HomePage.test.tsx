@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -8,12 +8,43 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { API_BASE_URL } from '@/api/client';
 import i18n from '@/i18n';
 import { flightHandlers } from '@/mocks/handlers/flight.handlers';
-import { useBookingStore } from '@/stores/useBookingStore';
+import { useBookingStore, type BookingCreatedData } from '@/stores/useBookingStore';
 import { HomePage } from './HomePage';
 
 const server = setupServer();
 
 let searchFlightCalls = 0;
+
+const SGN_AIRPORT = {
+  id: 1,
+  codeIata: 'SGN',
+  cityName: 'TP. Hồ Chí Minh',
+  airportName: 'Sân bay Quốc tế Tân Sơn Nhất',
+  countryCode: 'VN',
+  timezone: 'Asia/Ho_Chi_Minh',
+  timezoneLabel: 'GMT+7',
+  displayLabel: 'TP.HCM (SGN)',
+  isDomestic: true,
+};
+
+function airportSuccessResponse(data = [SGN_AIRPORT]) {
+  return HttpResponse.json({
+    success: true,
+    data,
+    meta: { timestamp: new Date().toISOString(), requestId: 'req_test' },
+  });
+}
+
+function airportErrorResponse() {
+  return HttpResponse.json(
+    {
+      success: false,
+      error: { code: 'INTERNAL_ERROR', message: 'Airport service unavailable' },
+      meta: { timestamp: new Date().toISOString(), requestId: 'req_test' },
+    },
+    { status: 500 },
+  );
+}
 
 function SearchProbe() {
   const location = useLocation();
@@ -272,5 +303,295 @@ describe('SCR-01 HomePage & SearchWidget (FE-06)', () => {
       cabinClass: 'ECONOMY',
     });
     expect(searchFlightCalls).toBe(0);
+  });
+
+  it('shows loading, empty, and error + mouse retry states for airport autocomplete', async () => {
+    const user = userEvent.setup();
+    let resolveRequest!: () => void;
+    const pendingRequest = new Promise<void>((resolve) => {
+      resolveRequest = resolve;
+    });
+
+    server.use(
+      http.get(`${API_BASE_URL}/public/airports`, async () => {
+        await pendingRequest;
+        return airportSuccessResponse();
+      }),
+    );
+
+    const { unmount } = renderHome();
+    const input = screen.getByLabelText(/Điểm khởi hành/);
+    await user.type(input, 'SGN');
+
+    expect(await screen.findByText('Đang tìm sân bay...')).toBeInTheDocument();
+    resolveRequest();
+    expect(await screen.findByRole('option', { name: /TP\.HCM \(SGN\)/ })).toBeInTheDocument();
+    unmount();
+
+    server.use(http.get(`${API_BASE_URL}/public/airports`, () => airportSuccessResponse([])));
+    const emptyUser = userEvent.setup();
+    const { unmount: unmountEmpty } = renderHome();
+    await emptyUser.type(screen.getByLabelText(/Điểm khởi hành/), 'SGN');
+    expect(await screen.findByText('Không tìm thấy sân bay phù hợp.')).toBeInTheDocument();
+    unmountEmpty();
+
+    let calls = 0;
+    server.use(
+      http.get(`${API_BASE_URL}/public/airports`, () => {
+        calls += 1;
+        return calls === 1 ? airportErrorResponse() : airportSuccessResponse();
+      }),
+    );
+    const retryUser = userEvent.setup();
+    renderHome();
+    await retryUser.type(screen.getByLabelText(/Điểm khởi hành/), 'SGN');
+
+    expect(
+      await screen.findByText('Không thể tải danh sách sân bay. Vui lòng thử lại.'),
+    ).toBeInTheDocument();
+    await retryUser.click(screen.getByRole('button', { name: 'Thử lại' }));
+
+    expect(await screen.findByRole('option', { name: /TP\.HCM \(SGN\)/ })).toBeInTheDocument();
+    expect(calls).toBe(2);
+  });
+
+  it('keeps the dropdown open when tabbing from the input to Retry and recovers by keyboard', async () => {
+    let calls = 0;
+    server.use(
+      http.get(`${API_BASE_URL}/public/airports`, () => {
+        calls += 1;
+        return calls === 1 ? airportErrorResponse() : airportSuccessResponse();
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderHome();
+    const input = screen.getByLabelText(/Điểm khởi hành/);
+    await user.type(input, 'SGN');
+
+    expect(
+      await screen.findByText('Không thể tải danh sách sân bay. Vui lòng thử lại.'),
+    ).toBeInTheDocument();
+
+    await user.tab();
+    const retryButton = screen.getByRole('button', { name: 'Thử lại' });
+    expect(retryButton).toHaveFocus();
+    expect(
+      screen.getByText('Không thể tải danh sách sân bay. Vui lòng thử lại.'),
+    ).toBeInTheDocument();
+
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('option', { name: /TP\.HCM \(SGN\)/ })).toBeInTheDocument();
+    expect(calls).toBe(2);
+  });
+
+  it('supports ArrowDown/ArrowUp/Enter/Escape navigation and clears value when edited text is free-form', async () => {
+    const user = userEvent.setup();
+    renderHome();
+    const input = screen.getByLabelText(/Điểm khởi hành/);
+
+    await user.type(input, 'SGN');
+    await screen.findByRole('option', { name: /TP\.HCM \(SGN\)/ });
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('option', { name: /TP\.HCM \(SGN\)/ })).not.toBeInTheDocument();
+
+    await user.keyboard('{ArrowDown}');
+    const reopenedOption = await screen.findByRole('option', { name: /TP\.HCM \(SGN\)/ });
+    expect(reopenedOption).toHaveAttribute('aria-selected', 'false');
+
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('option', { name: /TP\.HCM \(SGN\)/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(input).toHaveAttribute('aria-activedescendant', 'search-origin-listbox-option-0');
+
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('option', { name: /TP\.HCM \(SGN\)/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    await user.keyboard('{Enter}');
+    expect(input).toHaveValue('TP.HCM (SGN)');
+    expect(screen.queryByRole('option', { name: /TP\.HCM \(SGN\)/ })).not.toBeInTheDocument();
+
+    await user.type(input, 'X');
+    expect(input).toHaveValue('TP.HCM (SGN)X');
+    await user.click(screen.getByRole('button', { name: 'Tìm chuyến bay' }));
+
+    expect(await screen.findByText('Vui lòng chọn điểm khởi hành.')).toBeInTheDocument();
+    expect(screen.queryByTestId('search-location')).not.toBeInTheDocument();
+  });
+
+  it('refetches airports after switching VI to EN and uses English singular/plural summaries', async () => {
+    const requests: Array<{ q: string | null; language: string | null }> = [];
+    server.use(
+      http.get(`${API_BASE_URL}/public/airports`, ({ request }) => {
+        const url = new URL(request.url);
+        requests.push({
+          q: url.searchParams.get('q'),
+          language: request.headers.get('Accept-Language'),
+        });
+        return airportSuccessResponse();
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderHome();
+    await user.type(screen.getByLabelText(/Điểm khởi hành/), 'SGN');
+    await screen.findByRole('option', { name: /TP\.HCM \(SGN\)/ });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.language).toBe('vi');
+    expect(requests[0]?.q).toBe('SGN');
+
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    await waitFor(() => {
+      expect(requests).toHaveLength(2);
+    });
+    expect(requests[1]?.language).toBe('en');
+    expect(requests[1]?.q).toBe('SGN');
+
+    const summaryButton = await screen.findByRole('button', {
+      name: /1 adult, 0 children, 0 infants/,
+    });
+    await user.click(summaryButton);
+    await user.click(screen.getByRole('button', { name: 'Increase Adults' }));
+    await user.click(screen.getByRole('button', { name: 'Increase Children' }));
+    await user.click(screen.getByRole('button', { name: 'Increase Infants' }));
+
+    expect(screen.getByRole('button', { name: /2 adults, 1 child, 1 infant/ })).toBeInTheDocument();
+  });
+
+  it('opens return date picker on the future month of departDate instead of the current disabled month', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 27, 12, 0, 0));
+    const user = userEvent.setup();
+    renderHome();
+
+    await user.click(screen.getByRole('button', { name: /Ngày đi/ }));
+    expect(screen.getByText('Tháng 12/2026')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tháng sau' }));
+    await user.click(screen.getByRole('button', { name: 'Tháng sau' }));
+    expect(screen.getByText('Tháng 2/2027')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '15' }));
+    expect(screen.getByRole('button', { name: /Ngày đi/ })).toHaveTextContent('15/02/2027');
+
+    await user.click(screen.getByRole('button', { name: /Ngày về/ }));
+    expect(screen.getByText('Tháng 2/2027')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '14' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '15' })).toBeEnabled();
+  });
+
+  it('clears the previously selected return date when departDate becomes later than returnDate', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 27, 12, 0, 0));
+    const user = userEvent.setup();
+    renderHome();
+
+    await user.click(screen.getByRole('button', { name: /Ngày đi/ }));
+    await user.click(screen.getByRole('button', { name: '28' }));
+    await user.click(screen.getByRole('button', { name: /Ngày về/ }));
+    await user.click(screen.getByRole('button', { name: '30' }));
+    expect(screen.getByRole('button', { name: /Ngày về/ })).toHaveTextContent('30/12/2026');
+
+    await user.click(screen.getByRole('button', { name: /Ngày đi/ }));
+    await user.click(screen.getByRole('button', { name: 'Tháng sau' }));
+    await user.click(screen.getByRole('button', { name: '5' }));
+
+    expect(screen.getByRole('button', { name: /Ngày đi/ })).toHaveTextContent('05/01/2027');
+    expect(screen.getByRole('button', { name: /Ngày về/ })).toHaveTextContent('Chọn ngày về');
+  });
+
+  it('clamps infant count down when reducing adults below the number of infants (BR-02)', async () => {
+    const user = userEvent.setup();
+    renderHome();
+
+    await user.click(screen.getByRole('button', { name: /1 người lớn, 0 trẻ em, 0 em bé/ }));
+    await user.click(screen.getByRole('button', { name: 'Tăng Người lớn' }));
+    await user.click(screen.getByRole('button', { name: 'Tăng Em bé' }));
+    await user.click(screen.getByRole('button', { name: 'Tăng Em bé' }));
+    expect(
+      screen.getByRole('button', { name: /2 người lớn, 0 trẻ em, 2 em bé/ }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Giảm Người lớn' }));
+
+    expect(
+      screen.getByRole('button', { name: /1 người lớn, 0 trẻ em, 1 em bé/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tăng Em bé' })).toBeDisabled();
+  });
+
+  it('shows inline errors for an empty submit without calling the search API', async () => {
+    const user = userEvent.setup();
+    renderHome();
+
+    await user.click(screen.getByRole('button', { name: 'Tìm chuyến bay' }));
+
+    expect(await screen.findByText('Vui lòng chọn điểm khởi hành.')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng chọn điểm đến.')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng chọn ngày đi.')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng chọn ngày về.')).toBeInTheDocument();
+    expect(screen.queryByTestId('search-location')).not.toBeInTheDocument();
+    expect(searchFlightCalls).toBe(0);
+  });
+
+  it('resets stale booking session data before saving new search criteria', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 27, 12, 0, 0));
+
+    useBookingStore.setState({
+      repriceToken: 'rp_old_token',
+      bookingCreated: {
+        bookingId: 90012,
+        pnrCode: 'OLD999',
+        status: 'PENDING_PAYMENT',
+      } as BookingCreatedData,
+      passengers: [
+        {
+          tempId: 'pax_old',
+          type: 'ADT',
+          title: 'MR',
+          lastName: 'NGUYEN',
+          firstName: 'VAN AN',
+          dob: '1990-01-01',
+          nationality: 'VN',
+        },
+      ],
+      promoCode: 'OLDCODE',
+    });
+
+    const user = userEvent.setup();
+    renderHome();
+    await chooseAirport(user, /Điểm khởi hành/, 'SGN', /TP\.HCM \(SGN\)/);
+    await chooseAirport(user, /Điểm đến/, 'HAN', /Hà Nội \(HAN\)/);
+    await user.click(screen.getByRole('button', { name: /Ngày đi/ }));
+    await user.click(screen.getByRole('button', { name: '29' }));
+    await user.click(screen.getByRole('button', { name: /Ngày về/ }));
+    await user.click(screen.getByRole('button', { name: '30' }));
+    await user.click(screen.getByRole('button', { name: 'Tìm chuyến bay' }));
+
+    await screen.findByTestId('search-location');
+
+    const state = useBookingStore.getState();
+    expect(state.searchCriteria).toEqual({
+      tripType: 'ROUND_TRIP',
+      segments: [
+        { origin: 'SGN', destination: 'HAN', departDate: '2026-12-29' },
+        { origin: 'HAN', destination: 'SGN', departDate: '2026-12-30' },
+      ],
+      passengers: { adult: 1, child: 0, infant: 0 },
+      cabinClass: 'ECONOMY',
+    });
+    expect(state.repriceToken).toBeNull();
+    expect(state.bookingCreated).toBeNull();
+    expect(state.passengers).toEqual([]);
+    expect(state.promoCode).toBeNull();
+    expect(state.itinerary).toBeNull();
   });
 });

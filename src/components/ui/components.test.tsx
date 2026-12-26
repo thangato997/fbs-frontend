@@ -104,4 +104,18 @@ describe('SanVe Component Library (FE-04)', () => {
     expect(screen.getByRole('button', { name: /Ngày khởi hành/i })).toHaveTextContent('25/12/2026');
     expect(screen.getByText('Thành công')).toBeInTheDocument();
   });
+
+  it('opens DatePicker on the future minDate month when no value is selected', () => {
+    const futureDate = new Date();
+    futureDate.setMonth(futureDate.getMonth() + 2, 15);
+    const futureYear = futureDate.getFullYear();
+    const futureMonth = futureDate.getMonth() + 1;
+    const futureMinDate = `${futureYear}-${String(futureMonth).padStart(2, '0')}-15`;
+
+    render(<DatePicker label="Ngày đi" minDate={futureMinDate} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Ngày đi/i }));
+
+    expect(screen.getByText(`Tháng ${futureMonth}/${futureYear}`)).toBeInTheDocument();
+  });
 });

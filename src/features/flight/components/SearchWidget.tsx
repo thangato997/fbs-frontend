@@ -80,16 +80,22 @@ export function SearchWidget() {
 
   const handleSwap = () => {
     const values = getValues();
-    setValue('origin', values.destination, { shouldValidate: hasSubmitted, shouldDirty: true });
+    setValue('origin', values.destination, { shouldDirty: true });
     setValue('originText', values.destinationText, { shouldDirty: true });
-    setValue('destination', values.origin, { shouldValidate: hasSubmitted, shouldDirty: true });
+    setValue('destination', values.origin, { shouldDirty: true });
     setValue('destinationText', values.originText, { shouldDirty: true });
+    if (hasSubmitted) {
+      void trigger(['origin', 'destination']);
+    }
   };
 
   const handlePassengerChange = (counts: { adult: number; child: number; infant: number }) => {
-    setValue('adult', counts.adult, { shouldValidate: hasSubmitted, shouldDirty: true });
-    setValue('child', counts.child, { shouldValidate: hasSubmitted, shouldDirty: true });
-    setValue('infant', counts.infant, { shouldValidate: hasSubmitted, shouldDirty: true });
+    setValue('adult', counts.adult, { shouldDirty: true });
+    setValue('child', counts.child, { shouldDirty: true });
+    setValue('infant', counts.infant, { shouldDirty: true });
+    if (hasSubmitted) {
+      void trigger(['adult', 'child', 'infant']);
+    }
   };
 
   const onSubmit = (values: SearchFormValues) => {
@@ -98,7 +104,9 @@ export function SearchWidget() {
       return;
     }
 
-    useBookingStore.getState().setSearchCriteria(criteria);
+    const bookingStore = useBookingStore.getState();
+    bookingStore.resetBooking();
+    bookingStore.setSearchCriteria(criteria);
     const query = buildSearchQueryParams(criteria).toString();
     void navigate(`${SEARCH_PATH}?${query}`);
   };

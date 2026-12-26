@@ -28,6 +28,36 @@ export const SEARCH_QUERY_KEYS = {
   cabinClass: 'cabinClass',
 } as const;
 
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const IATA_CODE_RE = /^[A-Z]{3}$/;
+const NON_NEGATIVE_INTEGER_RE = /^\d+$/;
+
+function daysInMonth(year: number, month: number): number {
+  if (month < 1 || month > 12) {
+    return 0;
+  }
+  const isLeapYear = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const monthLengths = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return monthLengths[month - 1] ?? 0;
+}
+
+/**
+ * Validates a real calendar date in strict `YYYY-MM-DD` format (e.g. rejects `2026-02-31`).
+ */
+export function isValidIsoDate(value: string): boolean {
+  const match = ISO_DATE_RE.exec(value);
+  if (!match) {
+    return false;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1 || month < 1 || month > 12 || day < 1) {
+    return false;
+  }
+  return day <= daysInMonth(year, month);
+}
+
 export interface SearchFormAirport {
   codeIata: string;
   displayLabel: string;
@@ -124,35 +154,65 @@ export function buildSearchQueryParams(criteria: BookingSearchCriteria): URLSear
   return params;
 }
 
-function parseNonNegativeInt(raw: string | null, fallback: number): number {
+function parseNonNegativeInt(raw: string | null, fallback: number): number | null {
   if (raw === null || raw.trim() === '') {
     return fallback;
   }
-  const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+  const trimmed = raw.trim();
+  if (!NON_NEGATIVE_INTEGER_RE.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
 /**
  * Parses `/search?...` query params back into the booking-style criteria (used by SCR-02).
+ * Rejects malformed/out-of-range hand-edited URLs instead of silently using invalid values.
  */
 export function parseSearchQueryParams(params: URLSearchParams): BookingSearchCriteria | null {
-  const tripTypeRaw = params.get(SEARCH_QUERY_KEYS.tripType);
+  const tripTypeRaw = params.get(SEARCH_QUERY_KEYS.tripType)?.trim();
+  if (tripTypeRaw && tripTypeRaw !== 'ONE_WAY' && tripTypeRaw !== 'ROUND_TRIP') {
+    return null;
+  }
   const tripType: SearchTripType = tripTypeRaw === 'ONE_WAY' ? 'ONE_WAY' : 'ROUND_TRIP';
-  const origin = params.get(SEARCH_QUERY_KEYS.origin)?.trim().toUpperCase() ?? '';
-  const destination = params.get(SEARCH_QUERY_KEYS.destination)?.trim().toUpperCase() ?? '';
-  const departDate = params.get(SEARCH_QUERY_KEYS.departDate)?.trim() ?? '';
+  const origin = (params.get(SEARCH_QUERY_KEYS.origin) ?? '').trim().toUpperCase();
+  const destination = (params.get(SEARCH_QUERY_KEYS.destination) ?? '').trim().toUpperCase();
+  const departDate = (params.get(SEARCH_QUERY_KEYS.departDate) ?? '').trim();
+
+  if (
+    !IATA_CODE_RE.test(origin) ||
+    !IATA_CODE_RE.test(destination) ||
+    origin === destination ||
+    !isValidIsoDate(departDate)
+  ) {
+    return null;
+  }
+
+  let returnDate = '';
+  if (tripType === 'ROUND_TRIP') {
+    returnDate = (params.get(SEARCH_QUERY_KEYS.returnDate) ?? '').trim();
+    if (!isValidIsoDate(returnDate) || returnDate < departDate) {
+      return null;
+    }
+  }
+
   const cabinRaw = params.get(SEARCH_QUERY_KEYS.cabinClass);
   const cabinClass: CabinClass = CABIN_CLASSES.includes(cabinRaw as CabinClass)
     ? (cabinRaw as CabinClass)
     : 'ECONOMY';
 
-  if (!origin || !destination || !departDate) {
+  const adult = parseNonNegativeInt(params.get(SEARCH_QUERY_KEYS.adult), 1);
+  const child = parseNonNegativeInt(params.get(SEARCH_QUERY_KEYS.child), 0);
+  const infant = parseNonNegativeInt(params.get(SEARCH_QUERY_KEYS.infant), 0);
+
+  if (adult === null || child === null || infant === null) {
     return null;
   }
 
-  const adult = Math.max(1, parseNonNegativeInt(params.get(SEARCH_QUERY_KEYS.adult), 1));
-  const child = parseNonNegativeInt(params.get(SEARCH_QUERY_KEYS.child), 0);
-  const infant = parseNonNegativeInt(params.get(SEARCH_QUERY_KEYS.infant), 0);
+  if (adult < 1 || adult > 9 || child < 0 || child > 9 - adult || infant < 0 || infant > adult) {
+    return null;
+  }
 
   const outbound = { origin, destination, departDate };
   const segments =
@@ -162,7 +222,7 @@ export function parseSearchQueryParams(params: URLSearchParams): BookingSearchCr
           {
             origin: destination,
             destination: origin,
-            departDate: params.get(SEARCH_QUERY_KEYS.returnDate)?.trim() ?? '',
+            departDate: returnDate,
           },
         ]
       : [outbound];

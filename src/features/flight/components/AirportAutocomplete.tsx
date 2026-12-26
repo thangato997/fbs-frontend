@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, MapPin } from 'lucide-react';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { searchAirports, type Airport } from '../api';
@@ -32,11 +32,12 @@ export function AirportAutocomplete({
   error,
   className,
 }: AirportAutocompleteProps) {
-  const { t } = useTranslation('flight');
+  const { t, i18n } = useTranslation('flight');
   const generatedId = useId();
   const inputId = id || generatedId;
   const listboxId = `${inputId}-listbox`;
   const errorId = `${inputId}-error`;
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -46,7 +47,7 @@ export function AirportAutocomplete({
   const isDebouncing = trimmedInput !== debouncedQuery;
 
   const airportsQuery = useQuery({
-    queryKey: ['public', 'airports', debouncedQuery],
+    queryKey: ['public', 'airports', i18n.language, debouncedQuery.toLowerCase()],
     queryFn: ({ signal }) => searchAirports(debouncedQuery, signal),
     enabled: open && value === null && debouncedQuery.length > 0,
     staleTime: 5 * 60 * 1000,
@@ -83,7 +84,7 @@ export function AirportAutocomplete({
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setOpen(true);
-      if (options.length > 0) {
+      if (listboxVisible && options.length > 0) {
         setActiveIndex((prev) => (prev < options.length - 1 ? prev + 1 : 0));
       }
       return;
@@ -91,7 +92,8 @@ export function AirportAutocomplete({
 
     if (event.key === 'ArrowUp') {
       event.preventDefault();
-      if (options.length > 0) {
+      setOpen(true);
+      if (listboxVisible && options.length > 0) {
         setActiveIndex((prev) => (prev > 0 ? prev - 1 : options.length - 1));
       }
       return;
@@ -112,12 +114,22 @@ export function AirportAutocomplete({
       : undefined;
   const activeOptionId = activeOption ? `${listboxId}-option-${activeIndex}` : undefined;
 
+  useEffect(() => {
+    if (!activeOptionId) {
+      return;
+    }
+    const activeElement = document.getElementById(activeOptionId);
+    if (typeof activeElement?.scrollIntoView === 'function') {
+      activeElement.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeOptionId]);
+
   return (
     <div className={cn('flex w-full flex-col gap-1.5', className)}>
       <label htmlFor={inputId} className="text-body font-semibold text-text-primary">
         {label}
       </label>
-      <div className="relative">
+      <div ref={containerRef} className="relative">
         <MapPin
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
           aria-hidden="true"
@@ -129,14 +141,18 @@ export function AirportAutocomplete({
           autoComplete="off"
           aria-autocomplete="list"
           aria-expanded={canShowDropdown}
-          aria-controls={listboxId}
+          aria-controls={listboxVisible && options.length > 0 ? listboxId : undefined}
           aria-activedescendant={activeOptionId}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error ? errorId : undefined}
           value={inputValue}
           placeholder={placeholder}
           onFocus={() => setOpen(true)}
-          onBlur={() => {
+          onBlur={(event) => {
+            const relatedTarget = event.relatedTarget as Node | null;
+            if (relatedTarget && containerRef.current?.contains(relatedTarget)) {
+              return;
+            }
             setOpen(false);
             setActiveIndex(-1);
           }}
@@ -191,6 +207,7 @@ export function AirportAutocomplete({
                     id={`${listboxId}-option-${index}`}
                     type="button"
                     role="option"
+                    tabIndex={-1}
                     aria-selected={index === activeIndex}
                     onMouseDown={(event) => event.preventDefault()}
                     onMouseEnter={() => setActiveIndex(index)}
@@ -210,7 +227,7 @@ export function AirportAutocomplete({
                         {airport.airportName}
                       </span>
                     </span>
-                    <span className="shrink-0 rounded-sm bg-brand-primary-light px-1.5 py-0.5 text-small font-bold text-brand-primary">
+                    <span className="shrink-0 rounded-sm bg-brand-primary-light px-1.5 py-0.5 text-small font-bold text-brand-primary-hover">
                       {airport.codeIata}
                     </span>
                   </button>
