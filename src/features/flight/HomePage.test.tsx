@@ -381,8 +381,36 @@ describe('SCR-01 HomePage & SearchWidget (FE-06)', () => {
     ).toBeInTheDocument();
 
     await user.keyboard('{Enter}');
+    expect(input).toHaveFocus();
     expect(await screen.findByRole('option', { name: /TP\.HCM \(SGN\)/ })).toBeInTheDocument();
     expect(calls).toBe(2);
+
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(input).toHaveValue('TP.HCM (SGN)');
+  });
+
+  it('closes the error dropdown when tabbing past the Retry button', async () => {
+    server.use(http.get(`${API_BASE_URL}/public/airports`, () => airportErrorResponse()));
+
+    const user = userEvent.setup();
+    renderHome();
+    const input = screen.getByLabelText(/Điểm khởi hành/);
+    await user.type(input, 'SGN');
+
+    expect(
+      await screen.findByText('Không thể tải danh sách sân bay. Vui lòng thử lại.'),
+    ).toBeInTheDocument();
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toHaveFocus();
+
+    await user.tab();
+    expect(
+      screen.getByRole('button', { name: 'Hoán đổi điểm khởi hành và điểm đến' }),
+    ).toHaveFocus();
+    expect(
+      screen.queryByText('Không thể tải danh sách sân bay. Vui lòng thử lại.'),
+    ).not.toBeInTheDocument();
   });
 
   it('supports ArrowDown/ArrowUp/Enter/Escape navigation and clears value when edited text is free-form', async () => {

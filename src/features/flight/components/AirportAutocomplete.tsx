@@ -38,6 +38,7 @@ export function AirportAutocomplete({
   const listboxId = `${inputId}-listbox`;
   const errorId = `${inputId}-error`;
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -129,12 +130,24 @@ export function AirportAutocomplete({
       <label htmlFor={inputId} className="text-body font-semibold text-text-primary">
         {label}
       </label>
-      <div ref={containerRef} className="relative">
+      <div
+        ref={containerRef}
+        className="relative"
+        onBlur={(event) => {
+          const relatedTarget = event.relatedTarget as Node | null;
+          if (relatedTarget && containerRef.current?.contains(relatedTarget)) {
+            return;
+          }
+          setOpen(false);
+          setActiveIndex(-1);
+        }}
+      >
         <MapPin
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
           aria-hidden="true"
         />
         <input
+          ref={inputRef}
           id={inputId}
           type="text"
           role="combobox"
@@ -148,14 +161,6 @@ export function AirportAutocomplete({
           value={inputValue}
           placeholder={placeholder}
           onFocus={() => setOpen(true)}
-          onBlur={(event) => {
-            const relatedTarget = event.relatedTarget as Node | null;
-            if (relatedTarget && containerRef.current?.contains(relatedTarget)) {
-              return;
-            }
-            setOpen(false);
-            setActiveIndex(-1);
-          }}
           onChange={(event) => handleInputChange(event.target.value)}
           onKeyDown={handleKeyDown}
           className={cn(
@@ -184,7 +189,10 @@ export function AirportAutocomplete({
                 <button
                   type="button"
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => void airportsQuery.refetch()}
+                  onClick={() => {
+                    inputRef.current?.focus();
+                    void airportsQuery.refetch();
+                  }}
                   className="rounded-sm text-small font-semibold text-brand-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {t('search.airport.retry')}
