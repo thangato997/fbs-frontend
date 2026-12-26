@@ -38,6 +38,7 @@ interface AuthSessionState extends AuthSessionSnapshot {
   isLoggingOut: boolean;
   logout: (options?: LogoutOptions) => Promise<LogoutResult>;
   setBookingToken: (token: string, pnrCode?: string) => void;
+  clearBookingToken: (pnrCode?: string) => void;
   clearBookingTokens: () => void;
 }
 
@@ -272,6 +273,24 @@ export const useAuthSessionStore = create<AuthSessionState>((set, get) => {
             }
           : state.bookingTokensByPnr,
       })),
+    clearBookingToken: (pnrCode) =>
+      set((state) => {
+        if (!pnrCode) {
+          return {
+            activeBookingToken: null,
+            bookingTokensByPnr: {},
+          };
+        }
+        const normalized = pnrCode.toUpperCase();
+        const removed = state.bookingTokensByPnr[normalized];
+        const nextMap = { ...state.bookingTokensByPnr };
+        delete nextMap[normalized];
+        return {
+          bookingTokensByPnr: nextMap,
+          activeBookingToken:
+            removed && state.activeBookingToken === removed ? null : state.activeBookingToken,
+        };
+      }),
     clearBookingTokens: () =>
       set({
         activeBookingToken: null,
@@ -307,6 +326,10 @@ export function getBookingAccessToken(pnrCode?: string): string | null {
     return bookingTokensByPnr[pnrCode.toUpperCase()] ?? null;
   }
   return activeBookingToken;
+}
+
+export function clearBookingAccessToken(pnrCode?: string): void {
+  useAuthSessionStore.getState().clearBookingToken(pnrCode);
 }
 
 export function clearBookingAccessTokens(): void {

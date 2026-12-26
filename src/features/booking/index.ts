@@ -8,10 +8,8 @@ export {
   type BookingWizardStepDefinition,
 } from './bookingWizard';
 export { PassengerInfoPage } from './PassengerInfoPage';
-export {
-  FareFamilyCard,
-  type FareFamilyCardProps,
-} from './components/FareFamilyCard';
+export { BookingResultPage } from './BookingResultPage';
+export { FareFamilyCard, type FareFamilyCardProps } from './components/FareFamilyCard';
 export {
   FareFamilyDrawer,
   type AcceptedPriceChangePayload,
