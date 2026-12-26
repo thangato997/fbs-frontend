@@ -28,11 +28,13 @@ function parseIsoParts(iso?: string): { year: number; month: number; day: number
   if (!iso) return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return null;
-  return {
-    year: Number(match[1]),
-    month: Number(match[2]),
-    day: Number(match[3]),
-  };
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1) return null;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  if (day > daysInMonth) return null;
+  return { year, month, day };
 }
 
 function formatDisplayDate(iso?: string): string {
@@ -108,6 +110,32 @@ export function DatePicker({
     setOpen(false);
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      return;
+    }
+
+    const selectedParts = parseIsoParts(selectedIso);
+    if (selectedParts) {
+      setViewYear(selectedParts.year);
+      setViewMonth(selectedParts.month - 1);
+      return;
+    }
+
+    const minParts = parseIsoParts(minDate);
+    if (!minParts) {
+      return;
+    }
+    const minMonth = minParts.month - 1;
+    const viewingBeforeMinMonth =
+      viewYear < minParts.year || (viewYear === minParts.year && viewMonth < minMonth);
+    if (viewingBeforeMinMonth) {
+      setViewYear(minParts.year);
+      setViewMonth(minMonth);
+    }
+  };
+
   return (
     <div className={cn('flex w-full flex-col gap-1.5', className)}>
       {label && (
@@ -115,7 +143,7 @@ export function DatePicker({
           {label}
         </label>
       )}
-      <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
         <PopoverPrimitive.Trigger asChild>
           <button
             id={triggerId}
