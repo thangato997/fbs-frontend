@@ -4,8 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { MAX_NON_INFANT_PASSENGERS } from '../searchSchema';
 
-/* eslint-disable jsx-a11y/role-supports-aria-props -- aria-invalid is a global ARIA state used to expose the form error on the popover trigger */
-
 export interface PassengerCounts {
   adult: number;
   child: number;
@@ -98,6 +96,7 @@ export function PassengerStepper({
 
       <PopoverPrimitive.Root>
         <PopoverPrimitive.Trigger asChild>
+          {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props -- aria-invalid is a global ARIA state used to expose the form error on the popover trigger */}
           <button
             id={id}
             type="button"
