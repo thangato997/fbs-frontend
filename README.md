@@ -30,3 +30,18 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+### Checkout order summary
+
+- FE-15 supplies the actual quoted aggregate VND amount for each complete selection list via
+  `setSeatSelections(selections, quotedTotal)` and `setAncillaries(selections, quotedTotal)`.
+  The ancillary quote excludes seats. Pass zero only for a confirmed free selection and omit the
+  quote when it is unavailable. Submit quotes only for the current selection and itinerary.
+  A new reprice clears the quotes, and a different flight or fare also clears the selections.
+  Booking creation still uses the original request shape.
+- FE-13 captures the current booking ID and PNR when starting a voucher mutation. On successful
+  apply or removal, pass that identity and the full server breakdown to
+  `updateBookingPriceBreakdown({ bookingId, pnrCode }, priceBreakdown)`.
+  Keep voucher mutations ordered for the same booking. A typed code or validate-only response
+  does not change the breakdown. Once a booking exists, the sidebar uses the server grand total and
+  displays the ancillary aggregate, which already includes seats.

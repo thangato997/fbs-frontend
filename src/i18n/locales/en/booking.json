@@ -60,6 +60,13 @@
       }
     },
     "summary": {
+      "timeUnavailable": "Time unavailable",
+      "estimate": "Estimated total",
+      "pending": "Price pending",
+      "seats": "Seats",
+      "addons": "Add-ons",
+      "seatsAndAddons": "Seats and add-ons",
+      "discount": "Voucher discount",
       "title": "Order summary",
       "noItinerary": "No itinerary selected yet.",
       "passengerCount": "{{adult}} adult · {{child}} child · {{infant}} infant",

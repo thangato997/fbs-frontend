@@ -8,6 +8,9 @@ export type BookingRepriceData = components['schemas']['RepriceData'];
 export type BookingCreateRequest = components['schemas']['CreateBookingRequest'];
 export type BookingCreatedData = components['schemas']['BookingCreatedData'];
 
+export type BookingPriceBreakdown = BookingCreatedData['priceBreakdown'];
+export type BookingIdentity = Pick<BookingCreatedData, 'bookingId' | 'pnrCode'>;
+
 export type BookingContact = BookingCreateRequest['contact'];
 export type BookingPassenger = BookingCreateRequest['passengers'][number];
 export type BookingSeatSelection = NonNullable<BookingCreateRequest['seatSelections']>[number];
@@ -29,6 +32,8 @@ export interface BookingStoreData {
   passengers: BookingPassenger[];
   seatSelections: BookingSeatSelection[];
   ancillaries: BookingAncillarySelection[];
+  seatQuoteTotal: number | null;
+  ancillaryQuoteTotal: number | null;
   promoCode: string | null;
   sessionId: string | null;
   bookingCreated: BookingCreatedData | null;
@@ -42,8 +47,12 @@ export interface BookingStoreState extends BookingStoreData {
   setContact: (contact: BookingContact | null) => void;
   setPassengers: (passengers: BookingPassenger[]) => void;
   upsertPassenger: (passenger: BookingPassenger) => void;
-  setSeatSelections: (seatSelections: BookingSeatSelection[]) => void;
-  setAncillaries: (ancillaries: BookingAncillarySelection[]) => void;
+  setSeatSelections: (seatSelections: BookingSeatSelection[], quotedTotal?: number) => void;
+  setAncillaries: (ancillaries: BookingAncillarySelection[], quotedTotal?: number) => void;
+  updateBookingPriceBreakdown: (
+    identity: BookingIdentity,
+    priceBreakdown: BookingPriceBreakdown,
+  ) => void;
   setPromoCode: (promoCode: string | null) => void;
   setSessionId: (sessionId: string | null) => void;
   setBookingCreated: (
@@ -64,10 +73,17 @@ const initialBookingState: BookingStoreData = {
   passengers: [],
   seatSelections: [],
   ancillaries: [],
+  seatQuoteTotal: null,
+  ancillaryQuoteTotal: null,
   promoCode: null,
   sessionId: null,
   bookingCreated: null,
 };
+
+function selectionQuote(count: number, amount?: number): number | null {
+  if (count === 0) return null;
+  return amount !== undefined && Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
+}
 
 export const useBookingStore = create<BookingStoreState>()(
   persist(
@@ -76,12 +92,17 @@ export const useBookingStore = create<BookingStoreState>()(
       setSearchCriteria: (searchCriteria) => set({ searchCriteria }),
       setRepriceResult: (data, serverTimestamp) =>
         set((state) => {
-          const prevIds = state.itinerary?.segments.map((s) => s.flightId).join(',') ?? '';
-          const nextIds = data.segments.map((s) => s.flightId).join(',');
+          const prevIds =
+            state.itinerary?.segments.map((s) => `${s.flightId}:${s.fareClassId}`).join(',') ?? '';
+          const nextIds = data.segments.map((s) => `${s.flightId}:${s.fareClassId}`).join(',');
           const itineraryChanged = prevIds !== '' && prevIds !== nextIds;
+          const startsNewFlow =
+            itineraryChanged || state.itinerary?.repriceToken !== data.repriceToken;
 
           return {
             itinerary: data,
+            seatQuoteTotal: null,
+            ancillaryQuoteTotal: null,
             repriceToken: data.repriceToken,
             serverClockOffsetMs:
               serverTimestamp !== undefined
@@ -89,7 +110,8 @@ export const useBookingStore = create<BookingStoreState>()(
                 : state.serverClockOffsetMs,
             seatSelections: itineraryChanged ? [] : state.seatSelections,
             ancillaries: itineraryChanged ? [] : state.ancillaries,
-            bookingCreated: itineraryChanged ? null : state.bookingCreated,
+            bookingCreated: startsNewFlow ? null : state.bookingCreated,
+            promoCode: startsNewFlow ? null : state.promoCode,
           };
         }),
       setRepriceToken: (repriceToken) => set({ repriceToken }),
@@ -106,8 +128,24 @@ export const useBookingStore = create<BookingStoreState>()(
           updated[idx] = passenger;
           return { passengers: updated };
         }),
-      setSeatSelections: (seatSelections) => set({ seatSelections }),
-      setAncillaries: (ancillaries) => set({ ancillaries }),
+      setSeatSelections: (seatSelections, quotedTotal) =>
+        set({
+          seatSelections,
+          seatQuoteTotal: selectionQuote(seatSelections.length, quotedTotal),
+        }),
+      setAncillaries: (ancillaries, quotedTotal) =>
+        set({
+          ancillaries,
+          ancillaryQuoteTotal: selectionQuote(ancillaries.length, quotedTotal),
+        }),
+      updateBookingPriceBreakdown: ({ bookingId, pnrCode }, priceBreakdown) =>
+        set((state) => {
+          const booking = state.bookingCreated;
+          if (!booking || booking.bookingId !== bookingId || booking.pnrCode !== pnrCode) {
+            return state;
+          }
+          return { bookingCreated: { ...booking, priceBreakdown } };
+        }),
       setPromoCode: (promoCode) => set({ promoCode }),
       setSessionId: (sessionId) => set({ sessionId }),
       setBookingCreated: (bookingCreated, serverTimestamp) =>
@@ -132,6 +170,8 @@ export const useBookingStore = create<BookingStoreState>()(
         passengers: state.passengers,
         seatSelections: state.seatSelections,
         ancillaries: state.ancillaries,
+        seatQuoteTotal: state.seatQuoteTotal,
+        ancillaryQuoteTotal: state.ancillaryQuoteTotal,
         promoCode: state.promoCode,
         sessionId: state.sessionId,
         bookingCreated: state.bookingCreated,

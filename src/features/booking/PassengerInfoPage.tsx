@@ -13,7 +13,7 @@ import { useBookingStore } from '@/stores/useBookingStore';
 import { advanceBookingWizard } from './bookingWizard';
 import { ContactInfoCard } from './components/ContactInfoCard';
 import { PassengerCard } from './components/PassengerCard';
-import { PassengerOrderSummary } from './components/PassengerOrderSummary';
+import { OrderSummarySidebar } from './components/OrderSummarySidebar';
 import { UnsavedChangesGuard } from './components/UnsavedChangesGuard';
 import {
   buildInitialPassengerInfoValues,
@@ -328,12 +328,24 @@ export function PassengerInfoPage() {
           </section>
         </div>
 
-        <PassengerOrderSummary
-          itinerary={itinerary}
-          isInternational={isInternational}
-          counts={counts}
-          onBack={() => void navigate('/flights')}
-        />
+        <OrderSummarySidebar counts={counts}>
+          <div className="flex flex-col gap-2">
+            <Button type="submit" variant="accent" size="lg" className="w-full">
+              {t('passengerForm.actions.continue')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => void navigate('/flights')}
+            >
+              {t('passengerForm.actions.back')}
+            </Button>
+          </div>
+          <p className="text-center text-small text-text-muted">
+            {t('passengerForm.summary.priceNote')}
+          </p>
+        </OrderSummarySidebar>
       </div>
 
       <UnsavedChangesGuard when={isDirty && !pendingNextPath} shouldBlock={shouldBlockNavigation} />
