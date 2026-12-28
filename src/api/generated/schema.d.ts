@@ -300,7 +300,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Xem điều kiện vé tiếng Việt (SCR-03) */
+        /** Xem điều kiện vé song ngữ VI/EN (SCR-03) */
         get: operations["getFlightFareRules"];
         put?: never;
         post?: never;
@@ -975,7 +975,7 @@ export interface components {
             success: boolean;
             error: {
                 /** @enum {string} */
-                code: "VALIDATION_FAILED" | "PASSENGER_AGE_MISMATCH" | "PASSPORT_EXPIRY_INVALID" | "EXIT_ROW_RESTRICTED" | "VOUCHER_INVALID" | "UNAUTHORIZED" | "TOKEN_EXPIRED" | "FORBIDDEN" | "BOOKING_NOT_FOUND" | "PRICE_CHANGED" | "OUT_OF_SEATS" | "SEAT_ALREADY_LOCKED" | "IDEMPOTENCY_CONFLICT" | "TTL_EXPIRED" | "REFUND_NOT_ALLOWED" | "EXCHANGE_NOT_ALLOWED" | "VAT_WINDOW_EXPIRED" | "ACCOUNT_LOCKED" | "RATE_LIMIT_EXCEEDED";
+                code: "VALIDATION_FAILED" | "PASSENGER_AGE_MISMATCH" | "PASSPORT_EXPIRY_INVALID" | "EXIT_ROW_RESTRICTED" | "VOUCHER_INVALID" | "UNAUTHORIZED" | "TOKEN_EXPIRED" | "FORBIDDEN" | "BOOKING_NOT_FOUND" | "PRICE_CHANGED" | "OUT_OF_SEATS" | "SEAT_ALREADY_LOCKED" | "IDEMPOTENCY_CONFLICT" | "TTL_EXPIRED" | "NOT_FOUND" | "REFUND_NOT_ALLOWED" | "EXCHANGE_NOT_ALLOWED" | "VAT_WINDOW_EXPIRED" | "ACCOUNT_LOCKED" | "RATE_LIMIT_EXCEEDED";
                 message: string;
                 details?: components["schemas"]["ErrorDetail"][];
             };
@@ -4136,7 +4136,9 @@ export interface operations {
             query: {
                 fareClassId: number;
             };
-            header?: never;
+            header?: {
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
             path: {
                 flightId: number;
             };
@@ -4144,7 +4146,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Chi tiết Fare Rules đã chuẩn hóa tiếng Việt. */
+            /** @description Chi tiết Fare Rules đã chuẩn hóa theo Accept-Language (vi/en). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4155,7 +4157,16 @@ export interface operations {
                     };
                 };
             };
-            /** @description Không tìm thấy chuyến bay hoặc hạng vé. */
+            /** @description Tham số flightId hoặc fareClassId không hợp lệ (VALIDATION_FAILED). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Không tìm thấy chuyến bay hoặc hạng vé (NOT_FOUND). */
             404: {
                 headers: {
                     [name: string]: unknown;
