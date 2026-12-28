@@ -111,6 +111,7 @@ export function BookingResultPage() {
     queryFn: () => fetchBookingStatus(normalizedPnr),
     enabled: normalizedPnr.length > 0,
     staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: (failureCount, error) =>
       !(error instanceof BookingStatusError && error.status === 404) && failureCount < 1,
     refetchInterval: (query) =>

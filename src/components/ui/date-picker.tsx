@@ -16,6 +16,8 @@ export interface DatePickerProps {
   error?: string;
   disabled?: boolean;
   className?: string;
+  variant?: 'default' | 'embedded';
+  hideErrorMessage?: boolean;
 }
 
 function toIsoDate(year: number, monthZeroBased: number, day: number): string {
@@ -55,10 +57,14 @@ export function DatePicker({
   error,
   disabled = false,
   className,
+  variant = 'default',
+  hideErrorMessage = false,
 }: DatePickerProps) {
   const { t } = useTranslation('common');
   const generatedId = React.useId();
   const triggerId = id ?? generatedId;
+  const errorId = `${triggerId}-error`;
+  const isEmbedded = variant === 'embedded';
 
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? '');
   const selectedIso = value !== undefined ? value : internalValue;
@@ -137,33 +143,70 @@ export function DatePicker({
   };
 
   return (
-    <div className={cn('flex w-full flex-col gap-1.5', className)}>
-      {label && (
+    <div
+      className={cn(
+        isEmbedded ? 'relative flex w-full flex-col' : 'flex w-full flex-col gap-1.5',
+        className,
+      )}
+    >
+      {label && !isEmbedded && (
         <label htmlFor={triggerId} className="text-body font-semibold text-text-primary">
+          {label}
+        </label>
+      )}
+      {label && isEmbedded && (
+        <label
+          htmlFor={triggerId}
+          className="pointer-events-none absolute left-10 top-2 z-[1] text-micro font-semibold leading-tight text-text-muted"
+        >
           {label}
         </label>
       )}
       <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
         <PopoverPrimitive.Trigger asChild>
+          {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props -- aria-invalid is a global ARIA state used to expose the form error on the popover trigger */}
           <button
             id={triggerId}
             type="button"
             disabled={disabled}
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={error ? errorId : undefined}
             data-invalid={Boolean(error) || undefined}
             data-slot="date-picker-trigger"
             className={cn(
-              'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-body transition-colors',
-              'focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-              'disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60',
-              error && 'border-semantic-danger focus-visible:ring-semantic-danger',
+              isEmbedded
+                ? 'flex min-h-[60px] w-full items-center gap-2.5 rounded-none border-0 bg-transparent pb-2 pl-3.5 pr-3 pt-5 text-left text-body transition-colors hover:bg-surface-subtle/60 focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60'
+                : 'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-body transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60',
+              error &&
+                (isEmbedded
+                  ? 'bg-semantic-danger/5 ring-2 ring-inset ring-semantic-danger focus-visible:ring-semantic-danger'
+                  : 'border-semantic-danger focus-visible:ring-semantic-danger'),
             )}
           >
-            <span className={cn(!selectedIso && 'text-text-muted')}>
-              {selectedIso
-                ? formatDisplayDate(selectedIso)
-                : (placeholder ?? t('ui.datePickerPlaceholder'))}
-            </span>
-            <CalendarIcon className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+            {isEmbedded ? (
+              <>
+                <CalendarIcon className="size-4 shrink-0 text-brand-primary" aria-hidden="true" />
+                <span
+                  className={cn(
+                    'truncate text-body font-semibold text-text-primary',
+                    !selectedIso && 'font-normal text-text-muted',
+                  )}
+                >
+                  {selectedIso
+                    ? formatDisplayDate(selectedIso)
+                    : (placeholder ?? t('ui.datePickerPlaceholder'))}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className={cn(!selectedIso && 'text-text-muted')}>
+                  {selectedIso
+                    ? formatDisplayDate(selectedIso)
+                    : (placeholder ?? t('ui.datePickerPlaceholder'))}
+                </span>
+                <CalendarIcon className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+              </>
+            )}
           </button>
         </PopoverPrimitive.Trigger>
 
@@ -237,8 +280,12 @@ export function DatePicker({
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
 
-      {error && (
-        <p role="alert" className="text-small font-medium text-semantic-danger-foreground">
+      {error && !hideErrorMessage && (
+        <p
+          id={errorId}
+          role="alert"
+          className="text-small font-medium text-semantic-danger-foreground"
+        >
           {error}
         </p>
       )}

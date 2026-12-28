@@ -17,6 +17,8 @@ export interface PassengerStepperProps {
   onChange: (counts: PassengerCounts) => void;
   error?: string;
   className?: string;
+  variant?: 'default' | 'inline';
+  hideErrorMessage?: boolean;
 }
 
 type PassengerKey = 'adult' | 'child' | 'infant';
@@ -38,9 +40,12 @@ export function PassengerStepper({
   onChange,
   error,
   className,
+  variant = 'default',
+  hideErrorMessage = false,
 }: PassengerStepperProps) {
   const { t } = useTranslation('flight');
   const errorId = `${id}-error`;
+  const isInline = variant === 'inline';
   const nonInfantCount = value.adult + value.child;
   const passengerSummary = t('search.passengersSummary', {
     adult: t('search.passengerSummary.adult', { count: value.adult }),
@@ -89,8 +94,14 @@ export function PassengerStepper({
   };
 
   return (
-    <div className={cn('flex w-full flex-col gap-1.5', className)}>
-      <label id={`${id}-label`} htmlFor={id} className="text-body font-semibold text-text-primary">
+    <div
+      className={cn(isInline ? 'flex w-auto flex-col' : 'flex w-full flex-col gap-1.5', className)}
+    >
+      <label
+        id={`${id}-label`}
+        htmlFor={id}
+        className={cn(isInline ? 'sr-only' : 'text-body font-semibold text-text-primary')}
+      >
         {label}
       </label>
 
@@ -105,14 +116,23 @@ export function PassengerStepper({
             aria-describedby={error ? errorId : undefined}
             data-slot="passenger-stepper-trigger"
             className={cn(
-              'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-body text-text-primary transition-colors',
-              'focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+              isInline
+                ? 'inline-flex h-9 w-auto items-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-left text-body font-medium text-text-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                : 'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-body text-text-primary transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
               error &&
-                'border-semantic-danger focus-visible:border-semantic-danger focus-visible:ring-semantic-danger',
+                (isInline
+                  ? 'border-semantic-danger bg-semantic-danger/5 focus-visible:ring-semantic-danger'
+                  : 'border-semantic-danger focus-visible:border-semantic-danger focus-visible:ring-semantic-danger'),
             )}
           >
             <span className="flex min-w-0 items-center gap-2">
-              <Users className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+              <Users
+                className={cn(
+                  'size-4 shrink-0',
+                  isInline ? 'text-brand-primary' : 'text-text-muted',
+                )}
+                aria-hidden="true"
+              />
               <span id={`${id}-value`} className="truncate">
                 {passengerSummary}
               </span>
@@ -181,7 +201,7 @@ export function PassengerStepper({
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
 
-      {error ? (
+      {error && !hideErrorMessage ? (
         <p
           id={errorId}
           role="alert"

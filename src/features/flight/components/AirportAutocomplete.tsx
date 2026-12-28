@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, MapPin } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { searchAirports, type Airport } from '../api';
@@ -19,6 +19,13 @@ export interface AirportAutocompleteProps {
   onSelect: (airport: Airport | null) => void;
   error?: string;
   className?: string;
+  variant?: 'default' | 'embedded';
+  leadingIcon?: ReactNode;
+  leadingIconClassName?: string;
+  hideErrorMessage?: boolean;
+  inputClassName?: string;
+  labelClassName?: string;
+  dropdownClassName?: string;
 }
 
 export function AirportAutocomplete({
@@ -31,6 +38,13 @@ export function AirportAutocomplete({
   onSelect,
   error,
   className,
+  variant = 'default',
+  leadingIcon,
+  leadingIconClassName,
+  hideErrorMessage = false,
+  inputClassName,
+  labelClassName,
+  dropdownClassName,
 }: AirportAutocompleteProps) {
   const { t, i18n } = useTranslation('flight');
   const generatedId = useId();
@@ -39,6 +53,7 @@ export function AirportAutocomplete({
   const errorId = `${inputId}-error`;
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isEmbedded = variant === 'embedded';
 
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -126,10 +141,17 @@ export function AirportAutocomplete({
   }, [activeOptionId]);
 
   return (
-    <div className={cn('flex w-full flex-col gap-1.5', className)}>
-      <label htmlFor={inputId} className="text-body font-semibold text-text-primary">
-        {label}
-      </label>
+    <div
+      className={cn(
+        isEmbedded ? 'flex w-full flex-col' : 'flex w-full flex-col gap-1.5',
+        className,
+      )}
+    >
+      {!isEmbedded ? (
+        <label htmlFor={inputId} className="text-body font-semibold text-text-primary">
+          {label}
+        </label>
+      ) : null}
       <div
         ref={containerRef}
         className="relative"
@@ -142,10 +164,38 @@ export function AirportAutocomplete({
           setActiveIndex(-1);
         }}
       >
-        <MapPin
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
-          aria-hidden="true"
-        />
+        {isEmbedded ? (
+          <label
+            htmlFor={inputId}
+            className={cn(
+              'pointer-events-none absolute left-10 top-2 z-[1] text-micro font-semibold leading-tight text-text-muted',
+              labelClassName,
+            )}
+          >
+            {label}
+          </label>
+        ) : null}
+        {leadingIcon ? (
+          <span
+            className={cn(
+              'pointer-events-none absolute top-1/2 -translate-y-1/2',
+              isEmbedded ? 'left-3.5 z-[1]' : 'left-3',
+              leadingIconClassName,
+            )}
+            aria-hidden="true"
+          >
+            {leadingIcon}
+          </span>
+        ) : (
+          <MapPin
+            className={cn(
+              'pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-text-muted',
+              isEmbedded ? 'left-3.5 z-[1]' : 'left-3',
+              leadingIconClassName,
+            )}
+            aria-hidden="true"
+          />
+        )}
         <input
           ref={inputRef}
           id={inputId}
@@ -164,15 +214,25 @@ export function AirportAutocomplete({
           onChange={(event) => handleInputChange(event.target.value)}
           onKeyDown={handleKeyDown}
           className={cn(
-            'h-10 w-full rounded-md border border-border bg-surface py-2 pl-9 pr-3 text-body text-text-primary placeholder:text-text-muted transition-colors',
-            'focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+            isEmbedded
+              ? 'h-[60px] w-full rounded-none border-0 bg-transparent pb-2 pl-10 pr-4 pt-5 text-body font-semibold text-text-primary placeholder:font-normal placeholder:text-text-muted transition-colors hover:bg-surface-subtle/60 focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+              : 'h-10 w-full rounded-md border border-border bg-surface py-2 pl-9 pr-3 text-body text-text-primary placeholder:text-text-muted transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
             error &&
-              'border-semantic-danger focus-visible:border-semantic-danger focus-visible:ring-semantic-danger',
+              (isEmbedded
+                ? 'bg-semantic-danger/5 ring-2 ring-inset ring-semantic-danger focus-visible:ring-semantic-danger'
+                : 'border-semantic-danger focus-visible:border-semantic-danger focus-visible:ring-semantic-danger'),
+            inputClassName,
           )}
         />
 
         {canShowDropdown ? (
-          <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-border bg-surface shadow-floating">
+          <div
+            className={cn(
+              'absolute left-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-border bg-surface shadow-floating',
+              isEmbedded ? 'w-full sm:w-80' : 'right-0',
+              dropdownClassName,
+            )}
+          >
             {isLoadingResults ? (
               <div
                 role="status"
@@ -246,7 +306,7 @@ export function AirportAutocomplete({
         ) : null}
       </div>
 
-      {error ? (
+      {error && !hideErrorMessage ? (
         <p
           id={errorId}
           role="alert"

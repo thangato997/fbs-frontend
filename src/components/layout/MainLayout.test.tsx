@@ -6,11 +6,15 @@ import { clearAuthSession, setAuthSession } from '@/api/authSession';
 import { BookingStepper, MainLayout } from '@/components/layout';
 import i18n, { LANGUAGE_STORAGE_KEY } from '@/i18n';
 
-function renderWithRouter(initialEntry = '/', stepperStep?: 1 | 2 | 3 | 4 | null) {
+function renderWithRouter(
+  initialEntry = '/',
+  stepperStep?: 1 | 2 | 3 | 4 | null,
+  fullBleed?: boolean,
+) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
-        <Route element={<MainLayout stepperStep={stepperStep} />}>
+        <Route element={<MainLayout stepperStep={stepperStep} fullBleed={fullBleed} />}>
           <Route path="/" element={<h1>Home Content</h1>} />
           <Route path="/lookup" element={<h1>Lookup Content</h1>} />
           <Route path="/login" element={<h1>Login Content</h1>} />
@@ -166,6 +170,17 @@ describe('MainLayout', () => {
   it('does not render BookingStepper on Home route by default', () => {
     renderWithRouter('/');
     expect(screen.queryByRole('region', { name: 'Tiến trình đặt vé' })).not.toBeInTheDocument();
+  });
+
+  it('removes default container padding and max-width when fullBleed is true', () => {
+    const { unmount } = renderWithRouter('/');
+    expect(screen.getByRole('main')).toHaveClass('max-w-sanve');
+    unmount();
+
+    renderWithRouter('/', undefined, true);
+    const main = screen.getByRole('main');
+    expect(main).not.toHaveClass('max-w-sanve');
+    expect(main).not.toHaveClass('md:py-section');
   });
 });
 

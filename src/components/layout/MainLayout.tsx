@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 export interface MainLayoutProps {
   children?: ReactNode;
   stepperStep?: BookingStepNumber | null;
+  fullBleed?: boolean;
   mainClassName?: string;
 }
 
@@ -25,7 +26,12 @@ function resolveStepperStepFromPath(pathname: string): BookingStepNumber | null 
   return null;
 }
 
-export function MainLayout({ children, stepperStep, mainClassName }: MainLayoutProps) {
+export function MainLayout({
+  children,
+  stepperStep,
+  fullBleed = false,
+  mainClassName,
+}: MainLayoutProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const activeStep = stepperStep === undefined ? resolveStepperStepFromPath(pathname) : stepperStep;
@@ -45,7 +51,11 @@ export function MainLayout({ children, stepperStep, mainClassName }: MainLayoutP
 
       <main
         id="main-content"
-        className={cn('mx-auto w-full max-w-sanve flex-1 px-4 py-6 md:py-section', mainClassName)}
+        className={cn(
+          'w-full flex-1',
+          !fullBleed && 'mx-auto max-w-sanve px-4 py-6 md:py-section',
+          mainClassName,
+        )}
       >
         {children ?? <Outlet />}
       </main>

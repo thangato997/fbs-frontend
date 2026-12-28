@@ -622,4 +622,28 @@ describe('SCR-01 HomePage & SearchWidget (FE-06)', () => {
     expect(state.promoCode).toBeNull();
     expect(state.itinerary).toBeNull();
   });
+
+  it('prefills origin and destination and focuses departure date when selecting a popular route', async () => {
+    const user = userEvent.setup();
+    renderHome();
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Chặng bay phổ biến' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/1\.690\.000/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /SGN.*DAD/i }));
+
+    expect(screen.getByLabelText(/Điểm khởi hành/)).toHaveValue('TP.HCM (SGN)');
+    expect(screen.getByLabelText(/Điểm đến/)).toHaveValue('Đà Nẵng (DAD)');
+    expect(screen.getByRole('button', { name: /Ngày đi/ })).toHaveFocus();
+
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    await user.click(screen.getByRole('button', { name: /HAN.*SGN/i }));
+    expect(screen.getByLabelText(/From/)).toHaveValue('Hanoi (HAN)');
+    expect(screen.getByLabelText(/To/)).toHaveValue('Ho Chi Minh City (SGN)');
+    expect(screen.getByRole('button', { name: /Departure date/ })).toHaveFocus();
+  });
 });

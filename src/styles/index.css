@@ -188,3 +188,15 @@
     cursor: pointer;
   }
 }
+
+/*
+ * Keep the viewport scrollbar visible when Radix RemoveScroll (Select/Dialog)
+ * locks scroll on Windows, preventing layout shift and the right-edge blank strip
+ * next to full-bleed headers/heroes. Background wheel/touch scroll remains blocked
+ * by RemoveScroll's event listeners.
+ */
+html body[data-scroll-locked] {
+  overflow: visible !important;
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+}
