@@ -1,11 +1,38 @@
 {
   "hero": {
     "eyebrow": "Smart flying, transparent fares",
-    "subtitle": "Search and compare flights with transparent all-in fares from domestic and international airlines.",
+    "subtitle": "Compare flights with transparent all-in fares from domestic and international airlines.",
     "highlights": {
       "allIn": "All-in fares",
       "noHidden": "No hidden fees",
       "support": "24/7 support"
+    },
+    "highlightDescriptions": {
+      "allIn": "Taxes, airport charges, and service fees are included from the first result.",
+      "noHidden": "The final price shown matches what you actually pay at checkout.",
+      "support": "Bilingual Vietnamese & English support team ready around the clock."
+    }
+  },
+  "home": {
+    "popularRoutes": {
+      "title": "Popular routes",
+      "subtitle": "Pick a route to quickly prefill your origin and destination.",
+      "liveFareHint": "View All-in fares",
+      "selectRoute": "Select route",
+      "airports": {
+        "SGN": {
+          "city": "Ho Chi Minh City",
+          "displayLabel": "Ho Chi Minh City (SGN)"
+        },
+        "HAN": {
+          "city": "Hanoi",
+          "displayLabel": "Hanoi (HAN)"
+        },
+        "DAD": {
+          "city": "Da Nang",
+          "displayLabel": "Da Nang (DAD)"
+        }
+      }
     }
   },
   "search": {
@@ -15,9 +42,9 @@
       "ROUND_TRIP": "Round trip"
     },
     "originLabel": "From",
-    "originPlaceholder": "City, airport or IATA code",
+    "originPlaceholder": "City or airport code",
     "destinationLabel": "To",
-    "destinationPlaceholder": "City, airport or IATA code",
+    "destinationPlaceholder": "City or airport code",
     "swapAirports": "Swap origin and destination",
     "departDateLabel": "Departure date",
     "returnDateLabel": "Return date",

@@ -58,8 +58,11 @@ function AdminPlaceholderPage({
 export function AppRoutes() {
   return (
     <Routes>
-      <Route element={<MainLayout />}>
+      <Route element={<MainLayout fullBleed />}>
         <Route index element={<HomePage />} />
+        <Route path="*" element={<HomePage />} />
+      </Route>
+      <Route element={<MainLayout />}>
         <Route
           path="/lookup"
           element={
@@ -123,7 +126,6 @@ export function AppRoutes() {
         <Route path="/booking/result" element={<BookingResultPage />} />
         <Route path="/booking/result/:pnrCode" element={<BookingResultPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
-        <Route path="*" element={<HomePage />} />
       </Route>
       <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
         <Route path="/admin" element={<AdminLayout />}>

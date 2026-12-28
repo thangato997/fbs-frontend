@@ -1,11 +1,38 @@
 {
   "hero": {
     "eyebrow": "Bay thông minh, giá minh bạch",
-    "subtitle": "Tìm và so sánh chuyến bay với giá All-in minh bạch từ các hãng hàng không trong nước và quốc tế.",
+    "subtitle": "So sánh chuyến bay với giá All-in minh bạch từ các hãng hàng không trong nước và quốc tế.",
     "highlights": {
       "allIn": "Giá All-in trọn gói",
       "noHidden": "Không phí ẩn",
       "support": "Hỗ trợ 24/7"
+    },
+    "highlightDescriptions": {
+      "allIn": "Đã bao gồm thuế, phí sân bay và phí dịch vụ ngay từ kết quả đầu tiên.",
+      "noHidden": "Tổng tiền hiển thị cuối cùng đúng với số tiền bạn thanh toán.",
+      "support": "Đội ngũ CSKH song ngữ Việt - Anh sẵn sàng hỗ trợ mọi hành trình."
+    }
+  },
+  "home": {
+    "popularRoutes": {
+      "title": "Chặng bay phổ biến",
+      "subtitle": "Chọn nhanh hành trình để tự động điền điểm khởi hành và điểm đến.",
+      "liveFareHint": "Xem giá All-in",
+      "selectRoute": "Chọn chặng",
+      "airports": {
+        "SGN": {
+          "city": "TP.HCM",
+          "displayLabel": "TP.HCM (SGN)"
+        },
+        "HAN": {
+          "city": "Hà Nội",
+          "displayLabel": "Hà Nội (HAN)"
+        },
+        "DAD": {
+          "city": "Đà Nẵng",
+          "displayLabel": "Đà Nẵng (DAD)"
+        }
+      }
     }
   },
   "search": {
@@ -15,9 +42,9 @@
       "ROUND_TRIP": "Khứ hồi"
     },
     "originLabel": "Điểm khởi hành",
-    "originPlaceholder": "Thành phố, sân bay hoặc mã IATA",
+    "originPlaceholder": "Thành phố hoặc mã IATA",
     "destinationLabel": "Điểm đến",
-    "destinationPlaceholder": "Thành phố, sân bay hoặc mã IATA",
+    "destinationPlaceholder": "Thành phố hoặc mã IATA",
     "swapAirports": "Hoán đổi điểm khởi hành và điểm đến",
     "departDateLabel": "Ngày đi",
     "returnDateLabel": "Ngày về",

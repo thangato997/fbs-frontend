@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertCircle, SearchX } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/drawer';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   FareFamilyDrawer,
   type FareFamilyLegSelection,
@@ -63,8 +62,14 @@ function SearchResultsSession({ criteria, searchKey }: SearchResultsSessionProps
   const [drawerItinerary, setDrawerItinerary] = useState<FlightItineraryCard | null>(null);
   const [isEditingSearch, setIsEditingSearch] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [capturedAggregations, setCapturedAggregations] =
-    useState<FlightSearchFilterAggregations | null>(null);
+  const [capturedBaseline, setCapturedBaseline] = useState<{
+    language: string;
+    aggregations: FlightSearchFilterAggregations | null;
+    originCityName?: string;
+    destinationCityName?: string;
+  } | null>(null);
+
+  const activeBaseline = capturedBaseline?.language === i18n.language ? capturedBaseline : null;
 
   // Debounce priceRange slider updates for backend requests while client-side
   // filtering stays instantaneous.
@@ -83,16 +88,22 @@ function SearchResultsSession({ criteria, searchKey }: SearchResultsSessionProps
     [criteria, apiFilters, sortBy],
   );
 
-  const { data, isPending, isError, error, refetch } = useQuery({
+  const { data, isPending, isPlaceholderData, isFetching, isError, error, refetch } = useQuery({
     queryKey: ['flights', 'search', searchKey, requestBody, i18n.language],
     queryFn: ({ signal }) => searchFlights(requestBody, signal),
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
+
+  const isResultsLoading = isPending || isPlaceholderData || isFetching;
+  const isInitialFilterLoading = isPending && !activeBaseline?.aggregations;
 
   const isRequestUnfiltered = !hasAnyApiFilter(apiFilters);
   const aggregations =
-    (isRequestUnfiltered ? data?.filterAggregations : null) ??
-    capturedAggregations ??
+    (isRequestUnfiltered && !isPlaceholderData ? data?.filterAggregations : null) ??
+    activeBaseline?.aggregations ??
     data?.filterAggregations ??
     null;
 
@@ -114,12 +125,38 @@ function SearchResultsSession({ criteria, searchKey }: SearchResultsSessionProps
 
   const outboundFirstFlight = data?.segmentResults.find((segment) => segment.segmentIndex === 0)
     ?.flights[0];
-  const originCityName = outboundFirstFlight?.departure.cityName;
-  const destinationCityName = outboundFirstFlight?.arrival.cityName;
+  const originCityName = activeBaseline?.originCityName ?? outboundFirstFlight?.departure.cityName;
+  const destinationCityName =
+    activeBaseline?.destinationCityName ?? outboundFirstFlight?.arrival.cityName;
 
   const captureBaselineIfNeeded = () => {
-    if (!capturedAggregations && isRequestUnfiltered && data?.filterAggregations) {
-      setCapturedAggregations(data.filterAggregations);
+    if (isPlaceholderData) {
+      return;
+    }
+    const nextAggregations =
+      activeBaseline?.aggregations ??
+      (isRequestUnfiltered && data?.filterAggregations ? data.filterAggregations : null);
+    const nextOriginCityName =
+      activeBaseline?.originCityName ?? outboundFirstFlight?.departure.cityName;
+    const nextDestinationCityName =
+      activeBaseline?.destinationCityName ?? outboundFirstFlight?.arrival.cityName;
+
+    if (!nextAggregations && !nextOriginCityName && !nextDestinationCityName) {
+      return;
+    }
+
+    if (
+      !activeBaseline ||
+      activeBaseline.aggregations !== nextAggregations ||
+      activeBaseline.originCityName !== nextOriginCityName ||
+      activeBaseline.destinationCityName !== nextDestinationCityName
+    ) {
+      setCapturedBaseline({
+        language: i18n.language,
+        aggregations: nextAggregations,
+        originCityName: nextOriginCityName,
+        destinationCityName: nextDestinationCityName,
+      });
     }
   };
 
@@ -205,28 +242,16 @@ function SearchResultsSession({ criteria, searchKey }: SearchResultsSessionProps
       ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[242px_minmax(0,1fr)]">
-        {/* Desktop Filter Sidebar */}
+        {/* Desktop Filter Sidebar — always mounted so only the results list reloads */}
         <aside className="hidden lg:block" aria-label={t('results.filters.title')}>
-          {isPending && !aggregations ? (
-            <div className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-card">
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-              <Skeleton className="h-4 w-4/5" />
-              <Skeleton className="h-px w-full" />
-              <Skeleton className="h-5 w-28" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-            </div>
-          ) : (
-            <FlightFilterSidebar
-              aggregations={aggregations}
-              filters={filters}
-              onChange={handleFiltersChange}
-              onReset={handleResetFilters}
-              idPrefix="desktop-filter"
-            />
-          )}
+          <FlightFilterSidebar
+            aggregations={aggregations}
+            filters={filters}
+            onChange={handleFiltersChange}
+            onReset={handleResetFilters}
+            isInitialLoading={isInitialFilterLoading}
+            idPrefix="desktop-filter"
+          />
         </aside>
 
         {/* Results Column */}
@@ -238,13 +263,13 @@ function SearchResultsSession({ criteria, searchKey }: SearchResultsSessionProps
             onOpenMobileFilters={() => setMobileFiltersOpen(true)}
           />
 
-          {!isPending && !isError ? (
+          {!isResultsLoading && !isError ? (
             <p className="text-small font-medium text-text-secondary" aria-live="polite">
               {t('results.sort.resultCount', { count: visibleFlights.length })}
             </p>
           ) : null}
 
-          {isPending ? (
+          {isResultsLoading ? (
             <FlightCardSkeleton count={5} />
           ) : isError ? (
             <div
@@ -326,6 +351,7 @@ function SearchResultsSession({ criteria, searchKey }: SearchResultsSessionProps
           filters={filters}
           onChange={handleFiltersChange}
           onReset={handleResetFilters}
+          isInitialLoading={isInitialFilterLoading}
           idPrefix="mobile-filter"
         />
       </Drawer>

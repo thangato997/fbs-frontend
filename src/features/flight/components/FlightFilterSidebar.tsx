@@ -18,6 +18,8 @@ export interface FlightFilterSidebarProps {
   onReset: () => void;
   /** Remove outer card chrome when rendered inside the mobile filter drawer. */
   embedded?: boolean;
+  /** True while the very first search request has not returned filter bounds yet. */
+  isInitialLoading?: boolean;
   idPrefix?: string;
 }
 
@@ -41,6 +43,7 @@ export function FlightFilterSidebar({
   onChange,
   onReset,
   embedded = false,
+  isInitialLoading = false,
   idPrefix = 'filter',
 }: FlightFilterSidebarProps) {
   const { t } = useTranslation('flight');
@@ -255,6 +258,8 @@ export function FlightFilterSidebar({
             value={activePriceValue}
             onChange={handlePriceChange}
           />
+        ) : isInitialLoading ? (
+          <p className="text-small text-text-muted">—</p>
         ) : (
           <p className="text-small text-text-muted">{t('results.filters.noPriceRange')}</p>
         )}
