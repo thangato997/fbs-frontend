@@ -101,8 +101,8 @@ export const useBookingStore = create<BookingStoreState>()(
 
           return {
             itinerary: data,
-            seatQuoteTotal: null,
-            ancillaryQuoteTotal: null,
+            seatQuoteTotal: startsNewFlow ? null : state.seatQuoteTotal,
+            ancillaryQuoteTotal: startsNewFlow ? null : state.ancillaryQuoteTotal,
             repriceToken: data.repriceToken,
             serverClockOffsetMs:
               serverTimestamp !== undefined

@@ -61,12 +61,13 @@
     },
     "summary": {
       "timeUnavailable": "Thời gian không khả dụng",
-      "estimate": "Tổng dự kiến",
       "pending": "Đang chờ báo giá",
       "seats": "Ghế",
       "addons": "Dịch vụ bổ trợ",
       "seatsAndAddons": "Ghế và dịch vụ bổ trợ",
       "discount": "Giảm giá voucher",
+      "discountWithCode": "Mã giảm giá ({{code}})",
+      "fareFamily": "Gói: {{name}}",
       "title": "Tóm tắt đơn hàng",
       "noItinerary": "Chưa có hành trình được chọn.",
       "passengerCount": "{{adult}} người lớn · {{child}} trẻ em · {{infant}} em bé",
@@ -75,7 +76,7 @@
       "serviceFee": "Phí dịch vụ",
       "total": "Tổng thanh toán (All-in)",
       "priceNote": "Giá đã gồm VAT và phí dịch vụ. Không phát sinh phí ẩn.",
-      "dayBadge": "+{{days}} ngày"
+      "dayBadge": "+{{count}} ngày"
     },
     "actions": {
       "continue": "Tiếp tục chọn dịch vụ bổ trợ",
