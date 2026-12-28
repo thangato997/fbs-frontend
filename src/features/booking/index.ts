@@ -23,6 +23,10 @@ export {
   type FareRulesTarget,
 } from './components/FareRulesModal';
 export {
+  OrderSummarySidebar,
+  type OrderSummarySidebarProps,
+} from './components/OrderSummarySidebar';
+export {
   RepriceConflictModal,
   type RepriceConflictModalProps,
   type RepricePriceChangePayload,

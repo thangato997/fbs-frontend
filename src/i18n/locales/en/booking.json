@@ -60,6 +60,14 @@
       }
     },
     "summary": {
+      "timeUnavailable": "Time unavailable",
+      "pending": "Price pending",
+      "seats": "Seats",
+      "addons": "Add-ons",
+      "seatsAndAddons": "Seats and add-ons",
+      "discount": "Voucher discount",
+      "discountWithCode": "Promo code ({{code}})",
+      "fareFamily": "Fare: {{name}}",
       "title": "Order summary",
       "noItinerary": "No itinerary selected yet.",
       "passengerCount": "{{adult}} adult · {{child}} child · {{infant}} infant",
@@ -68,7 +76,8 @@
       "serviceFee": "Service fee",
       "total": "Total (All-in)",
       "priceNote": "Price includes VAT and service fees. No hidden charges.",
-      "dayBadge": "+{{days}} day"
+      "dayBadge_one": "+{{count}} day",
+      "dayBadge_other": "+{{count}} days"
     },
     "actions": {
       "continue": "Continue to add-ons",

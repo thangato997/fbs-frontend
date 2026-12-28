@@ -182,4 +182,110 @@ describe('useBookingStore', () => {
     expect(useBookingStore.getState().ancillaries).toEqual([]);
     expect(useBookingStore.getState().bookingCreated).toBeNull();
   });
+
+  it('persists and rehydrates seatQuoteTotal and ancillaryQuoteTotal from sessionStorage', async () => {
+    const store = useBookingStore.getState();
+    store.setSeatSelections([{ flightId: 10214, passengerTempId: 'pax_1', seatNumber: '12A' }], 0);
+    store.setAncillaries(
+      [{ flightId: 10214, passengerTempId: 'pax_1', ancillaryCode: 'BAG_20KG' }],
+      280000,
+    );
+
+    const persistedRaw = sessionStorage.getItem(BOOKING_STORAGE_KEY);
+    expect(persistedRaw).not.toBeNull();
+
+    useBookingStore.getState().resetBooking();
+    expect(useBookingStore.getState().seatQuoteTotal).toBeNull();
+    expect(useBookingStore.getState().ancillaryQuoteTotal).toBeNull();
+    sessionStorage.setItem(BOOKING_STORAGE_KEY, persistedRaw as string);
+
+    await useBookingStore.persist.rehydrate();
+
+    expect(useBookingStore.getState().seatQuoteTotal).toBe(0);
+    expect(useBookingStore.getState().ancillaryQuoteTotal).toBe(280000);
+  });
+
+  it('validates selection quote totals and keeps quotes on same-token reprice', () => {
+    const store = useBookingStore.getState();
+    const seat = [{ flightId: 10214, passengerTempId: 'pax_1', seatNumber: '12A' }];
+    const bag = [{ flightId: 10214, passengerTempId: 'pax_1', ancillaryCode: 'BAG_20KG' }];
+
+    store.setRepriceResult(mockRepriceData);
+    store.setSeatSelections(seat, -1000);
+    expect(useBookingStore.getState().seatQuoteTotal).toBeNull();
+
+    store.setSeatSelections(seat, 50000.5);
+    expect(useBookingStore.getState().seatQuoteTotal).toBeNull();
+
+    store.setSeatSelections(seat, Number.NaN);
+    expect(useBookingStore.getState().seatQuoteTotal).toBeNull();
+
+    store.setSeatSelections([], 50000);
+    expect(useBookingStore.getState().seatQuoteTotal).toBeNull();
+
+    store.setSeatSelections(seat, 0);
+    store.setAncillaries(bag, 280000);
+    store.setPromoCode('SANVE300');
+
+    // Same repriceToken & same itinerary preserves quotes and promoCode
+    store.setRepriceResult({ ...mockRepriceData });
+    expect(useBookingStore.getState().seatQuoteTotal).toBe(0);
+    expect(useBookingStore.getState().ancillaryQuoteTotal).toBe(280000);
+    expect(useBookingStore.getState().promoCode).toBe('SANVE300');
+
+    // New repriceToken clears quotes and promoCode while keeping selections
+    store.setRepriceResult({ ...mockRepriceData, repriceToken: 'rp_refreshed' });
+    expect(useBookingStore.getState().seatQuoteTotal).toBeNull();
+    expect(useBookingStore.getState().ancillaryQuoteTotal).toBeNull();
+    expect(useBookingStore.getState().promoCode).toBeNull();
+    expect(useBookingStore.getState().seatSelections).toEqual(seat);
+    expect(useBookingStore.getState().ancillaries).toEqual(bag);
+
+    // Changing fareClassId on the same flightId clears selections too
+    store.setRepriceResult({
+      ...mockRepriceData,
+      repriceToken: 'rp_fare_changed',
+      segments: [{ ...mockRepriceData.segments[0]!, fareClassId: 9999 }],
+    });
+    expect(useBookingStore.getState().seatSelections).toEqual([]);
+    expect(useBookingStore.getState().ancillaries).toEqual([]);
+  });
+
+  it('updates booking priceBreakdown only when bookingId and pnrCode match', () => {
+    const store = useBookingStore.getState();
+    const baseBreakdown = {
+      totalBaseFare: 1000000,
+      totalTaxAndSurcharge: 200000,
+      totalServiceFee: 50000,
+      totalAncillary: 0,
+      discountAmount: 0,
+      grandTotal: 1250000,
+      currency: 'VND',
+    };
+    const updatedBreakdown = {
+      ...baseBreakdown,
+      promoCode: 'SANVE300',
+      discountAmount: 300000,
+      grandTotal: 950000,
+    };
+    const created = {
+      bookingId: 90012,
+      pnrCode: 'VX8K9P',
+      status: 'PENDING_PAYMENT',
+      ttlExpiresAt: '2026-12-10T10:15:00Z',
+      ttlRemainingSeconds: 900,
+      priceBreakdown: baseBreakdown,
+    } as BookingCreatedData;
+
+    store.updateBookingPriceBreakdown({ bookingId: 90012, pnrCode: 'VX8K9P' }, updatedBreakdown);
+    expect(useBookingStore.getState().bookingCreated).toBeNull();
+
+    store.setBookingCreated(created);
+    store.updateBookingPriceBreakdown({ bookingId: 90013, pnrCode: 'VX8K9P' }, updatedBreakdown);
+    store.updateBookingPriceBreakdown({ bookingId: 90012, pnrCode: 'OTHER1' }, updatedBreakdown);
+    expect(useBookingStore.getState().bookingCreated?.priceBreakdown).toEqual(baseBreakdown);
+
+    store.updateBookingPriceBreakdown({ bookingId: 90012, pnrCode: 'VX8K9P' }, updatedBreakdown);
+    expect(useBookingStore.getState().bookingCreated?.priceBreakdown).toEqual(updatedBreakdown);
+  });
 });
