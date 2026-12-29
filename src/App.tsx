@@ -8,6 +8,7 @@ import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
 import { Card } from '@/components/ui/card';
 import { AdminLayout, AdminVouchersPage } from '@/features/admin';
+import { AdminFlightsPage } from '@/pages/admin/AdminFlightsPage';
 import {
   ADMIN_ROLES,
   AuthPage,
