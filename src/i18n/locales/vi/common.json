@@ -1,100 +1,52 @@
-{
-  "app": {
-    "brand": "SanVé",
-    "tagline": "Hệ thống đặt vé máy bay trực tuyến",
-    "welcomeTitle": "Sẵn sàng cho chuyến bay tiếp theo",
-    "welcomeDescription": "Nền tảng đặt vé máy bay song ngữ Việt - Anh đang được khởi tạo.",
-    "statusReady": "Hệ thống đã sẵn sàng"
-  },
-  "language": {
-    "switchLabel": "Chuyển sang tiếng Anh",
-    "current": "VI",
-    "vietnamese": "Tiếng Việt",
-    "english": "English"
-  },
-  "nav": {
-    "skipToContent": "Chuyển đến nội dung chính",
-    "home": "Trang chủ",
-    "lookup": "Tra cứu đặt chỗ",
-    "login": "Đăng nhập",
-    "account": "Tài khoản",
-    "openMenu": "Mở menu điều hướng",
-    "closeMenu": "Đóng menu điều hướng",
-    "primaryNav": "Điều hướng chính",
-    "mobileMenuTitle": "Menu điều hướng",
-    "languageLabel": "Ngôn ngữ"
-  },
-  "account": {
-    "menuLabel": "Menu tài khoản",
-    "profile": "Hồ sơ cá nhân",
-    "bookings": "Lịch sử đặt vé",
-    "adminPortal": "Cổng Quản trị",
-    "logout": "Đăng xuất",
-    "loggingOut": "Đang đăng xuất...",
-    "logoutSuccessTitle": "Đăng xuất thành công",
-    "logoutSuccessDescription": "Bạn đã đăng xuất khỏi tài khoản SanVé."
-  },
-  "stepper": {
-    "ariaLabel": "Tiến trình đặt vé",
-    "stepOf": "Bước {{current}}/{{total}}",
-    "steps": {
-      "search": "Chọn chuyến bay",
-      "passengers": "Hành khách",
-      "addons": "Ghế & Dịch vụ",
-      "payment": "Thanh toán"
-    }
-  },
-  "footer": {
-    "description": "Đặt vé máy bay trực tuyến minh bạch giá All-in, hỗ trợ song ngữ Việt - Anh 24/7.",
-    "quickLinksTitle": "Liên kết nhanh",
-    "links": {
-      "searchFlights": "Tìm chuyến bay",
-      "lookupBooking": "Tra cứu đặt chỗ",
-      "memberAccount": "Tài khoản thành viên"
+"adminFlights": {
+    "pageTitle": "Quản lý Lịch bay & Kho ghế",
+    "pageDescription": "Tạo lịch bay định kỳ, phân bổ số ghế theo hạng vé và cập nhật trạng thái chuyến bay.",
+    "createFlight": "Tạo lịch bay mới",
+    "filterStatus": "Lọc trạng thái",
+    "allStatuses": "Tất cả trạng thái",
+    "table": {
+      "flight": "Chuyến bay",
+      "route": "Chặng bay",
+      "schedule": "Giờ bay / Lịch lặp",
+      "aircraft": "Tàu bay",
+      "seatProgress": "Tiến độ ghế (Đã bán / Phân bổ)",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
     },
-    "supportTitle": "Hỗ trợ khách hàng",
-    "supportHotline": "Hotline: 1900 1234 (24/7)",
-    "supportEmail": "Email: support@sanve.vn",
-    "copyright": "© {{year}} SanVé. Bảo lưu mọi quyền."
-  },
-  "pages": {
-    "lookupTitle": "Tra cứu đặt chỗ",
-    "lookupDescription": "Nhập mã đặt chỗ (PNR) và họ hoặc email để quản lý chuyến bay của bạn.",
-    "loginTitle": "Đăng nhập tài khoản",
-    "loginDescription": "Đăng nhập để quản lý vé đã đặt và danh sách hành khách thường xuyên.",
-    "accountTitle": "Tài khoản của tôi",
-    "accountDescription": "Xem thông tin hồ sơ và lịch sử đặt vé của bạn.",
-    "memberTitle": "Trang thành viên",
-    "memberDescription": "Quản lý hồ sơ, lịch sử đặt vé và điểm thưởng của bạn.",
-    "adminTitle": "Trang quản trị",
-    "adminDescription": "Quản lý đặt chỗ, vé và cấu hình hệ thống."
-  },
-  "ui": {
-    "selectPlaceholder": "Chọn...",
-    "datePickerPlaceholder": "DD/MM/YYYY",
-    "selectDateAriaLabel": "Chọn ngày",
-    "prevMonth": "Tháng trước",
-    "nextMonth": "Tháng sau",
-    "monthYear": "Tháng {{month}}/{{year}}",
-    "weekdaysShort": ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
-    "closeDialog": "Đóng hộp thoại",
-    "closeDrawer": "Đóng ngăn kéo",
-    "closeNotification": "Đóng thông báo"
-  },
-  "bookingStatus": {
-    "DRAFT": "Bản nháp",
-    "PENDING_PAYMENT": "Chờ thanh toán",
-    "PAID_PENDING_TICKET": "Đang xuất vé",
-    "TICKETED": "Đã xuất vé",
-    "TICKETING_FAILED": "Lỗi xuất vé",
-    "LATE_PAYMENT": "Thanh toán trễ",
-    "EXPIRED": "Hết hạn giữ chỗ",
-    "CANCELLED": "Đã hủy",
-    "SCHEDULE_CHANGED": "Thay đổi lịch bay",
-    "CHANGE_REQUESTED": "Đang đổi vé",
-    "EXCHANGED": "Đã đổi vé",
-    "REFUND_REQUESTED": "Đang hoàn tiền",
-    "REFUNDED": "Đã hoàn tiền",
-    "PROMO": "Ưu đãi"
+    "status": {
+      "ON_TIME": "Đúng giờ",
+      "DELAYED": "Trễ chuyến",
+      "CANCELLED": "Đã hủy",
+      "DEPARTED": "Đã cất cánh"
+    },
+    "iropsBanner": "Chuyến bay {{flightNumber}} đang ở trạng thái {{status}} (trễ {{delay}} phút), ảnh hưởng tới {{count}} hành khách đã xuất vé.",
+    "updateStatus": "Cập nhật trạng thái",
+    "createModal": {
+      "title": "Tạo chuyến bay / Lịch lặp (T2–CN)",
+      "flightNumber": "Số hiệu chuyến bay",
+      "airline": "Hãng hàng không",
+      "aircraft": "Tàu bay",
+      "capacityHint": "Sức chứa tàu bay: {{capacity}} ghế",
+      "departureAirport": "Sân bay đi",
+      "arrivalAirport": "Sân bay đến",
+      "departureTime": "Giờ khởi hành",
+      "arrivalTime": "Giờ hạ cánh",
+      "recurrenceDays": "Lịch lặp trong tuần (T2–CN)",
+      "recurrenceEndDate": "Ngày kết thúc lặp",
+      "allocationsTitle": "Phân bổ số ghế theo hạng vé",
+      "addAllocation": "Thêm hạng vé",
+      "allocatedTotal": "Tổng ghế đã phân bổ: {{allocated}} / {{capacity}}",
+      "capacityExceededWarning": "Tổng số ghế phân bổ ({{allocated}}) vượt quá sức chứa tàu bay ({{capacity}} ghế). Vui lòng giảm số ghế để tiếp tục lưu.",
+      "cancel": "Hủy",
+      "save": "Lưu lịch bay"
+    },
+    "statusModal": {
+      "title": "Cập nhật trạng thái — {{flightNumber}}",
+      "statusLabel": "Trạng thái mới",
+      "delayMinutes": "Số phút trễ (phút)",
+      "reason": "Lý do / Ghi chú",
+      "iropsWarning": "Chuyển sang CANCELLED hoặc DELAYED ≥ 240 phút sẽ kích hoạt gợi ý gửi thông báo IROPS tới hành khách.",
+      "cancel": "Hủy",
+      "save": "Cập nhật"
+    }
   }
-}
