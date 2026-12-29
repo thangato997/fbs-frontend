@@ -24,6 +24,16 @@
     "mobileMenuTitle": "Menu điều hướng",
     "languageLabel": "Ngôn ngữ"
   },
+  "account": {
+    "menuLabel": "Menu tài khoản",
+    "profile": "Hồ sơ cá nhân",
+    "bookings": "Đơn đặt chỗ của tôi",
+    "adminPortal": "Trang quản trị",
+    "logout": "Đăng xuất",
+    "loggingOut": "Đang đăng xuất...",
+    "logoutSuccessTitle": "Đăng xuất thành công",
+    "logoutSuccessDescription": "Hẹn gặp lại bạn trên SanVé."
+  },
   "stepper": {
     "ariaLabel": "Tiến trình đặt vé",
     "stepOf": "Bước {{current}}/{{total}}",
