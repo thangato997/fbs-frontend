@@ -1,4 +1,14 @@
 {
+  "pages": {
+    "lookupTitle": "Tra cứu đặt chỗ",
+    "lookupDescription": "Nhập mã đặt chỗ (PNR) và họ hoặc email để quản lý chuyến bay của bạn.",
+    "loginTitle": "Đăng nhập tài khoản",
+    "loginDescription": "Đăng nhập để quản lý vé đã đặt và danh sách hành khách thường xuyên.",
+    "accountTitle": "Tài khoản của tôi",
+    "accountDescription": "Xem thông tin hồ sơ và lịch sử đặt vé của bạn.",
+    "adminTitle": "Cổng quản trị SanVé",
+    "adminDescription": "Quản lý lịch bay, kho ghế, đơn hàng và cấu hình hệ thống."
+  },
   "app": {
     "brand": "SanVé",
     "tagline": "Hệ thống đặt vé máy bay trực tuyến",
