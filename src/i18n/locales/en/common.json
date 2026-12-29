@@ -3,7 +3,7 @@
     "brand": "SanVé",
     "tagline": "Online Flight Booking System",
     "welcomeTitle": "Ready for your next flight",
-    "welcomeDescription": "The bilingual Vietnamese - English flight booking platform is being initialized.",
+    "welcomeDescription": "The bilingual Vietnamese - English flight booking platform is initialized.",
     "statusReady": "System ready"
   },
   "language": {
@@ -16,7 +16,7 @@
     "skipToContent": "Skip to main content",
     "home": "Home",
     "lookup": "Manage Booking",
-    "login": "Sign In",
+    "login": "Sign in",
     "account": "Account",
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
@@ -26,17 +26,17 @@
   },
   "account": {
     "menuLabel": "Account menu",
-    "profile": "My Profile",
-    "bookings": "My Bookings",
-    "adminPortal": "Admin Portal",
-    "logout": "Sign out",
-    "loggingOut": "Signing out...",
-    "logoutSuccessTitle": "Signed out successfully",
-    "logoutSuccessDescription": "See you again on SanVé."
+    "profile": "My profile",
+    "bookings": "Booking history",
+    "adminPortal": "Admin portal",
+    "logout": "Log out",
+    "loggingOut": "Logging out...",
+    "logoutSuccessTitle": "Logged out successfully",
+    "logoutSuccessDescription": "You have been signed out of your SanVé account."
   },
   "stepper": {
     "ariaLabel": "Booking progress",
-    "stepOf": "Step {{current}}/{{total}}",
+    "stepOf": "Step {{current}} of {{total}}",
     "steps": {
       "search": "Select Flight",
       "passengers": "Passengers",
@@ -45,7 +45,7 @@
     }
   },
   "footer": {
-    "description": "Book flights online with transparent all-in pricing and 24/7 bilingual support.",
+    "description": "Transparent all-in flight booking with 24/7 bilingual Vietnamese - English support.",
     "quickLinksTitle": "Quick Links",
     "links": {
       "searchFlights": "Search Flights",
@@ -61,11 +61,13 @@
     "lookupTitle": "Manage Booking",
     "lookupDescription": "Enter your booking reference (PNR) and last name or email to manage your trip.",
     "loginTitle": "Sign In",
-    "loginDescription": "Sign in to manage your bookings and saved travelers.",
+    "loginDescription": "Sign in to manage your bookings and saved passengers.",
     "accountTitle": "My Account",
     "accountDescription": "View your profile details and booking history.",
-    "adminTitle": "SanVé Admin Portal",
-    "adminDescription": "Manage flight schedules, seat capacity, bookings, and system settings."
+    "memberTitle": "Member Page",
+    "memberDescription": "Manage your profile, booking history and loyalty points.",
+    "adminTitle": "Admin Page",
+    "adminDescription": "Manage bookings, tickets and system configuration."
   },
   "ui": {
     "selectPlaceholder": "Select...",
@@ -73,8 +75,8 @@
     "selectDateAriaLabel": "Select date",
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
-    "monthYear": "{{month}}/{{year}}",
-    "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "monthYear": "Month {{month}}/{{year}}",
+    "weekdaysShort": ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
     "closeDialog": "Close dialog",
     "closeDrawer": "Close drawer",
     "closeNotification": "Close notification"
@@ -82,7 +84,7 @@
   "bookingStatus": {
     "DRAFT": "Draft",
     "PENDING_PAYMENT": "Pending Payment",
-    "PAID_PENDING_TICKET": "Ticketing",
+    "PAID_PENDING_TICKET": "Issuing Ticket",
     "TICKETED": "Ticketed",
     "TICKETING_FAILED": "Ticketing Failed",
     "LATE_PAYMENT": "Late Payment",
@@ -94,97 +96,5 @@
     "REFUND_REQUESTED": "Refund Requested",
     "REFUNDED": "Refunded",
     "PROMO": "Promo"
-  },
-  "fareFamily": {
-    "drawerTitle": "Select Fare Family & Benefits",
-    "drawerDescription": "Compare all-in fare packages for {{route}}",
-    "popularBadge": "Most Popular",
-    "seatsLeft": "{{count}} seats left",
-    "soldOut": "Sold out",
-    "allInPerAdult": "/ passenger (incl. taxes & fees)",
-    "totalAllPassengers": "Total for {{count}} passenger(s)",
-    "carryOn": "Carry-on baggage {{kg}}kg",
-    "checkedBaggage": "Checked baggage {{kg}}kg",
-    "noCheckedBaggage": "No checked baggage included",
-    "freeSeat": "Free standard seat selection",
-    "paidSeat": "Paid seat selection",
-    "refundableWithFee": "Refundable (fee {{fee}})",
-    "nonRefundable": "Non-refundable",
-    "exchangeableWithFee": "Exchangeable (fee {{fee}})",
-    "exchangeableFree": "Free exchange (fare diff applies)",
-    "nonExchangeable": "Non-exchangeable",
-    "viewFareRules": "View detailed fare rules",
-    "selectPackage": "Select Fare",
-    "selectedPackage": "Selected",
-    "continueToPassengers": "Continue to Passengers",
-    "checkingPrice": "Verifying real-time fare...",
-    "fareRulesTitle": "Fare Rules — {{name}}",
-    "fareRulesLoading": "Loading fare rules...",
-    "fareRulesError": "Unable to load fare rules. Please try again.",
-    "baggageSection": "Baggage Allowance",
-    "refundSection": "Refund & Cancellation Policy",
-    "exchangeSection": "Flight Change Policy",
-    "repriceChangedTitle": "Airline Fare Updated",
-    "repriceChangedDesc": "The fare has changed due to real-time seat inventory updates. Please confirm the new price to proceed.",
-    "oldPrice": "Previous Price",
-    "newPrice": "Updated Price",
-    "priceDifference": "Difference",
-    "acceptNewPrice": "Accept New Price",
-    "chooseAnotherFlight": "Choose Another Flight",
-    "outOfSeatsTitle": "Fare Sold Out",
-    "outOfSeatsDesc": "Sorry, the selected fare class just sold out. Please return to search results to choose another flight or fare.",
-    "backToResults": "Back to Flight Results"
-  },
-  "adminFlights": {
-    "pageTitle": "Flight Schedule & Seat Capacity",
-    "pageDescription": "Create recurring flight schedules, allocate seats per fare class, and update flight status.",
-    "createFlight": "Create Flight Schedule",
-    "filterStatus": "Filter Status",
-    "allStatuses": "All Statuses",
-    "table": {
-      "flight": "Flight",
-      "route": "Route",
-      "schedule": "Time / Recurrence",
-      "aircraft": "Aircraft",
-      "seatProgress": "Seat Progress (Booked / Allocated)",
-      "status": "Status",
-      "actions": "Actions"
-    },
-    "status": {
-      "ON_TIME": "On Time",
-      "DELAYED": "Delayed",
-      "CANCELLED": "Cancelled",
-      "DEPARTED": "Departed"
-    },
-    "iropsBanner": "Flight {{flightNumber}} is {{status}} ({{delay}} mins delayed), affecting {{count}} ticketed passenger(s).",
-    "updateStatus": "Update Status",
-    "createModal": {
-      "title": "Create Flight / Recurrence (Mon–Sun)",
-      "flightNumber": "Flight Number",
-      "airline": "Airline",
-      "aircraft": "Aircraft",
-      "capacityHint": "Aircraft capacity: {{capacity}} seats",
-      "departureAirport": "Departure Airport",
-      "arrivalAirport": "Arrival Airport",
-      "departureTime": "Departure Time",
-      "arrivalTime": "Arrival Time",
-      "recurrenceDays": "Recurrence Days (Mon–Sun)",
-      "recurrenceEndDate": "Recurrence End Date",
-      "allocationsTitle": "Seat Allocation by Fare Class",
-      "addAllocation": "Add Fare Class",
-      "allocatedTotal": "Total Allocated: {{allocated}} / {{capacity}}",
-      "capacityExceededWarning": "Total allocated seats ({{allocated}}) exceeds aircraft capacity ({{capacity}} seats). Please reduce allocations to save.",
-      "cancel": "Cancel",
-      "save": "Save Schedule"
-    },
-    "statusModal": {
-      "title": "Update Status — {{flightNumber}}",
-      "statusLabel": "New Status",
-      "delayMinutes": "Delay Minutes",
-      "reason": "Reason / Note",
-      "iropsWarning": "Setting CANCELLED or DELAYED ≥ 240 mins will trigger an IROPS notification suggestion for affected passengers.",
-      "cancel": "Cancel",
-      "save": "Update"
-    }
   }
 }

@@ -27,12 +27,12 @@
   "account": {
     "menuLabel": "Menu tài khoản",
     "profile": "Hồ sơ cá nhân",
-    "bookings": "Đơn đặt chỗ của tôi",
-    "adminPortal": "Trang quản trị",
+    "bookings": "Lịch sử đặt vé",
+    "adminPortal": "Cổng Quản trị",
     "logout": "Đăng xuất",
     "loggingOut": "Đang đăng xuất...",
     "logoutSuccessTitle": "Đăng xuất thành công",
-    "logoutSuccessDescription": "Hẹn gặp lại bạn trên SanVé."
+    "logoutSuccessDescription": "Bạn đã đăng xuất khỏi tài khoản SanVé."
   },
   "stepper": {
     "ariaLabel": "Tiến trình đặt vé",
@@ -64,8 +64,10 @@
     "loginDescription": "Đăng nhập để quản lý vé đã đặt và danh sách hành khách thường xuyên.",
     "accountTitle": "Tài khoản của tôi",
     "accountDescription": "Xem thông tin hồ sơ và lịch sử đặt vé của bạn.",
-    "adminTitle": "Cổng quản trị SanVé",
-    "adminDescription": "Quản lý lịch bay, kho ghế, đơn hàng và cấu hình hệ thống."
+    "memberTitle": "Trang thành viên",
+    "memberDescription": "Quản lý hồ sơ, lịch sử đặt vé và điểm thưởng của bạn.",
+    "adminTitle": "Trang quản trị",
+    "adminDescription": "Quản lý đặt chỗ, vé và cấu hình hệ thống."
   },
   "ui": {
     "selectPlaceholder": "Chọn...",
@@ -94,97 +96,5 @@
     "REFUND_REQUESTED": "Đang hoàn tiền",
     "REFUNDED": "Đã hoàn tiền",
     "PROMO": "Ưu đãi"
-  },
-  "fareFamily": {
-    "drawerTitle": "Chọn hạng vé & Quyền lợi",
-    "drawerDescription": "So sánh chi tiết các gói giá vé All-in cho hành trình {{route}}",
-    "popularBadge": "Phổ biến nhất",
-    "seatsLeft": "Còn {{count}} ghế",
-    "soldOut": "Hết chỗ",
-    "allInPerAdult": "/ hành khách (đã gồm thuế, phí)",
-    "totalAllPassengers": "Tổng cộng {{count}} khách",
-    "carryOn": "Hành lý xách tay {{kg}}kg",
-    "checkedBaggage": "Hành lý ký gửi {{kg}}kg",
-    "noCheckedBaggage": "Không gồm hành lý ký gửi",
-    "freeSeat": "Chọn ghế tiêu chuẩn miễn phí",
-    "paidSeat": "Chọn ghế có tính phí",
-    "refundableWithFee": "Hoàn vé (phí {{fee}})",
-    "nonRefundable": "Không hỗ trợ hoàn vé",
-    "exchangeableWithFee": "Đổi vé (phí {{fee}})",
-    "exchangeableFree": "Miễn phí đổi vé (thu chênh lệch)",
-    "nonExchangeable": "Không hỗ trợ đổi vé",
-    "viewFareRules": "Xem điều kiện vé chi tiết",
-    "selectPackage": "Chọn gói này",
-    "selectedPackage": "Đang chọn",
-    "continueToPassengers": "Tiếp tục nhập hành khách",
-    "checkingPrice": "Đang kiểm tra giá vé...",
-    "fareRulesTitle": "Điều kiện giá vé — {{name}}",
-    "fareRulesLoading": "Đang tải điều kiện giá vé...",
-    "fareRulesError": "Không thể tải điều kiện vé. Vui lòng thử lại.",
-    "baggageSection": "Quy định hành lý",
-    "refundSection": "Điều kiện hoàn / hủy vé",
-    "exchangeSection": "Điều kiện đổi lịch bay",
-    "repriceChangedTitle": "Giá vé vừa được cập nhật từ hãng hàng không",
-    "repriceChangedDesc": "Giá vé thay đổi do biến động tồn kho thời gian thực. Vui lòng xác nhận mức giá mới để tiếp tục.",
-    "oldPrice": "Giá trước đó",
-    "newPrice": "Giá mới cập nhật",
-    "priceDifference": "Chênh lệch",
-    "acceptNewPrice": "Đồng ý giá mới",
-    "chooseAnotherFlight": "Chọn chuyến khác",
-    "outOfSeatsTitle": "Hạng vé đã hết chỗ",
-    "outOfSeatsDesc": "Rất tiếc, hạng vé bạn chọn vừa hết ghế trống. Vui lòng quay lại danh sách để chọn chuyến bay hoặc hạng vé khác.",
-    "backToResults": "Quay lại danh sách chuyến bay"
-  },
-  "adminFlights": {
-    "pageTitle": "Quản lý Lịch bay & Kho ghế",
-    "pageDescription": "Tạo lịch bay định kỳ, phân bổ số ghế theo hạng vé và cập nhật trạng thái chuyến bay.",
-    "createFlight": "Tạo lịch bay mới",
-    "filterStatus": "Lọc trạng thái",
-    "allStatuses": "Tất cả trạng thái",
-    "table": {
-      "flight": "Chuyến bay",
-      "route": "Chặng bay",
-      "schedule": "Giờ bay / Lịch lặp",
-      "aircraft": "Tàu bay",
-      "seatProgress": "Tiến độ ghế (Đã bán / Phân bổ)",
-      "status": "Trạng thái",
-      "actions": "Thao tác"
-    },
-    "status": {
-      "ON_TIME": "Đúng giờ",
-      "DELAYED": "Trễ chuyến",
-      "CANCELLED": "Đã hủy",
-      "DEPARTED": "Đã cất cánh"
-    },
-    "iropsBanner": "Chuyến bay {{flightNumber}} đang ở trạng thái {{status}} (trễ {{delay}} phút), ảnh hưởng tới {{count}} hành khách đã xuất vé.",
-    "updateStatus": "Cập nhật trạng thái",
-    "createModal": {
-      "title": "Tạo chuyến bay / Lịch lặp (T2–CN)",
-      "flightNumber": "Số hiệu chuyến bay",
-      "airline": "Hãng hàng không",
-      "aircraft": "Tàu bay",
-      "capacityHint": "Sức chứa tàu bay: {{capacity}} ghế",
-      "departureAirport": "Sân bay đi",
-      "arrivalAirport": "Sân bay đến",
-      "departureTime": "Giờ khởi hành",
-      "arrivalTime": "Giờ hạ cánh",
-      "recurrenceDays": "Lịch lặp trong tuần (T2–CN)",
-      "recurrenceEndDate": "Ngày kết thúc lặp",
-      "allocationsTitle": "Phân bổ số ghế theo hạng vé",
-      "addAllocation": "Thêm hạng vé",
-      "allocatedTotal": "Tổng ghế đã phân bổ: {{allocated}} / {{capacity}}",
-      "capacityExceededWarning": "Tổng số ghế phân bổ ({{allocated}}) vượt quá sức chứa tàu bay ({{capacity}} ghế). Vui lòng giảm số ghế để tiếp tục lưu.",
-      "cancel": "Hủy",
-      "save": "Lưu lịch bay"
-    },
-    "statusModal": {
-      "title": "Cập nhật trạng thái — {{flightNumber}}",
-      "statusLabel": "Trạng thái mới",
-      "delayMinutes": "Số phút trễ (phút)",
-      "reason": "Lý do / Ghi chú",
-      "iropsWarning": "Chuyển sang CANCELLED hoặc DELAYED ≥ 240 phút sẽ kích hoạt gợi ý gửi thông báo IROPS tới hành khách.",
-      "cancel": "Hủy",
-      "save": "Cập nhật"
-    }
   }
 }
