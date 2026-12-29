@@ -97,4 +97,52 @@
     "REFUNDED": "Đã hoàn tiền",
     "PROMO": "Ưu đãi"
   }
+  "seatAncillaries": {
+    "pageTitle": "Chọn ghế ngồi & Dịch vụ bổ trợ",
+    "pageDescription": "Chọn chỗ ngồi yêu thích trên sơ đồ 2D và thêm hành lý, suất ăn, bảo hiểm cho chuyến đi.",
+    "flightTabLabel": "Chặng {{index}}: {{origin}} → {{destination}}",
+    "passengerTabLabel": "{{name}}",
+    "passengerType": {
+      "ADT": "Người lớn",
+      "CHD": "Trẻ em",
+      "INF": "Em bé"
+    },
+    "selectedSeatLabel": "Ghế: {{seat}}",
+    "noSeatSelected": "Chưa chọn ghế",
+    "infantNoSeatNote": "Em bé ngồi cùng lòng người lớn, không cần chọn ghế riêng và không áp dụng hành lý ký gửi.",
+    "seatMapTitle": "Sơ đồ ghế 2D — {{aircraft}}",
+    "legend": {
+      "available": "Trống",
+      "selected": "Đang chọn",
+      "occupied": "Đã đặt / Đang giữ",
+      "extraLegroom": "Chỗ rộng chân (+{{fee}})",
+      "exitRow": "Hàng thoát hiểm (+{{fee}})"
+    },
+    "seatHolding": "Đang khóa ghế...",
+    "seatHoldTimer": "Ghế đang được giữ trong {{seconds}}s",
+    "exitRowRestrictedTitle": "Quy định an toàn bay",
+    "exitRowRestrictedCHD": "Hành khách là trẻ em (CHD) không được phép ngồi tại hàng ghế thoát hiểm (EXIT_ROW) theo quy định an toàn bay.",
+    "exitRowRestrictedINF": "Hành khách người lớn đi kèm em bé (ADT + INF) không được phép ngồi tại hàng ghế thoát hiểm (EXIT_ROW) theo quy định an toàn bay.",
+    "exitRowRestrictedSenior": "Hành khách từ 60 tuổi trở lên tại ngày bay không được phép ngồi tại hàng ghế thoát hiểm (EXIT_ROW) theo quy định an toàn bay.",
+    "seatConflict409Toast": "Ghế {{seat}} vừa được hành khách khác chọn hoặc khóa. Vui lòng chọn ghế khác.",
+    "ancillariesTitle": "Dịch vụ bổ trợ",
+    "baggageTitle": "Hành lý ký gửi",
+    "baggageHiddenForInfant": "Không áp dụng hành lý ký gửi cho em bé (INF).",
+    "noExtraBaggage": "Không mua thêm",
+    "mealTitle": "Suất ăn nóng trên tàu bay",
+    "mealDisabledShortFlight": "Không phục vụ suất ăn nóng cho chuyến bay dưới 60 phút.",
+    "noMeal": "Không chọn suất ăn",
+    "insuranceTitle": "Bảo hiểm du lịch",
+    "insuranceSubtitle": "Bảo vệ trễ chuyến, mất hành lý và y tế khẩn cấp",
+    "orderSummaryTitle": "Tóm tắt đơn hàng",
+    "baseFareLabel": "Giá vé cơ bản",
+    "seatFeeLabel": "Phí chọn ghế",
+    "baggageFeeLabel": "Hành lý ký gửi",
+    "mealFeeLabel": "Suất ăn nóng",
+    "insuranceFeeLabel": "Bảo hiểm du lịch",
+    "totalAmountLabel": "Tổng cộng",
+    "skipToCheckout": "Bỏ qua, đến thanh toán",
+    "continueToCheckout": "Tiếp tục thanh toán",
+    "loadError": "Không thể tải sơ đồ ghế hoặc dịch vụ bổ trợ. Vui lòng thử lại."
+  }
 }
