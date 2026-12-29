@@ -97,4 +97,52 @@
     "REFUNDED": "Refunded",
     "PROMO": "Promo"
   }
+  "seatAncillaries": {
+    "pageTitle": "Seat Selection & Add-ons",
+    "pageDescription": "Pick your preferred seat on the 2D cabin map and add baggage, meals, or travel insurance.",
+    "flightTabLabel": "Leg {{index}}: {{origin}} → {{destination}}",
+    "passengerTabLabel": "{{name}}",
+    "passengerType": {
+      "ADT": "Adult",
+      "CHD": "Child",
+      "INF": "Infant"
+    },
+    "selectedSeatLabel": "Seat: {{seat}}",
+    "noSeatSelected": "No seat selected",
+    "infantNoSeatNote": "Infants travel on an adult's lap, do not require a separate seat, and are not eligible for checked baggage.",
+    "seatMapTitle": "2D Seat Map — {{aircraft}}",
+    "legend": {
+      "available": "Available",
+      "selected": "Selected",
+      "occupied": "Occupied / Held",
+      "extraLegroom": "Extra Legroom (+{{fee}})",
+      "exitRow": "Exit Row (+{{fee}})"
+    },
+    "seatHolding": "Holding seat...",
+    "seatHoldTimer": "Seat held for {{seconds}}s",
+    "exitRowRestrictedTitle": "Aviation Safety Regulation",
+    "exitRowRestrictedCHD": "Children (CHD) are not permitted to sit in Exit Row seats under aviation safety regulations.",
+    "exitRowRestrictedINF": "Adults traveling with an infant (ADT + INF) are not permitted to sit in Exit Row seats under aviation safety regulations.",
+    "exitRowRestrictedSenior": "Passengers aged 60 or older on the flight date are not permitted to sit in Exit Row seats under aviation safety regulations.",
+    "seatConflict409Toast": "Seat {{seat}} was just taken or held by another passenger. Please choose another seat.",
+    "ancillariesTitle": "Add-on Services",
+    "baggageTitle": "Checked Baggage",
+    "baggageHiddenForInfant": "Checked baggage is not available for infants (INF).",
+    "noExtraBaggage": "No extra baggage",
+    "mealTitle": "Hot In-flight Meal",
+    "mealDisabledShortFlight": "Hot meals are unavailable on flights under 60 minutes.",
+    "noMeal": "No meal",
+    "insuranceTitle": "Travel Insurance",
+    "insuranceSubtitle": "Coverage for flight delays, lost baggage, and emergency medical care",
+    "orderSummaryTitle": "Order Summary",
+    "baseFareLabel": "Base Fare",
+    "seatFeeLabel": "Seat Selection Fee",
+    "baggageFeeLabel": "Checked Baggage",
+    "mealFeeLabel": "Hot Meal",
+    "insuranceFeeLabel": "Travel Insurance",
+    "totalAmountLabel": "Total",
+    "skipToCheckout": "Skip, go to payment",
+    "continueToCheckout": "Continue to payment",
+    "loadError": "Unable to load seat map or ancillaries. Please try again."
+  }
 }
