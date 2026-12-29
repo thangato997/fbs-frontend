@@ -1,4 +1,14 @@
 {
+  "pages": {
+    "lookupTitle": "Manage Booking",
+    "lookupDescription": "Enter your booking reference (PNR) and last name or email to manage your trip.",
+    "loginTitle": "Sign In",
+    "loginDescription": "Sign in to manage your bookings and saved travelers.",
+    "accountTitle": "My Account",
+    "accountDescription": "View your profile details and booking history.",
+    "adminTitle": "SanVé Admin Portal",
+    "adminDescription": "Manage flight schedules, seat capacity, bookings, and system settings."
+  },
   "app": {
     "brand": "SanVé",
     "tagline": "Online Flight Booking System",
