@@ -18,7 +18,6 @@ import {
 import { PassengerInfoPage } from '@/features/booking';
 import { MemberBookingsPage, MemberLayout, MemberProfilePage } from '@/features/member';
 import { AdminFlightsPage } from '@/pages/admin/AdminFlightsPage';
-import { BookingResultPage } from '@/pages/BookingResultPage';
 import { useAppStore } from '@/stores/useAppStore';
 
 function HomePage() {
@@ -143,8 +142,7 @@ export function AppRoutes() {
             />
           }
         />
-        <Route path="/booking/result/:pnrCode" element={<BookingResultPage />} />
-        <Route path="/403" element={<ForbiddenPage />} />
+          <Route path="/403" element={<ForbiddenPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
     </Routes>
