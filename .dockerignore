@@ -26,6 +26,9 @@ graphify-out
 *.log
 *.md
 
-# Docker files
+# Docker & OS metadata
 Dockerfile*
 .dockerignore
+.DS_Store
+Thumbs.db
+*.swp
