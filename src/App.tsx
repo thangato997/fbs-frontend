@@ -20,6 +20,7 @@ import {
 import { BookingResultPage, PassengerInfoPage } from '@/features/booking';
 import { HomePage, SearchResultsPage } from '@/features/flight';
 import { MemberBookingsPage, MemberLayout, MemberProfilePage } from '@/features/member';
+import { SeatMapAncillariesPage } from '@/pages/SeatMapAncillariesPage';
 
 function PlaceholderPage({
   titleKey,
