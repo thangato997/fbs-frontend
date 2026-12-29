@@ -1,4 +1,129 @@
-"adminFlights": {
+{
+  "app": {
+    "brand": "SanVé",
+    "tagline": "Hệ thống đặt vé máy bay trực tuyến",
+    "welcomeTitle": "Sẵn sàng cho chuyến bay tiếp theo",
+    "welcomeDescription": "Nền tảng đặt vé máy bay song ngữ Việt - Anh đang được khởi tạo.",
+    "statusReady": "Hệ thống đã sẵn sàng"
+  },
+  "language": {
+    "switchLabel": "Chuyển sang tiếng Anh",
+    "current": "VI",
+    "vietnamese": "Tiếng Việt",
+    "english": "English"
+  },
+  "nav": {
+    "skipToContent": "Chuyển đến nội dung chính",
+    "home": "Trang chủ",
+    "lookup": "Tra cứu đặt chỗ",
+    "login": "Đăng nhập",
+    "account": "Tài khoản",
+    "openMenu": "Mở menu điều hướng",
+    "closeMenu": "Đóng menu điều hướng",
+    "primaryNav": "Điều hướng chính",
+    "mobileMenuTitle": "Menu điều hướng",
+    "languageLabel": "Ngôn ngữ"
+  },
+  "stepper": {
+    "ariaLabel": "Tiến trình đặt vé",
+    "stepOf": "Bước {{current}}/{{total}}",
+    "steps": {
+      "search": "Chọn chuyến bay",
+      "passengers": "Hành khách",
+      "addons": "Ghế & Dịch vụ",
+      "payment": "Thanh toán"
+    }
+  },
+  "footer": {
+    "description": "Đặt vé máy bay trực tuyến minh bạch giá All-in, hỗ trợ song ngữ Việt - Anh 24/7.",
+    "quickLinksTitle": "Liên kết nhanh",
+    "links": {
+      "searchFlights": "Tìm chuyến bay",
+      "lookupBooking": "Tra cứu đặt chỗ",
+      "memberAccount": "Tài khoản thành viên"
+    },
+    "supportTitle": "Hỗ trợ khách hàng",
+    "supportHotline": "Hotline: 1900 1234 (24/7)",
+    "supportEmail": "Email: support@sanve.vn",
+    "copyright": "© {{year}} SanVé. Bảo lưu mọi quyền."
+  },
+  "pages": {
+    "lookupTitle": "Tra cứu đặt chỗ",
+    "lookupDescription": "Nhập mã đặt chỗ (PNR) và họ hoặc email để quản lý chuyến bay của bạn.",
+    "loginTitle": "Đăng nhập tài khoản",
+    "loginDescription": "Đăng nhập để quản lý vé đã đặt và danh sách hành khách thường xuyên.",
+    "accountTitle": "Tài khoản của tôi",
+    "accountDescription": "Xem thông tin hồ sơ và lịch sử đặt vé của bạn."
+  },
+  "ui": {
+    "selectPlaceholder": "Chọn...",
+    "datePickerPlaceholder": "DD/MM/YYYY",
+    "selectDateAriaLabel": "Chọn ngày",
+    "prevMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "monthYear": "Tháng {{month}}/{{year}}",
+    "weekdaysShort": ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
+    "closeDialog": "Đóng hộp thoại",
+    "closeDrawer": "Đóng ngăn kéo",
+    "closeNotification": "Đóng thông báo"
+  },
+  "bookingStatus": {
+    "DRAFT": "Bản nháp",
+    "PENDING_PAYMENT": "Chờ thanh toán",
+    "PAID_PENDING_TICKET": "Đang xuất vé",
+    "TICKETED": "Đã xuất vé",
+    "TICKETING_FAILED": "Lỗi xuất vé",
+    "LATE_PAYMENT": "Thanh toán trễ",
+    "EXPIRED": "Hết hạn giữ chỗ",
+    "CANCELLED": "Đã hủy",
+    "SCHEDULE_CHANGED": "Thay đổi lịch bay",
+    "CHANGE_REQUESTED": "Đang đổi vé",
+    "EXCHANGED": "Đã đổi vé",
+    "REFUND_REQUESTED": "Đang hoàn tiền",
+    "REFUNDED": "Đã hoàn tiền",
+    "PROMO": "Ưu đãi"
+  },
+  "fareFamily": {
+    "drawerTitle": "Chọn hạng vé & Quyền lợi",
+    "drawerDescription": "So sánh chi tiết các gói giá vé All-in cho hành trình {{route}}",
+    "popularBadge": "Phổ biến nhất",
+    "seatsLeft": "Còn {{count}} ghế",
+    "soldOut": "Hết chỗ",
+    "allInPerAdult": "/ hành khách (đã gồm thuế, phí)",
+    "totalAllPassengers": "Tổng cộng {{count}} khách",
+    "carryOn": "Hành lý xách tay {{kg}}kg",
+    "checkedBaggage": "Hành lý ký gửi {{kg}}kg",
+    "noCheckedBaggage": "Không gồm hành lý ký gửi",
+    "freeSeat": "Chọn ghế tiêu chuẩn miễn phí",
+    "paidSeat": "Chọn ghế có tính phí",
+    "refundableWithFee": "Hoàn vé (phí {{fee}})",
+    "nonRefundable": "Không hỗ trợ hoàn vé",
+    "exchangeableWithFee": "Đổi vé (phí {{fee}})",
+    "exchangeableFree": "Miễn phí đổi vé (thu chênh lệch)",
+    "nonExchangeable": "Không hỗ trợ đổi vé",
+    "viewFareRules": "Xem điều kiện vé chi tiết",
+    "selectPackage": "Chọn gói này",
+    "selectedPackage": "Đang chọn",
+    "continueToPassengers": "Tiếp tục nhập hành khách",
+    "checkingPrice": "Đang kiểm tra giá vé...",
+    "fareRulesTitle": "Điều kiện giá vé — {{name}}",
+    "fareRulesLoading": "Đang tải điều kiện giá vé...",
+    "fareRulesError": "Không thể tải điều kiện vé. Vui lòng thử lại.",
+    "baggageSection": "Quy định hành lý",
+    "refundSection": "Điều kiện hoàn / hủy vé",
+    "exchangeSection": "Điều kiện đổi lịch bay",
+    "repriceChangedTitle": "Giá vé vừa được cập nhật từ hãng hàng không",
+    "repriceChangedDesc": "Giá vé thay đổi do biến động tồn kho thời gian thực. Vui lòng xác nhận mức giá mới để tiếp tục.",
+    "oldPrice": "Giá trước đó",
+    "newPrice": "Giá mới cập nhật",
+    "priceDifference": "Chênh lệch",
+    "acceptNewPrice": "Đồng ý giá mới",
+    "chooseAnotherFlight": "Chọn chuyến khác",
+    "outOfSeatsTitle": "Hạng vé đã hết chỗ",
+    "outOfSeatsDesc": "Rất tiếc, hạng vé bạn chọn vừa hết ghế trống. Vui lòng quay lại danh sách để chọn chuyến bay hoặc hạng vé khác.",
+    "backToResults": "Quay lại danh sách chuyến bay"
+  },
+  "adminFlights": {
     "pageTitle": "Quản lý Lịch bay & Kho ghế",
     "pageDescription": "Tạo lịch bay định kỳ, phân bổ số ghế theo hạng vé và cập nhật trạng thái chuyến bay.",
     "createFlight": "Tạo lịch bay mới",
@@ -50,3 +175,4 @@
       "save": "Cập nhật"
     }
   }
+}
