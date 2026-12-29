@@ -20,7 +20,7 @@ import {
 import { BookingResultPage, PassengerInfoPage } from '@/features/booking';
 import { HomePage, SearchResultsPage } from '@/features/flight';
 import { MemberBookingsPage, MemberLayout, MemberProfilePage } from '@/features/member';
-
+<Route path="/admin/flights" element={<AdminFlightsPage/>} />
 function PlaceholderPage({
   titleKey,
   descriptionKey,
