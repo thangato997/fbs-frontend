@@ -27,7 +27,7 @@
   "account": {
     "menuLabel": "Account menu",
     "profile": "My profile",
-    "bookings": "My bookings",
+    "bookings": "Booking history",
     "adminPortal": "Admin portal",
     "logout": "Sign out",
     "loggingOut": "Signing out...",
