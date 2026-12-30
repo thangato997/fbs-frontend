@@ -24,16 +24,6 @@
     "mobileMenuTitle": "Navigation menu",
     "languageLabel": "Language"
   },
-  "account": {
-    "menuLabel": "Account menu",
-    "profile": "My profile",
-    "bookings": "Booking history",
-    "adminPortal": "Admin portal",
-    "logout": "Log out",
-    "loggingOut": "Logging out...",
-    "logoutSuccessTitle": "Logged out successfully",
-    "logoutSuccessDescription": "You have been signed out of your SanVé account."
-  },
   "stepper": {
     "ariaLabel": "Booking progress",
     "stepOf": "Step {{current}} of {{total}}",
@@ -63,11 +53,7 @@
     "loginTitle": "Sign In",
     "loginDescription": "Sign in to manage your bookings and saved passengers.",
     "accountTitle": "My Account",
-    "accountDescription": "View your profile details and booking history.",
-    "memberTitle": "Member Page",
-    "memberDescription": "Manage your profile, booking history and loyalty points.",
-    "adminTitle": "Admin Page",
-    "adminDescription": "Manage bookings, tickets and system configuration."
+    "accountDescription": "View your profile details and booking history."
   },
   "ui": {
     "selectPlaceholder": "Select...",
@@ -96,5 +82,57 @@
     "REFUND_REQUESTED": "Refund Requested",
     "REFUNDED": "Refunded",
     "PROMO": "Promo"
+  },
+  "adminFlights": {
+    "pageTitle": "Flight Schedule & Seat Capacity",
+    "pageDescription": "Create recurring flight schedules, allocate seats per fare class, and update flight status.",
+    "createFlight": "Create Flight Schedule",
+    "filterStatus": "Filter Status",
+    "allStatuses": "All Statuses",
+    "table": {
+      "flight": "Flight",
+      "route": "Route",
+      "schedule": "Time / Recurrence",
+      "aircraft": "Aircraft",
+      "seatProgress": "Seat Progress (Booked / Allocated)",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "ON_TIME": "On Time",
+      "DELAYED": "Delayed",
+      "CANCELLED": "Cancelled",
+      "DEPARTED": "Departed"
+    },
+    "iropsBanner": "Flight {{flightNumber}} is {{status}} ({{delay}} mins delayed), affecting {{count}} ticketed passenger(s).",
+    "updateStatus": "Update Status",
+    "createModal": {
+      "title": "Create Flight / Recurrence (Mon–Sun)",
+      "flightNumber": "Flight Number",
+      "airline": "Airline",
+      "aircraft": "Aircraft",
+      "capacityHint": "Aircraft capacity: {{capacity}} seats",
+      "departureAirport": "Departure Airport",
+      "arrivalAirport": "Arrival Airport",
+      "departureTime": "Departure Time",
+      "arrivalTime": "Arrival Time",
+      "recurrenceDays": "Recurrence Days (Mon–Sun)",
+      "recurrenceEndDate": "Recurrence End Date",
+      "allocationsTitle": "Seat Allocation by Fare Class",
+      "addAllocation": "Add Fare Class",
+      "allocatedTotal": "Total Allocated: {{allocated}} / {{capacity}}",
+      "capacityExceededWarning": "Total allocated seats ({{allocated}}) exceeds aircraft capacity ({{capacity}} seats). Please reduce allocations to save.",
+      "cancel": "Cancel",
+      "save": "Save Schedule"
+    },
+    "statusModal": {
+      "title": "Update Status — {{flightNumber}}",
+      "statusLabel": "New Status",
+      "delayMinutes": "Delay Minutes",
+      "reason": "Reason / Note",
+      "iropsWarning": "Setting CANCELLED or DELAYED ≥ 240 mins will trigger an IROPS notification suggestion for affected passengers.",
+      "cancel": "Cancel",
+      "save": "Update"
+    }
   }
 }
