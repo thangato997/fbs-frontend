@@ -276,4 +276,288 @@ export function SeatMapAncillariesPage() {
               className={cn(
                 'flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-small transition-all',
                 isActive
-                  ? 'border-brand-primary bg-brand-primary-light/30 font-semibold text-brand-
+                  ? 'border-brand-primary bg-brand-primary-light/30 font-semibold text-brand-navy'
+                  : 'border-border bg-surface text-text-secondary hover:border-brand-primary/50',
+              )}
+            >
+              <span>{t('seatAncillaries.passengerTabLabel', { name: p.fullName })}</span>
+              <Badge variant="default">
+                {t(`seatAncillaries.passengerType.${p.passengerType}`)}
+              </Badge>
+              <span className="text-xs text-text-muted">
+                {paxSeat
+                  ? t('seatAncillaries.selectedSeatLabel', { seat: paxSeat })
+                  : t('seatAncillaries.noSeatSelected')}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Cột trái: Sơ đồ ghế 2D + Dịch vụ bổ trợ */}
+        <div className="space-y-6 lg:col-span-2">
+          <Card className="p-5">
+            <h2 className="mb-4 text-h3 font-bold text-brand-navy">
+              {t('seatAncillaries.seatMapTitle', { aircraft: activeFlight.aircraftModel })}
+            </h2>
+
+            {/* Chú thích 5 trạng thái */}
+            <div className="mb-5 flex flex-wrap gap-3 text-xs text-text-secondary">
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block h-4 w-4 rounded border border-border bg-surface" />
+                {t('seatAncillaries.legend.available')}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block h-4 w-4 rounded border border-brand-primary bg-brand-primary" />
+                {t('seatAncillaries.legend.selected')}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block h-4 w-4 rounded border border-border bg-slate-200" />
+                {t('seatAncillaries.legend.occupied')}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block h-4 w-4 rounded border border-amber-400 bg-amber-50" />
+                {t('seatAncillaries.legend.extraLegroom', { fee: formatVnd(120000) })}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block h-4 w-4 rounded border border-emerald-500 bg-emerald-50" />
+                {t('seatAncillaries.legend.exitRow', { fee: formatVnd(150000) })}
+              </div>
+            </div>
+
+            {isInfantActive ? (
+              <p className="rounded-lg bg-slate-50 p-4 text-small text-text-secondary">
+                {t('seatAncillaries.infantNoSeatNote')}
+              </p>
+            ) : seatMapQuery.isLoading ? (
+              <p className="text-small text-text-muted">Đang tải sơ đồ ghế...</p>
+            ) : (
+              <div className="space-y-2 overflow-x-auto">
+                {seatsByRow.map(([rowNum, rowSeats]) => (
+                  <div key={rowNum} className="flex items-center justify-center gap-2">
+                    <span className="w-6 text-right text-xs font-medium text-text-muted">
+                      {rowNum}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {rowSeats.map((seat) => {
+                        const overrideKey = `${activeFlight.flightId}_${seat.seatNumber}`;
+                        const isOccupied =
+                          seat.status !== 'AVAILABLE' || Boolean(occupiedOverride[overrideKey]);
+                        const isSelected =
+                          selectedSeats[selectionKey]?.seatNumber === seat.seatNumber;
+
+                        let visualState: SeatTileVisualState = 'Available';
+                        if (isOccupied) {
+                          visualState = 'Occupied';
+                        } else if (isSelected) {
+                          visualState = 'Selected';
+                        } else if (seat.seatType === 'EXIT_ROW') {
+                          visualState = 'ExitRow';
+                        } else if (seat.seatType === 'EXTRA_LEGROOM') {
+                          visualState = 'ExtraLegroom';
+                        }
+
+                        return (
+                          <SeatTile
+                            key={seat.seatNumber}
+                            seatNumber={seat.seatNumber}
+                            state={visualState}
+                            feeLabel={seat.extraFee > 0 ? formatVnd(seat.extraFee) : undefined}
+                            disabled={holdSeatMutation.isPending}
+                            onClick={() => handleSeatClick(seat)}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* Khối dịch vụ bổ trợ */}
+          <Card className="space-y-5 p-5">
+            <h2 className="text-h3 font-bold text-brand-navy">
+              {t('seatAncillaries.ancillariesTitle')}
+            </h2>
+
+            {/* Hành lý ký gửi (Ẩn cho INF) */}
+            {isInfantActive ? (
+              <p className="text-small text-text-muted">
+                {t('seatAncillaries.baggageHiddenForInfant')}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 font-semibold text-text-primary">
+                  <Luggage className="size-4 text-brand-primary" />
+                  <span>{t('seatAncillaries.baggageTitle')}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={!selectedBaggage[selectionKey] ? 'default' : 'outline'}
+                    onClick={() =>
+                      setSelectedBaggage((prev) => {
+                        const next = { ...prev };
+                        delete next[selectionKey];
+                        return next;
+                      })
+                    }
+                  >
+                    {t('seatAncillaries.noExtraBaggage')}
+                  </Button>
+                  {baggageOptions.map((pkg) => {
+                    const isPicked = selectedBaggage[selectionKey]?.code === pkg.code;
+                    return (
+                      <Button
+                        key={pkg.code}
+                        type="button"
+                        size="sm"
+                        variant={isPicked ? 'default' : 'outline'}
+                        onClick={() =>
+                          setSelectedBaggage((prev) => ({
+                            ...prev,
+                            [selectionKey]: { code: pkg.code, price: pkg.price },
+                          }))
+                        }
+                      >
+                        {pkg.name} (+{formatVnd(pkg.price)})
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Suất ăn nóng (Tắt nếu bay < 60p) */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 font-semibold text-text-primary">
+                <Utensils className="size-4 text-brand-primary" />
+                <span>{t('seatAncillaries.mealTitle')}</span>
+              </div>
+              {isShortFlightForMeal ? (
+                <p className="text-small text-text-muted">
+                  {t('seatAncillaries.mealDisabledShortFlight')}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={!selectedMeals[selectionKey] ? 'default' : 'outline'}
+                    onClick={() =>
+                      setSelectedMeals((prev) => {
+                        const next = { ...prev };
+                        delete next[selectionKey];
+                        return next;
+                      })
+                    }
+                  >
+                    {t('seatAncillaries.noMeal')}
+                  </Button>
+                  {mealOptions.map((meal) => {
+                    const isPicked = selectedMeals[selectionKey]?.code === meal.code;
+                    return (
+                      <Button
+                        key={meal.code}
+                        type="button"
+                        size="sm"
+                        variant={isPicked ? 'default' : 'outline'}
+                        onClick={() =>
+                          setSelectedMeals((prev) => ({
+                            ...prev,
+                            [selectionKey]: { code: meal.code, price: meal.price },
+                          }))
+                        }
+                      >
+                        {meal.name} (+{formatVnd(meal.price)})
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Bảo hiểm du lịch */}
+            <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-4">
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="mt-0.5 size-5 text-semantic-success" />
+                <div>
+                  <p className="font-semibold text-text-primary">
+                    {t('seatAncillaries.insuranceTitle')}
+                  </p>
+                  <p className="text-small text-text-secondary">
+                    {t('seatAncillaries.insuranceSubtitle')}
+                  </p>
+                </div>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-small font-semibold">
+                <input
+                  type="checkbox"
+                  checked={selectedInsurance}
+                  onChange={(e) => setSelectedInsurance(e.target.checked)}
+                  className="h-4 w-4 accent-brand-primary"
+                />
+                <span>+{formatVnd(insuranceUnitPrice * passengers.length)}</span>
+              </label>
+            </div>
+          </Card>
+        </div>
+
+        {/* Cột phải: Order Summary tức thì */}
+        <div>
+          <Card className="sticky top-6 space-y-4 p-5">
+            <h2 className="text-h3 font-bold text-brand-navy">
+              {t('seatAncillaries.orderSummaryTitle')}
+            </h2>
+
+            <div className="space-y-2 border-b border-border pb-3 text-small">
+              <div className="flex justify-between">
+                <span className="text-text-secondary">{t('seatAncillaries.baseFareLabel')}</span>
+                <span className="font-medium">{formatVnd(baseFareTotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-text-secondary">{t('seatAncillaries.seatFeeLabel')}</span>
+                <span className="font-medium">{formatVnd(seatFeeTotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-text-secondary">{t('seatAncillaries.baggageFeeLabel')}</span>
+                <span className="font-medium">{formatVnd(baggageFeeTotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-text-secondary">{t('seatAncillaries.mealFeeLabel')}</span>
+                <span className="font-medium">{formatVnd(mealFeeTotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-text-secondary">
+                  {t('seatAncillaries.insuranceFeeLabel')}
+                </span>
+                <span className="font-medium">{formatVnd(insuranceFeeTotal)}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-brand-navy">
+                {t('seatAncillaries.totalAmountLabel')}
+              </span>
+              <span className="text-h2 font-bold text-brand-primary">
+                {formatVnd(grandTotal)}
+              </span>
+            </div>
+
+            <Button
+              type="button"
+              variant="accent"
+              className="w-full"
+              onClick={handleGoToCheckout}
+            >
+              {t('seatAncillaries.continueToCheckout')}
+            </Button>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
