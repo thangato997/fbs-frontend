@@ -106,14 +106,7 @@ export function AppRoutes() {
           }
         />
         <Route path="/booking/passengers" element={<PassengerInfoPage />} />
-        <Route
-          path="/booking/addons"
-          element={
-            <PlaceholderPage
-              titleKey="stepper.steps.addons"
-              descriptionKey="app.welcomeDescription"
-            />
-          }
+        <Route path="/booking/addons" element={<SeatMapAncillariesPage />} />
         />
         <Route
           path="/booking/checkout"
