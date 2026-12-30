@@ -1,16 +1,23 @@
-import { AxiosError } from 'axios';
 import { apiClient } from '@/api/client';
 import type { components } from '@/api/generated/schema';
 
 export type SeatMapData = components['schemas']['SeatMapData'];
-export type SeatHoldRequest = components['schemas']['SeatHoldRequest'];
 export type SeatHoldData = components['schemas']['SeatHoldData'];
-export type AncillariesData = components['schemas']['AncillariesData'];
 
-interface SuccessEnvelope<T> {
-  success: true;
-  data: T;
-  meta: components['schemas']['ResponseMeta'];
+export interface SeatHoldRequest {
+  seatNumber: string;
+  sessionId: string;
+}
+
+export interface AncillaryOptionItem {
+  code: string;
+  name: string;
+  price: number;
+}
+
+export interface AncillariesData {
+  baggage?: AncillaryOptionItem[];
+  meals?: AncillaryOptionItem[];
 }
 
 const BOOKING_SESSION_KEY = 'sanve_booking_session_id';
@@ -52,46 +59,66 @@ export async function fetchSeatMap(
   flightId: number,
   sessionId: string,
 ): Promise<SeatMapData> {
-  const response = await apiClient.get<SuccessEnvelope<SeatMapData>>(
-    `/public/flights/${flightId}/seat-map`,
-    {
-      params: { sessionId },
-      headers: { 'X-Session-Id': sessionId },
+  const { data, error } = await apiClient.GET('/public/flights/{flightId}/seat-map', {
+    params: {
+      path: { flightId },
+      query: { sessionId },
     },
-  );
-  return response.data.data;
+    headers: { 'X-Session-Id': sessionId },
+  });
+
+  if (error || !data?.data) {
+    throw new Error('Failed to fetch seat map');
+  }
+
+  return data.data;
 }
 
 export async function postHoldSeat(
   flightId: number,
-  payload: SeatHoldRequest & { sessionId: string },
+  payload: SeatHoldRequest,
 ): Promise<SeatHoldData> {
-  try {
-    const response = await apiClient.post<SuccessEnvelope<SeatHoldData>>(
-      `/public/flights/${flightId}/seats/hold`,
-      payload,
-      {
-        headers: { 'X-Session-Id': payload.sessionId },
+  const { data, error, response } = await apiClient.POST(
+    '/public/flights/{flightId}/seats/hold',
+    {
+      params: {
+        path: { flightId },
       },
+      body: payload,
+      headers: { 'X-Session-Id': payload.sessionId },
+    },
+  );
+
+  if (response.status === 409) {
+    const serverMsg =
+      error && typeof error === 'object' && 'error' in error
+        ? (error as { error?: { message?: string } }).error?.message
+        : undefined;
+    throw new SeatHoldConflictError(
+      payload.seatNumber,
+      serverMsg ?? `Seat ${payload.seatNumber} is already held or occupied.`,
     );
-    return response.data.data;
-  } catch (err) {
-    if (err instanceof AxiosError && err.response?.status === 409) {
-      const seatNumber = payload.seatNumber ?? '';
-      const serverMsg =
-        (err.response.data as { error?: { message?: string } })?.error?.message ??
-        `Seat ${seatNumber} is already held or occupied.`;
-      throw new SeatHoldConflictError(seatNumber, serverMsg);
-    }
-    throw err;
   }
+
+  if (error || !data?.data) {
+    throw new Error('Failed to hold seat');
+  }
+
+  return data.data;
 }
 
 export async function fetchFlightAncillaries(
   flightId: number,
 ): Promise<AncillariesData> {
-  const response = await apiClient.get<SuccessEnvelope<AncillariesData>>(
-    `/public/flights/${flightId}/ancillaries`,
-  );
-  return response.data.data;
+  const { data, error } = await apiClient.GET('/public/flights/{flightId}/ancillaries', {
+    params: {
+      path: { flightId },
+    },
+  });
+
+  if (error || !data?.data) {
+    throw new Error('Failed to fetch flight ancillaries');
+  }
+
+  return data.data as unknown as AncillariesData;
 }
