@@ -107,7 +107,6 @@ export function AppRoutes() {
         />
         <Route path="/booking/passengers" element={<PassengerInfoPage />} />
         <Route path="/booking/addons" element={<SeatMapAncillariesPage />} />
-        />
         <Route
           path="/booking/checkout"
           element={
