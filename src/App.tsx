@@ -7,7 +7,7 @@ import { registerAuthSessionSync } from '@/api/authSession';
 import { createAppQueryClient } from '@/api/queryClient';
 import { MainLayout } from '@/components/layout';
 import { Card } from '@/components/ui/card';
-import { AdminLayout, AdminVouchersPage } from '@/features/admin';
+import { AdminFlightsPage, AdminLayout, AdminVouchersPage } from '@/features/admin';
 import {
   ADMIN_ROLES,
   AuthPage,
@@ -176,15 +176,7 @@ export function AppRoutes() {
             }
           />
           <Route element={<ProtectedRoute allowedRoles={OPS_ADMIN_ROLES} />}>
-            <Route
-              path="flights"
-              element={
-                <AdminPlaceholderPage
-                  titleKey="pages.flights.title"
-                  descriptionKey="pages.flights.description"
-                />
-              }
-            />
+            <Route path="flights" element={<AdminFlightsPage />} />
           </Route>
           <Route element={<ProtectedRoute allowedRoles={SUPER_ADMIN_ROLES} />}>
             <Route
