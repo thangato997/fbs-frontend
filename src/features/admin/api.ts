@@ -1,9 +1,17 @@
 import { apiClient } from '@/api/client';
 import type {
+  AdminAircraftItem,
+  AdminAirlineItem,
   AdminDashboardSummaryData,
+  AdminFlightItem,
+  AdminFlightsData,
   AdminVoucherItem,
   AdminVouchersData,
+  CreateFlightScheduleRequest,
   CreateVoucherRequest,
+  FlightOperationalStatus,
+  UpdateFlightStatusData,
+  UpdateFlightStatusRequest,
   UpdateVoucherRequest,
 } from './types';
 
@@ -51,18 +59,24 @@ export class AdminVoucherApiError extends Error {
   }
 }
 
-function toAdminVoucherApiError(error: unknown, status: number | null): AdminVoucherApiError {
+export { AdminVoucherApiError as AdminApiError };
+
+function toAdminApiError(
+  error: unknown,
+  status: number | null,
+  fallbackMessage = 'Admin API request failed',
+): AdminVoucherApiError {
   if (error && typeof error === 'object') {
     const candidate = error as { error?: { code?: string; message?: string } };
     const serverMessage = candidate.error?.message?.trim() || undefined;
     return new AdminVoucherApiError(
-      serverMessage ?? 'Admin voucher API request failed',
+      serverMessage ?? fallbackMessage,
       status,
       candidate.error?.code,
       serverMessage,
     );
   }
-  return new AdminVoucherApiError('Admin voucher API request failed', status);
+  return new AdminVoucherApiError(fallbackMessage, status);
 }
 
 export function isDuplicateVoucherCodeError(error: unknown): boolean {
@@ -86,7 +100,7 @@ export async function fetchAdminVouchers(
   if (data?.success && data.data) {
     return data.data;
   }
-  throw toAdminVoucherApiError(error ?? data, response.status);
+  throw toAdminApiError(error ?? data, response.status, 'Admin voucher API request failed');
 }
 
 export async function createAdminVoucher(payload: CreateVoucherRequest): Promise<AdminVoucherItem> {
@@ -97,7 +111,7 @@ export async function createAdminVoucher(payload: CreateVoucherRequest): Promise
   if (data?.success && data.data) {
     return data.data;
   }
-  throw toAdminVoucherApiError(error ?? data, response.status);
+  throw toAdminApiError(error ?? data, response.status, 'Admin voucher API request failed');
 }
 
 export async function updateAdminVoucher(
@@ -112,5 +126,104 @@ export async function updateAdminVoucher(
   if (data?.success && data.data) {
     return data.data;
   }
-  throw toAdminVoucherApiError(error ?? data, response.status);
+  throw toAdminApiError(error ?? data, response.status, 'Admin voucher API request failed');
+}
+
+export interface AdminFlightListParams {
+  status?: FlightOperationalStatus;
+  page?: number;
+  size?: number;
+}
+
+export interface AdminAirlineListParams {
+  isActive?: boolean;
+  keyword?: string;
+}
+
+export const adminFlightsQueryKeys = {
+  all: ['admin', 'flights'] as const,
+  list: (params: AdminFlightListParams) => [...adminFlightsQueryKeys.all, 'list', params] as const,
+  airlines: (params: AdminAirlineListParams = {}) =>
+    [...adminFlightsQueryKeys.all, 'airlines', params] as const,
+  aircrafts: (airlineId?: number) =>
+    [...adminFlightsQueryKeys.all, 'aircrafts', airlineId ?? 'all'] as const,
+  airports: () => [...adminFlightsQueryKeys.all, 'airports'] as const,
+};
+
+export async function fetchAdminAirlines(
+  params: AdminAirlineListParams = {},
+): Promise<AdminAirlineItem[]> {
+  const { data, error, response } = await apiClient.GET('/admin/airlines', {
+    params: {
+      query: {
+        isActive: params.isActive,
+        keyword: params.keyword?.trim() || undefined,
+      },
+    },
+  });
+
+  if (data?.success && data.data) {
+    return data.data;
+  }
+  throw toAdminApiError(error ?? data, response.status, 'Admin airlines API request failed');
+}
+
+export async function fetchAdminAircrafts(airlineId?: number): Promise<AdminAircraftItem[]> {
+  const { data, error, response } = await apiClient.GET('/admin/aircrafts', {
+    params: {
+      query: airlineId !== undefined ? { airlineId } : undefined,
+    },
+  });
+
+  if (data?.success && data.data) {
+    return data.data;
+  }
+  throw toAdminApiError(error ?? data, response.status, 'Admin aircrafts API request failed');
+}
+
+export async function fetchAdminFlights(
+  params: AdminFlightListParams = {},
+): Promise<AdminFlightsData> {
+  const { data, error, response } = await apiClient.GET('/admin/flights', {
+    params: {
+      query: {
+        status: params.status,
+        page: params.page ?? 0,
+        size: params.size ?? 20,
+      },
+    },
+  });
+
+  if (data?.success && data.data) {
+    return data.data;
+  }
+  throw toAdminApiError(error ?? data, response.status, 'Admin flights API request failed');
+}
+
+export async function createAdminFlightSchedule(
+  payload: CreateFlightScheduleRequest,
+): Promise<AdminFlightItem[]> {
+  const { data, error, response } = await apiClient.POST('/admin/flights', {
+    body: payload,
+  });
+
+  if (data?.success && data.data) {
+    return data.data;
+  }
+  throw toAdminApiError(error ?? data, response.status, 'Create flight schedule failed');
+}
+
+export async function updateAdminFlightStatus(
+  id: number,
+  payload: UpdateFlightStatusRequest,
+): Promise<UpdateFlightStatusData> {
+  const { data, error, response } = await apiClient.PATCH('/admin/flights/{id}/status', {
+    params: { path: { id } },
+    body: payload,
+  });
+
+  if (data?.success && data.data) {
+    return data.data;
+  }
+  throw toAdminApiError(error ?? data, response.status, 'Update flight status failed');
 }
