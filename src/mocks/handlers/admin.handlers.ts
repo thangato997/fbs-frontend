@@ -159,34 +159,239 @@ function validateMockVoucherInput(input: {
   return null;
 }
 
-const mockAdminFlight: components['schemas']['AdminFlightItem'] = {
-  id: 10214,
-  flightNumber: 'VN 214',
-  airlineCode: 'VN',
-  airlineName: 'Vietnam Airlines',
-  origin: 'SGN',
-  destination: 'HAN',
-  departureTimeLocal: '07:00',
-  arrivalTimeLocal: '09:10',
-  departureTimeUtc: '2026-12-10T00:00:00Z',
-  arrivalTimeUtc: '2026-12-10T02:10:00Z',
-  schedulePattern: 'T2–CN',
-  aircraftModel: 'Airbus A321',
-  seatCapacity: 184,
-  status: 'ON_TIME',
-  delayMinutes: 0,
-  fareClasses: [
-    {
-      fareClassId: 3002,
-      classCode: 'ECO_STANDARD',
-      fareFamilyName: 'Eco Standard',
-      cabinClass: 'ECONOMY',
-      bookedSeats: 120,
-      allocatedSeats: 144,
-      availableSeats: 24,
-    },
-  ],
+const MOCK_AIRPORT_TIMEZONES_BY_CODE: Record<string, string> = {
+  SGN: 'Asia/Ho_Chi_Minh',
+  HAN: 'Asia/Ho_Chi_Minh',
+  DAD: 'Asia/Ho_Chi_Minh',
+  NRT: 'Asia/Tokyo',
+  ICN: 'Asia/Seoul',
+  SIN: 'Asia/Singapore',
 };
+
+const MOCK_AIRPORT_CODES_BY_ID: Record<number, { code: string; timezone: string }> = {
+  1: { code: 'SGN', timezone: 'Asia/Ho_Chi_Minh' },
+  2: { code: 'HAN', timezone: 'Asia/Ho_Chi_Minh' },
+  3: { code: 'DAD', timezone: 'Asia/Ho_Chi_Minh' },
+};
+
+const mockAdminAirlines: components['schemas']['AdminAirlineItem'][] = [
+  {
+    id: 1,
+    codeIata: 'VN',
+    name: 'Vietnam Airlines',
+    logoUrl: null,
+    isActive: true,
+  },
+  {
+    id: 2,
+    codeIata: 'VJ',
+    name: 'Vietjet Air',
+    logoUrl: null,
+    isActive: true,
+  },
+  {
+    id: 3,
+    codeIata: 'QH',
+    name: 'Bamboo Airways',
+    logoUrl: null,
+    isActive: true,
+  },
+];
+
+const mockAdminAircrafts: components['schemas']['AdminAircraftItem'][] = [
+  {
+    id: 10,
+    airlineId: 1,
+    airlineCode: 'VN',
+    airlineName: 'Vietnam Airlines',
+    modelName: 'Airbus A321',
+    seatCapacity: 184,
+    seatMapConfig: null,
+  },
+  {
+    id: 11,
+    airlineId: 2,
+    airlineCode: 'VJ',
+    airlineName: 'Vietjet Air',
+    modelName: 'Airbus A321neo',
+    seatCapacity: 230,
+    seatMapConfig: null,
+  },
+  {
+    id: 12,
+    airlineId: 3,
+    airlineCode: 'QH',
+    airlineName: 'Bamboo Airways',
+    modelName: 'Airbus A320',
+    seatCapacity: 180,
+    seatMapConfig: null,
+  },
+];
+
+function createInitialAdminFlights(): components['schemas']['AdminFlightItem'][] {
+  return [
+    {
+      id: 10214,
+      flightNumber: 'VN 214',
+      airlineCode: 'VN',
+      airlineName: 'Vietnam Airlines',
+      origin: 'SGN',
+      destination: 'HAN',
+      departureTimeLocal: '07:00',
+      arrivalTimeLocal: '09:10',
+      departureTimeUtc: '2026-12-10T00:00:00Z',
+      arrivalTimeUtc: '2026-12-10T02:10:00Z',
+      schedulePattern: 'T2–CN',
+      aircraftModel: 'Airbus A321',
+      seatCapacity: 184,
+      status: 'ON_TIME',
+      delayMinutes: 0,
+      fareClasses: [
+        {
+          fareClassId: 3001,
+          classCode: 'ECO_STANDARD',
+          fareFamilyName: 'Eco Standard',
+          cabinClass: 'ECONOMY',
+          bookedSeats: 120,
+          allocatedSeats: 144,
+          availableSeats: 24,
+        },
+        {
+          fareClassId: 3002,
+          classCode: 'ECO_FLEX',
+          fareFamilyName: 'Eco Flex',
+          cabinClass: 'ECONOMY',
+          bookedSeats: 14,
+          allocatedSeats: 24,
+          availableSeats: 10,
+        },
+        {
+          fareClassId: 3003,
+          classCode: 'BUSINESS_FLEX',
+          fareFamilyName: 'Business Flex',
+          cabinClass: 'BUSINESS',
+          bookedSeats: 8,
+          allocatedSeats: 16,
+          availableSeats: 8,
+        },
+      ],
+    },
+    {
+      id: 10132,
+      flightNumber: 'VJ 132',
+      airlineCode: 'VJ',
+      airlineName: 'Vietjet Air',
+      origin: 'SGN',
+      destination: 'HAN',
+      departureTimeLocal: '08:45',
+      arrivalTimeLocal: '10:50',
+      departureTimeUtc: '2026-12-10T01:45:00Z',
+      arrivalTimeUtc: '2026-12-10T03:50:00Z',
+      schedulePattern: 'Hàng ngày',
+      aircraftModel: 'Airbus A321neo',
+      seatCapacity: 230,
+      status: 'ON_TIME',
+      delayMinutes: 0,
+      fareClasses: [
+        {
+          fareClassId: 3101,
+          classCode: 'ECO_LITE',
+          fareFamilyName: 'Eco Lite',
+          cabinClass: 'ECONOMY',
+          bookedSeats: 168,
+          allocatedSeats: 180,
+          availableSeats: 12,
+        },
+        {
+          fareClassId: 3102,
+          classCode: 'DELUXE',
+          fareFamilyName: 'Deluxe',
+          cabinClass: 'ECONOMY',
+          bookedSeats: 28,
+          allocatedSeats: 50,
+          availableSeats: 22,
+        },
+      ],
+    },
+    {
+      id: 10204,
+      flightNumber: 'QH 204',
+      airlineCode: 'QH',
+      airlineName: 'Bamboo Airways',
+      origin: 'SGN',
+      destination: 'DAD',
+      departureTimeLocal: '13:20',
+      arrivalTimeLocal: '14:45',
+      departureTimeUtc: '2026-12-10T06:20:00Z',
+      arrivalTimeUtc: '2026-12-10T07:45:00Z',
+      schedulePattern: 'T2, T4, T6, CN',
+      aircraftModel: 'Airbus A320',
+      seatCapacity: 180,
+      status: 'ON_TIME',
+      delayMinutes: 0,
+      fareClasses: [
+        {
+          fareClassId: 3201,
+          classCode: 'ECO_STANDARD',
+          fareFamilyName: 'Eco Standard',
+          cabinClass: 'ECONOMY',
+          bookedSeats: 94,
+          allocatedSeats: 140,
+          availableSeats: 46,
+        },
+        {
+          fareClassId: 3202,
+          classCode: 'BUSINESS_FLEX',
+          fareFamilyName: 'Business Flex',
+          cabinClass: 'BUSINESS',
+          bookedSeats: 6,
+          allocatedSeats: 16,
+          availableSeats: 10,
+        },
+      ],
+    },
+  ];
+}
+
+let mockAdminFlights: components['schemas']['AdminFlightItem'][] = createInitialAdminFlights();
+let mockIropsSuggestion: components['schemas']['AdminFlightsData']['iropsSuggestion'] = null;
+let nextAdminFlightId = 11000;
+let nextAdminFareClassId = 4000;
+
+export function resetAdminFlightMockState(): void {
+  mockAdminFlights = createInitialAdminFlights();
+  mockIropsSuggestion = null;
+  nextAdminFlightId = 11000;
+  nextAdminFareClassId = 4000;
+}
+
+function formatIsoTimeLocal(isoUtc: string, timeZone: string): string {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) {
+    return '00:00';
+  }
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const hour = parts.find((part) => part.type === 'hour')?.value ?? '00';
+  const minute = parts.find((part) => part.type === 'minute')?.value ?? '00';
+  return `${hour}:${minute}`;
+}
+
+function formatRecurrencePattern(days?: number[]): string {
+  if (!days || days.length === 0) {
+    return '1 chuyến';
+  }
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  if (sorted.length === 7) {
+    return 'T2–CN';
+  }
+  const labels = sorted.map((day) => (day === 7 ? 'CN' : `T${day + 1}`));
+  return labels.join(', ');
+}
 
 export const adminBookingsHandlers: HttpHandler[] = [
   openapiHttp.get('/admin/bookings', ({ response }) =>
@@ -426,86 +631,275 @@ export const adminOpsHandlers: HttpHandler[] = [
     }),
   ),
 
-  openapiHttp.get('/admin/airlines', ({ response }) =>
-    response(200).json({
-      success: true,
-      data: [
-        {
-          id: 1,
-          codeIata: 'VN',
-          name: 'Vietnam Airlines',
-          logoUrl: null,
-          isActive: true,
-        },
-        {
-          id: 2,
-          codeIata: 'VJ',
-          name: 'Vietjet Air',
-          logoUrl: null,
-          isActive: true,
-        },
-      ],
-      meta: createMockMeta(),
-    }),
-  ),
+  openapiHttp.get('/admin/airlines', ({ request, response }) => {
+    const url = new URL(request.url);
+    const isActiveParam = url.searchParams.get('isActive');
+    const keyword = (url.searchParams.get('keyword') ?? '').trim().toLowerCase();
 
-  openapiHttp.get('/admin/aircrafts', ({ response }) =>
-    response(200).json({
-      success: true,
-      data: [
-        {
-          id: 10,
-          airlineId: 1,
-          airlineCode: 'VN',
-          airlineName: 'Vietnam Airlines',
-          modelName: 'Airbus A321',
-          seatCapacity: 184,
-          seatMapConfig: null,
-        },
-      ],
-      meta: createMockMeta(),
-    }),
-  ),
+    let filtered = [...mockAdminAirlines];
+    if (isActiveParam === 'true' || isActiveParam === 'false') {
+      const isActive = isActiveParam === 'true';
+      filtered = filtered.filter((airline) => airline.isActive === isActive);
+    }
+    if (keyword) {
+      filtered = filtered.filter(
+        (airline) =>
+          airline.codeIata.toLowerCase().includes(keyword) ||
+          airline.name.toLowerCase().includes(keyword),
+      );
+    }
 
-  openapiHttp.get('/admin/flights', ({ response }) =>
-    response(200).json({
+    return response(200).json({
+      success: true,
+      data: filtered,
+      meta: createMockMeta(),
+    });
+  }),
+
+  openapiHttp.get('/admin/aircrafts', ({ request, response }) => {
+    const url = new URL(request.url);
+    const airlineIdParam = url.searchParams.get('airlineId');
+    const airlineId = airlineIdParam ? Number(airlineIdParam) : NaN;
+    const filtered = Number.isFinite(airlineId)
+      ? mockAdminAircrafts.filter((ac) => ac.airlineId === airlineId)
+      : mockAdminAircrafts;
+
+    return response(200).json({
+      success: true,
+      data: filtered,
+      meta: createMockMeta(),
+    });
+  }),
+
+  openapiHttp.get('/admin/flights', ({ request, response }) => {
+    const url = new URL(request.url);
+    const statusParam = url.searchParams.get('status');
+    const rawPage = Number(url.searchParams.get('page') ?? '0');
+    const rawSize = Number(url.searchParams.get('size') ?? '20');
+    const size = Number.isFinite(rawSize) && rawSize > 0 ? Math.floor(rawSize) : 20;
+    const page = Number.isFinite(rawPage) && rawPage >= 0 ? Math.floor(rawPage) : 0;
+
+    const filtered = statusParam
+      ? mockAdminFlights.filter((flight) => flight.status === statusParam)
+      : mockAdminFlights;
+
+    const totalElements = filtered.length;
+    const totalPages = totalElements === 0 ? 0 : Math.ceil(totalElements / size);
+    const start = page * size;
+
+    return response(200).json({
       success: true,
       data: {
-        iropsSuggestion: null,
-        items: [mockAdminFlight],
-        pagination: mockPageMeta,
+        iropsSuggestion: mockIropsSuggestion,
+        items: filtered.slice(start, start + size),
+        pagination: {
+          page,
+          size,
+          totalElements,
+          totalPages,
+        },
       },
       meta: createMockMeta(),
-    }),
-  ),
+    });
+  }),
 
   openapiHttp.post('/admin/flights', async ({ request, response }) => {
     const body = await request.json();
+    const airline = mockAdminAirlines.find((item) => item.id === body.airlineId);
+    const aircraft = mockAdminAircrafts.find((item) => item.id === body.aircraftId);
+
+    if (!airline || !aircraft) {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Hãng hàng không hoặc tàu bay không hợp lệ.',
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    if (body.departureAirportId === body.arrivalAirportId) {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Sân bay đi và sân bay đến phải khác nhau.',
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    const depMs = new Date(body.departureTime).getTime();
+    const arrMs = new Date(body.arrivalTime).getTime();
+    if (!Number.isFinite(depMs) || !Number.isFinite(arrMs) || (arrMs - depMs) / 60_000 <= 30) {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Giờ hạ cánh phải sau giờ khởi hành tối thiểu 30 phút.',
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    const seenCodes = new Set<string>();
+    for (const row of body.fareClassAllocations) {
+      const normalizedCode = row.classCode.trim().toUpperCase();
+      if (seenCodes.has(normalizedCode)) {
+        return response(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_FAILED',
+            message: `Mã hạng vé ${normalizedCode} bị trùng lặp.`,
+          },
+          meta: createMockMeta(),
+        });
+      }
+      seenCodes.add(normalizedCode);
+    }
+
+    const totalAllocated = body.fareClassAllocations.reduce(
+      (sum, row) => sum + row.seatsCapacity,
+      0,
+    );
+    if (totalAllocated > aircraft.seatCapacity) {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: `Tổng ghế phân bổ (${totalAllocated}) vượt quá sức chứa tàu bay (${aircraft.seatCapacity}).`,
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    const depAirport = MOCK_AIRPORT_CODES_BY_ID[body.departureAirportId] ?? {
+      code: 'SGN',
+      timezone: 'Asia/Ho_Chi_Minh',
+    };
+    const arrAirport = MOCK_AIRPORT_CODES_BY_ID[body.arrivalAirportId] ?? {
+      code: 'HAN',
+      timezone: 'Asia/Ho_Chi_Minh',
+    };
+
+    const created: components['schemas']['AdminFlightItem'] = {
+      id: nextAdminFlightId,
+      flightNumber: body.flightNumber,
+      airlineCode: airline.codeIata,
+      airlineName: airline.name,
+      origin: depAirport.code,
+      destination: arrAirport.code,
+      departureTimeLocal: formatIsoTimeLocal(body.departureTime, depAirport.timezone),
+      arrivalTimeLocal: formatIsoTimeLocal(body.arrivalTime, arrAirport.timezone),
+      departureTimeUtc: body.departureTime,
+      arrivalTimeUtc: body.arrivalTime,
+      schedulePattern: formatRecurrencePattern(body.recurrenceDays),
+      aircraftModel: aircraft.modelName,
+      seatCapacity: aircraft.seatCapacity,
+      status: 'ON_TIME',
+      delayMinutes: 0,
+      fareClasses: body.fareClassAllocations.map((row) => {
+        const fareClassId = nextAdminFareClassId;
+        nextAdminFareClassId += 1;
+        return {
+          fareClassId,
+          classCode: row.classCode,
+          fareFamilyName: row.fareFamilyName,
+          cabinClass: row.cabinClass,
+          bookedSeats: 0,
+          allocatedSeats: row.seatsCapacity,
+          availableSeats: row.seatsCapacity,
+        };
+      }),
+    };
+    nextAdminFlightId += 1;
+    mockAdminFlights = [created, ...mockAdminFlights];
+
     return response(201).json({
       success: true,
-      data: [
-        {
-          ...mockAdminFlight,
-          id: 10999,
-          flightNumber: body.flightNumber,
-        },
-      ],
+      data: [created],
       meta: createMockMeta(),
     });
   }),
 
   openapiHttp.patch('/admin/flights/{id}/status', async ({ params, request, response }) => {
+    const id = Number(params.id);
+    const index = mockAdminFlights.findIndex((flight) => flight.id === id);
+    if (index === -1) {
+      return response(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Không tìm thấy chuyến bay.',
+        },
+        meta: createMockMeta(),
+      });
+    }
+
     const body = await request.json();
-    const delayMinutes = body.delayMinutes ?? 0;
+    const current = mockAdminFlights[index]!;
+    if (current.status === 'DEPARTED') {
+      return response(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Không thể cập nhật trạng thái của chuyến bay đã cất cánh.',
+        },
+        meta: createMockMeta(),
+      });
+    }
+
+    const originTimezone = MOCK_AIRPORT_TIMEZONES_BY_CODE[current.origin] ?? 'Asia/Ho_Chi_Minh';
+    const destTimezone = MOCK_AIRPORT_TIMEZONES_BY_CODE[current.destination] ?? 'Asia/Ho_Chi_Minh';
+    const delayMinutes = body.status === 'DELAYED' ? (body.delayMinutes ?? 0) : 0;
+    const updated: components['schemas']['AdminFlightItem'] = {
+      ...current,
+      status: body.status,
+      delayMinutes,
+      departureTimeUtc: body.newDepartureTime ?? current.departureTimeUtc,
+      arrivalTimeUtc: body.newArrivalTime ?? current.arrivalTimeUtc,
+      departureTimeLocal: body.newDepartureTime
+        ? formatIsoTimeLocal(body.newDepartureTime, originTimezone)
+        : current.departureTimeLocal,
+      arrivalTimeLocal: body.newArrivalTime
+        ? formatIsoTimeLocal(body.newArrivalTime, destTimezone)
+        : current.arrivalTimeLocal,
+    };
+
+    mockAdminFlights = [
+      ...mockAdminFlights.slice(0, index),
+      updated,
+      ...mockAdminFlights.slice(index + 1),
+    ];
+
+    const affectedTicketedPassengersCount = updated.fareClasses.reduce(
+      (sum, fc) => sum + fc.bookedSeats,
+      0,
+    );
+    const suggestIropsNotification = body.status === 'CANCELLED' || delayMinutes >= 240;
+
+    if (suggestIropsNotification) {
+      mockIropsSuggestion = {
+        flightId: updated.id,
+        flightNumber: updated.flightNumber,
+        status: updated.status,
+        delayMinutes,
+        affectedPassengersCount: affectedTicketedPassengersCount,
+      };
+    } else if (mockIropsSuggestion?.flightId === updated.id) {
+      mockIropsSuggestion = null;
+    }
+
     return response(200).json({
       success: true,
       data: {
-        flightId: Number(params.id) || 10214,
-        flightNumber: 'VN 214',
-        status: body.status,
+        flightId: updated.id,
+        flightNumber: updated.flightNumber,
+        status: updated.status,
         delayMinutes,
-        affectedTicketedPassengersCount: 142,
-        suggestIropsNotification: body.status === 'CANCELLED' || delayMinutes >= 240,
+        affectedTicketedPassengersCount,
+        suggestIropsNotification,
       },
       meta: createMockMeta(),
     });
