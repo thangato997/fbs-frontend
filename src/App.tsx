@@ -20,6 +20,7 @@ import {
 import { BookingResultPage, PassengerInfoPage } from '@/features/booking';
 import { HomePage, SearchResultsPage } from '@/features/flight';
 import { MemberBookingsPage, MemberLayout, MemberProfilePage } from '@/features/member';
+import { SeatMapAncillariesPage } from '@/pages/SeatMapAncillariesPage';
 
 function PlaceholderPage({
   titleKey,
@@ -105,15 +106,7 @@ export function AppRoutes() {
           }
         />
         <Route path="/booking/passengers" element={<PassengerInfoPage />} />
-        <Route
-          path="/booking/addons"
-          element={
-            <PlaceholderPage
-              titleKey="stepper.steps.addons"
-              descriptionKey="app.welcomeDescription"
-            />
-          }
-        />
+        <Route path="/booking/addons" element={<SeatMapAncillariesPage />} />
         <Route
           path="/booking/checkout"
           element={
