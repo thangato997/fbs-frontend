@@ -1,4 +1,18 @@
 {
+  "checkout": {
+    "title": "Chọn phương thức thanh toán",
+    "methodLabel": "Phương thức thanh toán",
+    "methods": { "VNPAY_QR": "VNPay QR", "MOMO": "MoMo", "NAPAS_ATM": "Thẻ ATM Napas", "CARD_INTL": "Thẻ quốc tế (3DS2)" },
+    "methodRequired": "Vui lòng chọn phương thức thanh toán.",
+    "terms": "Tôi đồng ý với điều kiện vé và chính sách xuất vé.",
+    "termsRequired": "Vui lòng đồng ý với điều kiện vé và chính sách xuất vé.",
+    "payCta": "Tiếp tục thanh toán",
+    "missingTitle": "Không tìm thấy thông tin đặt chỗ",
+    "missingDescription": "Vui lòng quay lại thông tin hành khách để tiếp tục đặt chỗ.",
+    "back": "Quay lại hành khách"
+    ,"ttl": "Thời gian còn lại: {{time}}", "syncing": "Đang kiểm tra trạng thái đặt chỗ…", "expiredTitle": "Đã hết thời gian giữ chỗ", "expiredDescription": "Đặt chỗ này không còn khả dụng để thanh toán.", "searchAgain": "Tìm chuyến bay mới",
+    "submitting": "Đang khởi tạo thanh toán an toàn…", "paymentError": "Không thể khởi tạo thanh toán. Vui lòng thử lại.", "qrTitle": "Quét mã để thanh toán", "qrAlt": "Mã QR thanh toán", "amount": "Số tiền: {{amount}}"
+  },
   "passengerForm": {
     "draftNotice": "Bản nháp được lưu tự động trong phiên làm việc (Session Storage) · Có cảnh báo trước khi rời trang",
     "errorSummary": "Vui lòng kiểm tra và sửa các lỗi được đánh dấu trước khi tiếp tục.",

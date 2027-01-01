@@ -1,4 +1,18 @@
 {
+  "checkout": {
+    "title": "Choose a payment method",
+    "methodLabel": "Payment method",
+    "methods": { "VNPAY_QR": "VNPay QR", "MOMO": "MoMo", "NAPAS_ATM": "Napas ATM", "CARD_INTL": "International card (3DS2)" },
+    "methodRequired": "Please select a payment method.",
+    "terms": "I agree to the fare conditions and ticketing policy.",
+    "termsRequired": "Please agree to the fare conditions and ticketing policy.",
+    "payCta": "Continue to payment",
+    "missingTitle": "Booking details are unavailable",
+    "missingDescription": "Return to passenger details to continue this booking.",
+    "back": "Back to passengers"
+    ,"ttl": "Time left: {{time}}", "syncing": "Checking booking status…", "expiredTitle": "Booking hold expired", "expiredDescription": "This booking is no longer available for payment.", "searchAgain": "Search for flights",
+    "submitting": "Starting secure payment…", "paymentError": "We could not start payment. Please try again.", "qrTitle": "Scan to pay", "qrAlt": "Payment QR code", "amount": "Amount: {{amount}}"
+  },
   "passengerForm": {
     "draftNotice": "Draft is saved automatically for this session (Session Storage) · Leaving the page will warn you",
     "errorSummary": "Please review and fix the highlighted fields before continuing.",
