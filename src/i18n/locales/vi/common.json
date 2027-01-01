@@ -72,6 +72,9 @@
   "ui": {
     "selectPlaceholder": "Chọn...",
     "datePickerPlaceholder": "DD/MM/YYYY",
+      "invalidDate": "Vui lòng nhập ngày hợp lệ trong khoảng cho phép.",
+      "selectYear": "Chọn năm",
+      "selectMonth": "Chọn tháng",
     "selectDateAriaLabel": "Chọn ngày",
     "prevMonth": "Tháng trước",
     "nextMonth": "Tháng sau",

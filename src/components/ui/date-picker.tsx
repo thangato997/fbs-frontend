@@ -18,6 +18,7 @@ export interface DatePickerProps {
   className?: string;
   variant?: 'default' | 'embedded';
   hideErrorMessage?: boolean;
+  dobMode?: boolean;
 }
 
 function toIsoDate(year: number, monthZeroBased: number, day: number): string {
@@ -59,6 +60,7 @@ export function DatePicker({
   className,
   variant = 'default',
   hideErrorMessage = false,
+  dobMode = false,
 }: DatePickerProps) {
   const { t } = useTranslation('common');
   const generatedId = React.useId();
@@ -69,6 +71,20 @@ export function DatePicker({
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? '');
   const selectedIso = value !== undefined ? value : internalValue;
   const [open, setOpen] = React.useState(false);
+  const [draft, setDraft] = React.useState(() => formatDisplayDate(selectedIso));
+  const [draftDirty, setDraftDirty] = React.useState(false);
+  const [inputError, setInputError] = React.useState(false);
+  const effectiveError = error || (dobMode && inputError ? t('ui.invalidDate') : undefined);
+  const handleDraftChange = (nextDraft: string) => {
+    setDraft(nextDraft);
+    setDraftDirty(true);
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(nextDraft.trim());
+    const iso = match ? `${match[3]}-${match[2]}-${match[1]}` : '';
+    const valid = Boolean(parseIsoParts(iso)) && !(minDate && iso < minDate) && !(maxDate && iso > maxDate);
+    setInputError(!valid);
+    if (value === undefined) setInternalValue(valid ? iso : '');
+    onChange?.(valid ? iso : '');
+  };
 
   const initialDate = React.useMemo(() => {
     const parsed = parseIsoParts(selectedIso);
@@ -113,6 +129,11 @@ export function DatePicker({
     if ((minDate && iso < minDate) || (maxDate && iso > maxDate)) return;
     if (value === undefined) setInternalValue(iso);
     onChange?.(iso);
+    if (dobMode) {
+      setDraft(formatDisplayDate(iso));
+      setDraftDirty(false);
+      setInputError(false);
+    }
     setOpen(false);
   };
 
@@ -163,15 +184,29 @@ export function DatePicker({
         </label>
       )}
       <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
-        <PopoverPrimitive.Trigger asChild>
-          {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props -- aria-invalid is a global ARIA state used to expose the form error on the popover trigger */}
-          <button
+        {dobMode ? <div className="relative flex w-full items-center">
+          <input
+            id={triggerId}
+            type="text"
+            inputMode="numeric"
+            value={draftDirty ? draft : formatDisplayDate(selectedIso)}
+            placeholder={placeholder ?? t('ui.datePickerPlaceholder')}
+            onChange={(event) => {
+              const nextDraft = event.target.value;
+              handleDraftChange(nextDraft);
+            }}
+            disabled={disabled}
+            aria-invalid={Boolean(effectiveError) || undefined}
+            aria-describedby={effectiveError ? errorId : undefined}
+            data-invalid={Boolean(effectiveError) || undefined}
+            data-slot="date-picker-input"
+            className={cn('h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-body focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', effectiveError && 'border-semantic-danger')}
+          />
+          <PopoverPrimitive.Trigger asChild><button type="button" aria-label={t('ui.selectDateAriaLabel')} disabled={disabled} className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-r-md text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><CalendarIcon className="size-4" aria-hidden="true" /></button></PopoverPrimitive.Trigger>
+        </div> : <PopoverPrimitive.Trigger asChild><button
             id={triggerId}
             type="button"
             disabled={disabled}
-            aria-invalid={Boolean(error) || undefined}
-            aria-describedby={error ? errorId : undefined}
-            data-invalid={Boolean(error) || undefined}
             data-slot="date-picker-trigger"
             className={cn(
               isEmbedded
@@ -207,8 +242,7 @@ export function DatePicker({
                 <CalendarIcon className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
               </>
             )}
-          </button>
-        </PopoverPrimitive.Trigger>
+          </button></PopoverPrimitive.Trigger>}
 
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content
@@ -217,7 +251,7 @@ export function DatePicker({
             aria-label={label ?? t('ui.selectDateAriaLabel')}
             className="z-50 w-72 rounded-lg border border-border bg-surface p-3 shadow-floating outline-none"
           >
-            <div className="mb-2 flex items-center justify-between">
+            {dobMode ? <div className="mb-2 grid grid-cols-2 gap-2"><select aria-label={t('ui.selectYear')} className="h-9 rounded border border-border bg-surface px-2" value={viewYear} onChange={(event) => setViewYear(Number(event.target.value))}>{Array.from({ length: 121 }, (_, i) => new Date().getFullYear() - i).map((year) => <option key={year} value={year}>{year}</option>)}</select><select aria-label={t('ui.selectMonth')} className="h-9 rounded border border-border bg-surface px-2" value={viewMonth} onChange={(event) => setViewMonth(Number(event.target.value))}>{Array.from({ length: 12 }, (_, month) => <option key={month} value={month}>{month + 1}</option>)}</select></div> : <div className="mb-2 flex items-center justify-between">
               <button
                 type="button"
                 onClick={handlePrevMonth}
@@ -237,7 +271,7 @@ export function DatePicker({
               >
                 <ChevronRight className="size-4" />
               </button>
-            </div>
+            </div>}
 
             <div className="grid grid-cols-7 gap-1 text-center">
               {weekdays.map((dayName) => (
@@ -280,13 +314,13 @@ export function DatePicker({
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
 
-      {error && !hideErrorMessage && (
+      {effectiveError && !hideErrorMessage && (
         <p
           id={errorId}
           role="alert"
           className="text-small font-medium text-semantic-danger-foreground"
         >
-          {error}
+          {effectiveError}
         </p>
       )}
     </div>

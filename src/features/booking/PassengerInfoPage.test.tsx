@@ -481,7 +481,7 @@ describe('SCR-04 quick select from saved passengers (INT-07)', () => {
     });
     expect(screen.getByLabelText('Tên đệm & Tên (First & Middle) *')).toHaveValue('THI MOI');
     expect(screen.getByLabelText('Số hộ chiếu *')).toHaveValue('B1234567');
-    expect(screen.getByLabelText('Ngày sinh *')).toHaveTextContent('20/01/1990');
+    expect(screen.getByLabelText('Ngày sinh *')).toHaveValue('20/01/1990');
     expect(screen.getByLabelText('Hạn hộ chiếu *')).toHaveTextContent('30/06/2032');
     expect(screen.getByRole('combobox', { name: 'Danh xưng *' })).toHaveTextContent('MRS');
     const usLabel = getNationalityOptions('vi').find((option) => option.value === 'US')?.label;
@@ -739,7 +739,7 @@ describe('SCR-04 quick select from saved passengers (INT-07)', () => {
     });
     expect(document.getElementById('passenger-1-first-name')).toHaveValue('BE NGOAN');
     expect(document.getElementById('passenger-1-title')).toHaveTextContent('MISS');
-    expect(document.getElementById('passenger-1-dob')).toHaveTextContent('01/10/2025');
+    expect(document.getElementById('passenger-1-dob')).toHaveValue('01/10/2025');
     expect(document.getElementById('passenger-0-last-name')).toHaveValue('Đặng');
   });
 
