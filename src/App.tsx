@@ -17,7 +17,7 @@ import {
   ProtectedRoute,
   SUPER_ADMIN_ROLES,
 } from '@/features/auth';
-import { BookingResultPage, PassengerInfoPage } from '@/features/booking';
+import { BookingResultPage, CheckoutPage, PassengerInfoPage } from '@/features/booking';
 import { HomePage, SearchResultsPage } from '@/features/flight';
 import { MemberBookingsPage, MemberLayout, MemberProfilePage } from '@/features/member';
 
@@ -114,15 +114,7 @@ export function AppRoutes() {
             />
           }
         />
-        <Route
-          path="/booking/checkout"
-          element={
-            <PlaceholderPage
-              titleKey="stepper.steps.payment"
-              descriptionKey="app.welcomeDescription"
-            />
-          }
-        />
+        <Route path="/booking/checkout" element={<CheckoutPage />} />
         <Route path="/booking/result" element={<BookingResultPage />} />
         <Route path="/booking/result/:pnrCode" element={<BookingResultPage />} />
         <Route path="/403" element={<ForbiddenPage />} />

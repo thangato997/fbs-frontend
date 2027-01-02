@@ -8,6 +8,7 @@ export {
   type BookingWizardStepDefinition,
 } from './bookingWizard';
 export { PassengerInfoPage } from './PassengerInfoPage';
+export { CheckoutPage } from './CheckoutPage';
 export { BookingResultPage } from './BookingResultPage';
 export { FareFamilyCard, type FareFamilyCardProps } from './components/FareFamilyCard';
 export {
