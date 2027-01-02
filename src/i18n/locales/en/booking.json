@@ -11,7 +11,8 @@
     "missingDescription": "Return to passenger details to continue this booking.",
     "back": "Back to passengers"
     ,"ttl": "Time left: {{time}}", "syncing": "Checking booking status…", "expiredTitle": "Booking hold expired", "expiredDescription": "This booking is no longer available for payment.", "searchAgain": "Search for flights",
-    "submitting": "Starting secure payment…", "paymentError": "We could not start payment. Please try again.", "qrTitle": "Scan to pay", "qrAlt": "Payment QR code", "amount": "Amount: {{amount}}"
+    "submitting": "Starting secure payment…", "paymentError": "We could not start payment. Please try again.", "qrTitle": "Scan to pay", "qrAlt": "Payment QR code", "amount": "Amount: {{amount}}",
+    "recoveryDescription": "This session has no exact booking context. The status API does not return the price breakdown needed for checkout. Use booking lookup to recover the booking; this checkout cannot reconstruct its totals.", "recoverBooking": "Open booking lookup", "statusError": "We could not verify this booking. Payment is paused until its status is checked.", "retryStatus": "Retry status check", "qrPending": "Payment is pending. Keep this code open and complete the payment in your banking app.", "qrUnavailable": "QR instructions are unavailable. Please retry payment.", "reopenQr": "Reopen payment QR"
   },
   "passengerForm": {
     "draftNotice": "Draft is saved automatically for this session (Session Storage) · Leaving the page will warn you",
