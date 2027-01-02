@@ -158,4 +158,33 @@ describe('SanVe Component Library (FE-04)', () => {
     fireEvent.change(input, { target: { value: '29/02/2000' } });
     expect(screen.getByTestId('iso')).toHaveTextContent('2000-02-29');
   });
+
+  it('keeps focus and partial draft while controlled DOB changes character by character, then syncs external reset and prefill', () => {
+    function Harness() {
+      const [value, setValue] = React.useState('1990-01-20');
+      return <><DatePicker dobMode label="DOB" value={value} onChange={setValue} /><output data-testid="iso">{value}</output><button onClick={() => setValue('')}>Reset</button><button onClick={() => setValue('2010-12-31')}>Prefill</button></>;
+    }
+    render(<Harness />);
+    const input = screen.getByRole('textbox', { name: 'DOB' });
+    input.focus();
+    for (const value of ['2', '29', '29/', '29/0', '29/02/', '29/02/2', '29/02/20', '29/02/200', '29/02/2000']) {
+      fireEvent.change(input, { target: { value } });
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue(value);
+      expect(screen.getByTestId('iso')).toHaveTextContent(value === '29/02/2000' ? '2000-02-29' : '');
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(input).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Prefill' }));
+    expect(input).toHaveValue('31/12/2010');
+  });
+
+  it('restores invalid-state accessibility on the default picker trigger when error text is hidden', () => {
+    render(<DatePicker label="Departure" error="Required" hideErrorMessage />);
+    const trigger = screen.getByRole('button', { name: 'Departure' });
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger).toHaveAttribute('aria-describedby', `${trigger.id}-error`);
+    expect(trigger).toHaveAttribute('data-invalid', 'true');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

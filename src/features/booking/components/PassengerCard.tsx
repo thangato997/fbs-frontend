@@ -316,7 +316,6 @@ export function PassengerCard({
               id={`passenger-${index}-dob`}
               label={t('passengerForm.passengers.dobLabel')}
               value={field.value}
-              key={`${index}-${field.value}`}
               dobMode
               onChange={(value) => {
                 field.onChange(value);

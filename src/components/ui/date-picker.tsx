@@ -74,6 +74,19 @@ export function DatePicker({
   const [draft, setDraft] = React.useState(() => formatDisplayDate(selectedIso));
   const [draftDirty, setDraftDirty] = React.useState(false);
   const [inputError, setInputError] = React.useState(false);
+  const previousSelectedIso = React.useRef(selectedIso);
+  const lastEmittedIso = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (previousSelectedIso.current === selectedIso) return;
+    previousSelectedIso.current = selectedIso;
+    if (lastEmittedIso.current === selectedIso) {
+      lastEmittedIso.current = null;
+      return;
+    }
+    setDraft(formatDisplayDate(selectedIso));
+    setDraftDirty(false);
+    setInputError(false);
+  }, [selectedIso]);
   const effectiveError = error || (dobMode && inputError ? t('ui.invalidDate') : undefined);
   const handleDraftChange = (nextDraft: string) => {
     setDraft(nextDraft);
@@ -83,6 +96,7 @@ export function DatePicker({
     const valid = Boolean(parseIsoParts(iso)) && !(minDate && iso < minDate) && !(maxDate && iso > maxDate);
     setInputError(!valid);
     if (value === undefined) setInternalValue(valid ? iso : '');
+    lastEmittedIso.current = valid ? iso : '';
     onChange?.(valid ? iso : '');
   };
 
@@ -133,6 +147,7 @@ export function DatePicker({
       setDraft(formatDisplayDate(iso));
       setDraftDirty(false);
       setInputError(false);
+      lastEmittedIso.current = iso;
     }
     setOpen(false);
   };
@@ -207,6 +222,9 @@ export function DatePicker({
             id={triggerId}
             type="button"
             disabled={disabled}
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={error ? errorId : undefined}
+            data-invalid={Boolean(error) || undefined}
             data-slot="date-picker-trigger"
             className={cn(
               isEmbedded
