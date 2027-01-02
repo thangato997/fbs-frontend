@@ -563,7 +563,7 @@ describe('SCR-01 HomePage & SearchWidget (FE-06)', () => {
 
     expect(await screen.findByText('Vui lòng chọn điểm khởi hành.')).toBeInTheDocument();
     expect(screen.getByText('Vui lòng chọn điểm đến.')).toBeInTheDocument();
-    expect(screen.getByText('Vui lòng chọn ngày đi.')).toBeInTheDocument();
+    expect(screen.getAllByText('Vui lòng chọn ngày đi.').some((node) => !node.classList.contains('sr-only'))).toBe(true);
     expect(screen.getByText('Vui lòng chọn ngày về.')).toBeInTheDocument();
     expect(screen.queryByTestId('search-location')).not.toBeInTheDocument();
     expect(searchFlightCalls).toBe(0);

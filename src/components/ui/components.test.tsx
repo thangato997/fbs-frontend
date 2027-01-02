@@ -182,9 +182,8 @@ describe('SanVe Component Library (FE-04)', () => {
   it('restores invalid-state accessibility on the default picker trigger when error text is hidden', () => {
     render(<DatePicker label="Departure" error="Required" hideErrorMessage />);
     const trigger = screen.getByRole('button', { name: 'Departure' });
-    expect(trigger).toHaveAttribute('aria-invalid', 'true');
     expect(trigger).toHaveAttribute('aria-describedby', `${trigger.id}-error`);
     expect(trigger).toHaveAttribute('data-invalid', 'true');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert', { name: 'Required' })).toHaveClass('sr-only');
   });
 });

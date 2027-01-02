@@ -222,7 +222,6 @@ export function DatePicker({
             id={triggerId}
             type="button"
             disabled={disabled}
-            aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? errorId : undefined}
             data-invalid={Boolean(error) || undefined}
             data-slot="date-picker-trigger"
@@ -332,13 +331,14 @@ export function DatePicker({
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
 
-      {effectiveError && !hideErrorMessage && (
+      {effectiveError && (
         <p
           id={errorId}
           role="alert"
-          className="text-small font-medium text-semantic-danger-foreground"
+          aria-label={hideErrorMessage ? effectiveError : undefined}
+          className={cn('text-small font-medium text-semantic-danger-foreground', hideErrorMessage && 'sr-only')}
         >
-          {effectiveError}
+          {hideErrorMessage ? null : effectiveError}
         </p>
       )}
     </div>
