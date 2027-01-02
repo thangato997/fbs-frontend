@@ -72,6 +72,9 @@
   "ui": {
     "selectPlaceholder": "Select...",
     "datePickerPlaceholder": "DD/MM/YYYY",
+      "invalidDate": "Enter a valid date within the allowed range.",
+      "selectYear": "Select year",
+      "selectMonth": "Select month",
     "selectDateAriaLabel": "Select date",
     "prevMonth": "Previous month",
     "nextMonth": "Next month",

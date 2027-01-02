@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   BOOKING_STATUSES,
@@ -117,5 +118,72 @@ describe('SanVe Component Library (FE-04)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ngày đi/i }));
 
     expect(screen.getByText(`Tháng ${futureMonth}/${futureYear}`)).toBeInTheDocument();
+  });
+
+  it('supports DOB year/month selection and keeps typed dates in ISO form', () => {
+    function Harness() {
+      const [value, setValue] = React.useState('2000-02-29');
+      return <><DatePicker dobMode label="DOB" value={value} onChange={setValue} /><output data-testid="iso">{value}</output></>;
+    }
+    render(<Harness />);
+    const input = screen.getByRole('textbox', { name: 'DOB' });
+    fireEvent.change(input, { target: { value: '15/03/2001' } });
+    expect(input).toHaveValue('15/03/2001');
+    expect(screen.getByTestId('iso')).toHaveTextContent('2001-03-15');
+    fireEvent.change(input, { target: { value: '29/02/2000' } });
+    expect(screen.getByTestId('iso')).toHaveTextContent('2000-02-29');
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn ngày' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Chọn năm' }), { target: { value: '1999' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Chọn tháng' }), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: '28' }));
+    expect(screen.getByTestId('iso')).toHaveTextContent('1999-02-28');
+  });
+
+  it('rejects invalid, incomplete and out of range typed DOB instead of retaining old value', () => {
+    function Harness() {
+      const [value, setValue] = React.useState('2000-02-29');
+      return <><DatePicker dobMode label="DOB" value={value} onChange={setValue} minDate="1990-01-01" maxDate="2010-12-31" /><output data-testid="iso">{value}</output></>;
+    }
+    render(<Harness />);
+    const input = screen.getByRole('textbox', { name: 'DOB' });
+    fireEvent.change(input, { target: { value: '29/02/1900' } });
+    expect(screen.getByTestId('iso')).toBeEmptyDOMElement();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: '31/02/2000' } });
+    expect(screen.getByTestId('iso')).toBeEmptyDOMElement();
+    fireEvent.change(input, { target: { value: '29/02/200' } });
+    expect(screen.getByTestId('iso')).toBeEmptyDOMElement();
+    fireEvent.change(input, { target: { value: '' } });
+    expect(screen.getByTestId('iso')).toBeEmptyDOMElement();
+    fireEvent.change(input, { target: { value: '29/02/2000' } });
+    expect(screen.getByTestId('iso')).toHaveTextContent('2000-02-29');
+  });
+
+  it('keeps focus and partial draft while controlled DOB changes character by character, then syncs external reset and prefill', () => {
+    function Harness() {
+      const [value, setValue] = React.useState('1990-01-20');
+      return <><DatePicker dobMode label="DOB" value={value} onChange={setValue} /><output data-testid="iso">{value}</output><button onClick={() => setValue('')}>Reset</button><button onClick={() => setValue('2010-12-31')}>Prefill</button></>;
+    }
+    render(<Harness />);
+    const input = screen.getByRole('textbox', { name: 'DOB' });
+    input.focus();
+    for (const value of ['2', '29', '29/', '29/0', '29/02/', '29/02/2', '29/02/20', '29/02/200', '29/02/2000']) {
+      fireEvent.change(input, { target: { value } });
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue(value);
+      expect(screen.getByTestId('iso')).toHaveTextContent(value === '29/02/2000' ? '2000-02-29' : '');
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(input).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Prefill' }));
+    expect(input).toHaveValue('31/12/2010');
+  });
+
+  it('restores invalid-state accessibility on the default picker trigger when error text is hidden', () => {
+    render(<DatePicker label="Departure" error="Required" hideErrorMessage />);
+    const trigger = screen.getByRole('button', { name: 'Departure' });
+    expect(trigger).toHaveAttribute('aria-describedby', `${trigger.id}-error`);
+    expect(trigger).toHaveAttribute('data-invalid', 'true');
+    expect(screen.getByRole('alert', { name: 'Required' })).toHaveClass('sr-only');
   });
 });
